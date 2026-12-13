@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,7 +19,6 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -38,9 +38,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -75,11 +78,12 @@ import ru.myfit.settings.ProfileFormScreen
 import ru.myfit.settings.NormsCard
 import ru.myfit.settings.SettingsScreen
 import ru.myfit.ui.LocalMfPalette
-import ru.myfit.ui.MfIcons
 import ru.myfit.ui.MfOverlayScreen
 import ru.myfit.ui.MfSize
 import ru.myfit.ui.MfSpace
 import ru.myfit.ui.MfText
+import ru.myfit.ui.R as UiR
+import ru.myfit.ui.glassIconPlaque
 import java.time.LocalDateTime
 
 /**
@@ -91,10 +95,14 @@ import java.time.LocalDateTime
  * DayBoundary (сутки 04:00).
  */
 
-private enum class Tab(val label: String, val icon: ImageVector) {
-    DIARY("Дневник", MfIcons.Diary),
-    ASSISTANT("Ассистент", MfIcons.Assistant),
-    SETTINGS("Настройки", MfIcons.Settings),
+// §1.8/§3.0 (вставка декабря 2026): табы и FAB — оригинальные пиксель-арт
+// пиктограммы автора (pack myfit_ui_* переехал в :core:ui — общий для :app и
+// :feature:settings), Material-векторы в этих местах убраны совсем.
+// Структура навигации (§3.0 FROZEN) не меняется.
+private enum class Tab(val label: String, val iconRes: Int) {
+    DIARY("Дневник", UiR.drawable.myfit_ui_diary),
+    ASSISTANT("Ассистент", UiR.drawable.myfit_ui_assistant),
+    SETTINGS("Настройки", UiR.drawable.myfit_ui_settings),
 }
 
 private val TabSaver: Saver<Int, Int> = Saver(save = { it }, restore = { it })
@@ -644,18 +652,16 @@ private fun DiaryTopBar(onOpenProfile: () -> Unit) {
                 modifier = Modifier.weight(1f),
             )
             IconButton(onClick = onOpenProfile, modifier = Modifier.size(MfSize.avatarHit)) {
-                Surface(
-                    shape = CircleShape,
-                    color = Color(palette.primaryContainer),
-                    modifier = Modifier.size(MfSize.avatarSize),
-                ) {
-                    Icon(
-                        MfIcons.Profile,
-                        contentDescription = "Профиль",
-                        tint = Color(palette.onPrimaryContainer),
-                        modifier = Modifier.padding(MfSpace.s2),
-                    )
-                }
+                // §1.8: аватар — оригинальная пиктограмма myfit_ui_profile
+                // (бегун+сердце) в круглой обрезке; tint нет (цветной растр).
+                Image(
+                    painter = painterResource(UiR.drawable.myfit_ui_profile),
+                    contentDescription = "Профиль",
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .size(MfSize.avatarSize)
+                        .clip(CircleShape),
+                )
             }
         }
     }
@@ -688,7 +694,25 @@ private fun ScanFabNavigationBar(
                 NavigationBarItem(
                     selected = tab == index,
                     onClick = { onSelect(index) },
-                    icon = { Icon(item.icon, contentDescription = item.label) },
+                    // §1.8: оригинальная пиктограмма 27dp (в диапазоне 26–28)
+                    // на стеклянной плашке 40dp; хит ≥48 обеспечивает сам
+                    // NavigationBarItem (§5.2). SYMMETRIC — растр без
+                    // искажений, tint нет (цветной пак автора).
+                    icon = {
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .glassIconPlaque(plaque = 40.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Image(
+                                painter = painterResource(item.iconRes),
+                                contentDescription = item.label,
+                                contentScale = ContentScale.Fit,
+                                modifier = Modifier.size(MfSize.tabIcon),
+                            )
+                        }
+                    },
                     label = { Text(item.label) },
                 )
                 // §3.0 FROZEN: порядок «Дневник | Ассистент | [скан-FAB] |
@@ -713,7 +737,21 @@ private fun ScanFabNavigationBar(
                 .align(Alignment.TopCenter)
                 .size(MfSize.fabSize),
         ) {
-            Icon(MfIcons.Scan, contentDescription = "Сканировать штрихкод")
+            // §1.8: скан-FAB — оригинальная камера myfit_ui_scan 27dp на
+            // стеклянной плашке (читаемость цветного растра на primaryContainer).
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .glassIconPlaque(plaque = 40.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Image(
+                    painter = painterResource(UiR.drawable.myfit_ui_scan),
+                    contentDescription = "Сканировать штрихкод",
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.size(MfSize.tabIcon),
+                )
+            }
         }
     }
 }

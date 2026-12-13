@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -24,6 +25,9 @@ import androidx.compose.ui.unit.dp
  * затемнённый фон темы, кнопка закрытия слева сверху, контент ниже.
  * Оверлеи (сканер, карточка товара) рендерятся поверх MainScreen по
  * Saver-флагам из Overlays.kt — без navigation-библиотеки.
+ *
+ * §1.8 «стекло»: тело оверлея — стеклянная подложка (lg-радиус sheet) с
+ * внутренним воздухом s4, вместо контента прямо на фоне экрана.
  */
 @Composable
 fun MfOverlayScreen(
@@ -47,7 +51,10 @@ fun MfOverlayScreen(
                 .padding(bottom = MfSize.navBarH)
                 .windowInsetsPadding(WindowInsets.navigationBars),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                modifier = Modifier.padding(horizontal = MfSpace.s4),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 IconButton(onClick = onClose) {
                     Icon(MfIcons.Close, contentDescription = "Закрыть")
                 }
@@ -59,7 +66,18 @@ fun MfOverlayScreen(
                     )
                 }
             }
-            content()
+            // Стеклянный лист тела: weight(1f) — остаток колонки; контент
+            // сохраняет ColumnScope (вложенные weight-списки работают как раньше).
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .padding(horizontal = MfSpace.s4, vertical = MfSpace.s2)
+                    .glassCard(MfRadius.shapeLg)
+                    .padding(MfSpace.s4),
+            ) {
+                content()
+            }
         }
     }
 }

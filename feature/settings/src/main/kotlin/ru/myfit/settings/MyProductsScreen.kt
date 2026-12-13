@@ -36,6 +36,7 @@ import ru.myfit.ui.MfRadius
 import ru.myfit.ui.MfSize
 import ru.myfit.ui.MfSpace
 import ru.myfit.ui.MfText
+import ru.myfit.ui.glassCard
 
 /**
  * Строка списка «Мои товары» — view-модель экрана (чистый composable, без
@@ -171,9 +172,12 @@ private fun MyProductRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .padding(vertical = MfSpace.s1)
+            // §1.8 «стекло»: строка товара на стеклянной подложке, воздух s4.
+            .glassCard()
             .heightIn(min = MfSize.rowListMin)
             .clickable(onClick = onClick)
-            .padding(vertical = MfSpace.s2),
+            .padding(horizontal = MfSpace.s4, vertical = MfSpace.s2),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {

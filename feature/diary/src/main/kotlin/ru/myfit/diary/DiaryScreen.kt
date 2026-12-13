@@ -12,8 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -36,6 +34,7 @@ import ru.myfit.ui.MfRadius
 import ru.myfit.ui.MfSize
 import ru.myfit.ui.MfSpace
 import ru.myfit.ui.MfText
+import ru.myfit.ui.glassCard
 
 /**
  * Экран дневника (ТЗ §9.1.1, UI-DOC §3.1): кольцо ккал (факт/норма), Б/Ж/У,
@@ -60,14 +59,19 @@ fun DiaryScreen(
     ) {
         Text("Дневник", style = MfText.headline)
         Spacer(Modifier.height(MfSpace.s4))
+        // §1.8 «стекло»: кольцо + Б/Ж/У — единый стеклянный блок.
         KcalRing(
             consumedKcal = totals.kcal,
             targetKcal = targetKcal,
             proteinG = totals.proteinG,
             fatG = totals.fatG,
             carbG = totals.carbG,
+            modifier = Modifier
+                .glassCard()
+                .padding(MfSpace.s5),
         )
-        Spacer(Modifier.height(MfSpace.s6))
+        // §1.8 «воздух»: ритм секций увеличен (s6→s6+s2=s8 под первым блоком).
+        Spacer(Modifier.height(MfSpace.s8))
         MealSection(MealType.BREAKFAST, kcal = 0.0, isEmpty = true, onAdd = { onAddMeal(MealType.BREAKFAST) })
         MealSection(MealType.LUNCH, kcal = 0.0, isEmpty = true, onAdd = { onAddMeal(MealType.LUNCH) })
         MealSection(MealType.DINNER, kcal = 0.0, isEmpty = true, onAdd = { onAddMeal(MealType.DINNER) })
@@ -225,17 +229,18 @@ fun MealSection(
     onAdd: () -> Unit = {},
 ) {
     val palette = LocalMfPalette.current
-    Card(
+    // §1.8 «стекло + воздух»: стеклянная подложка (glassCard) вместо Card с
+    // бордером; межсекционный отступ s1→s3 (+s2), внутренние паддинги +s1.
+    Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = MfSpace.s1),
-        colors = CardDefaults.cardColors(containerColor = Color(palette.surface)),
-        shape = MfRadius.shapeMd,
+            .padding(vertical = MfSpace.s3)
+            .glassCard(),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = MfSpace.s3, vertical = MfSpace.s1),
+                .padding(horizontal = MfSpace.s4, vertical = MfSpace.s2),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {

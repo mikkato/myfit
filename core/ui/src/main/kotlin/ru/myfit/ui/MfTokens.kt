@@ -3,6 +3,7 @@ package ru.myfit.ui
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -45,6 +46,10 @@ object MfRadius {
     val shapeLg = RoundedCornerShape(lg)
     val pill = RoundedCornerShape(percent = 50)
     val circle = CircleShape
+    // §1.8 (новые поля, существующие не меняются): явный алиас карточного
+    // радиуса для glassCard() — тот же md, но имя из ТЗ «воздух/стекло».
+    val card: Dp = md
+    val shapeCard: RoundedCornerShape = shapeMd
 }
 
 /** Лестница иконок (UI-DOC §1.6): одна полоса — один размер. */
@@ -89,6 +94,33 @@ object MfSize {
     val sliderTrack = 4.dp    // визуал; хит 48 (hitMin)
     val divider = 1.dp        // цвет outlineVariant
     val sheetPeekHalf = 0.5f  // 50 % высоты экрана (ProductCard half)
+    // §1.8 «Стекло и воздух» (новые поля): пиктограммы табов/FAB — 27 dp
+    // внутри хита 48 (hitMin); аватар TopAppBar — растр без внутренних
+    // паддингов, потому и крупнее визуала-вектора 40.
+    val tabIcon = 27.dp
+    val avatarIcon = 36.dp
+}
+
+/**
+ * §1.8 «Стекло и воздух» (вставка, декабрь 2026): токены стеклянных подложек.
+ * Никаких новых цветов палитры §1.1 — прозрачность через alpha существующих
+ * ролей (surface / surfaceContainer) и белой кромки; тень rgba(20,22,30,0.10)
+ * — единственный служебный литерал, живёт здесь как в токенах (§6.2 п.1/2).
+ */
+object MfGlass {
+    /** alpha подложки: light — surface, dark/amoled — surfaceContainer. */
+    const val fillLight = 0.72f
+    const val fillDark = 0.66f
+
+    /** верхняя светлая кромка 1dp: white × alpha по режиму темы. */
+    const val edgeLight = 0.55f
+    const val edgeDark = 0.16f
+    val edgeWidth = 1.dp
+    val edgeColor: Color = Color(0xFFFFFFFF) // white; alpha добавляется по теме
+
+    /** мягкая тень под стеклом: 6dp, rgba(20,22,30,0.10). */
+    val elevation = 6.dp
+    val shadowColor: Color = Color(0x1A14161E) // (20,22,30) × 26/255 ≈ 0.10
 }
 
 /**
