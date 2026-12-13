@@ -1,6 +1,8 @@
 package ru.myfit.settings
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -9,21 +11,28 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.unit.dp
 import ru.myfit.model.ActivityLevel
 import ru.myfit.model.ActivityType
 import ru.myfit.model.Alcohol
@@ -37,6 +46,8 @@ import ru.myfit.model.SnackHabit
 import ru.myfit.model.Smoking
 import ru.myfit.model.Sex
 import ru.myfit.ui.LocalMfPalette
+import ru.myfit.ui.MfGlyph
+import ru.myfit.ui.MfSize
 import ru.myfit.ui.MfSpace
 import ru.myfit.ui.MfText
 import java.time.LocalDate
@@ -61,6 +72,16 @@ fun ProfileFormScreen(
     lastWeightKg: Double?,
     onSave: (Profile) -> Unit,
     onSaved: () -> Unit,
+    /** Фото профиля (:app грузит Bitmap из AvatarStore; null — показывать глиф). */
+    avatar: android.graphics.Bitmap? = null,
+    /** Стандартный диалог камеры (TakePicture — проводка в :app). */
+    onPickCamera: () -> Unit = {},
+    /** Стандартный выбор файла (GetContent image-mimetypes — проводка в :app). */
+    onPickFile: () -> Unit = {},
+    /** Убрать фото (аватар вернётся к глифу). */
+    onClearAvatar: () -> Unit = {},
+    /** Русская строка ошибки установки фото (null — без ошибки). */
+    avatarError: String? = null,
     modifier: Modifier = Modifier,
 ) {
     val palette = LocalMfPalette.current
@@ -99,6 +120,67 @@ fun ProfileFormScreen(
         verticalArrangement = Arrangement.spacedBy(MfSpace.s3),
     ) {
         Text("Профиль", style = MfText.titleLarge)
+
+        // ── Фото профиля: круглый аватар + стандартные диалоги камеры/файла ──
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(MfSpace.s3),
+        ) {
+            if (avatar != null) {
+                androidx.compose.foundation.Image(
+                    bitmap = avatar.asImageBitmap(),
+                    contentDescription = "Фото профиля",
+                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                    modifier = Modifier
+                        .size(64.dp)
+                        .clip(CircleShape)
+                        .background(Color(palette.surfaceContainer)),
+                )
+            } else {
+                // Фолбэк — авторский глиф профиля (доктрина: без растров-заглушек).
+                Box(
+                    modifier = Modifier
+                        .size(64.dp)
+                        .clip(CircleShape)
+                        .background(Color(palette.surfaceContainer)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    ru.myfit.ui.MfGlyph(
+                        glyph = MfGlyph.profile,
+                        desc = "Аватар по умолчанию",
+                        size = 32.dp,
+                        tint = Color(palette.primary),
+                    )
+                }
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(MfSpace.s1)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(MfSpace.s1)) {
+                    TextButton(onClick = onPickCamera, modifier = Modifier.heightIn(min = MfSize.hitMin)) {
+                        Text("Снять фото")
+                    }
+                    TextButton(onClick = onPickFile, modifier = Modifier.heightIn(min = MfSize.hitMin)) {
+                        Text("Из файлов")
+                    }
+                }
+                if (avatar != null) {
+                    TextButton(onClick = onClearAvatar, modifier = Modifier.heightIn(min = MfSize.hitMin)) {
+                        Text(
+                            "Удалить фото",
+                            color = Color(palette.onSurfaceVariant),
+                            style = MfText.bodyMedium,
+                        )
+                    }
+                }
+                avatarError?.let { msg ->
+                    Text(
+                        msg,
+                        style = MfText.bodySmall,
+                        color = Color(palette.bannerErrText),
+                    )
+                }
+            }
+        }
 
         // ── Секция «Основные» ────────────────────────────────────────────────
         Text("Основные", style = MfText.titleMedium)

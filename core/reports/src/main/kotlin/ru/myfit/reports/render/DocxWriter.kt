@@ -120,7 +120,7 @@ object DocxWriter {
             "</Relationships>"
 
     /** docDefaults (Calibri fallback, 22 half-pt) + Normal + Heading1/2/3 (§3.3). */
-    internal const val STYLES =
+    internal val STYLES: String =
         "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n" +
             "<w:styles xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\">" +
             "<w:docDefaults><w:rPrDefault><w:rPr>" +

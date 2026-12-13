@@ -67,6 +67,18 @@
             </intent-filter>
         </activity>
 
+        <!-- Фото профиля: TakePicture пишет во временный файл (cache/images),
+             стандартный диалог камеры не требует CAMERA-разрешения у вызывающего. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="ru.myfit.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+
         <!-- M4-B: rationale Health Connect (connect-client get-started): нужна на
              устройствах Android ≤13 — при minSdk 31 они в списке целей. -->
         <activity

@@ -171,14 +171,13 @@ object PdfAndroidRenderer {
     }
 
     private fun layoutFor(text: String, sizePt: Float, bold: Boolean, widthPx: Int): android.text.StaticLayout {
-        val paint = android.graphics.Paint().apply {
+        val paint = android.text.TextPaint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
             typeface = android.graphics.Typeface.create("sans-serif",
                 if (bold) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
             textSize = sizePt
-            isAntiAlias = true
         }
         return android.text.StaticLayout.Builder
-            .obtain(text, paint, 0, text.length, widthPx)
+            .obtain(text, 0, text.length, paint, widthPx)
             .setLineSpacing(1f, 1.15f)
             .build()
     }

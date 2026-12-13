@@ -62,7 +62,7 @@ object TestDb {
 
     /** Заполнить фикстуру недели 2026-12-07..2026-12-13 (golden-числа тестов). */
     fun seedWeek(gateway: SqlGateway) {
-        val days = (7..13).map { "2026-12-$it" }
+        val days = (7..13).map { "2026-12-" + it.toString().padStart(2, '0') }
         // Нормы: цель 2 000 ккал каждый день.
         days.forEach { day ->
             gateway.exec(

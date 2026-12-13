@@ -31,15 +31,15 @@ class NutritionCollector(private val gateway: SqlGateway) {
         val avgProtein = rows.sumOf { it.proteinG } / rows.size
         val avgFat = rows.sumOf { it.fatG } / rows.size
         val avgCarb = rows.sumOf { it.carbG } / rows.size
-        val breakdowns = breakdowns(range)
+        val breakdownRows = breakdownRows(range)
         val lines = buildString {
             appendLine("- Дней с дневником: ${Fmt.int(rows.size.toLong())} из ${Fmt.int(daysTotal.toLong())}")
             appendLine("- Средние калории в днях с дневником: ${Fmt.kcal(avgKcal)}")
             appendLine("- Средние Б/Ж/У: ${Fmt.grams(avgProtein)} / ${Fmt.grams(avgFat)} / ${Fmt.grams(avgCarb)}")
-            if (breakdowns.isEmpty()) {
+            if (breakdownRows.isEmpty()) {
                 append("- Дней-срывов (профицит над целью более 10 %): нет")
             } else {
-                append("- Дней-срывов (профицит над целью более 10 %): ${Fmt.int(breakdowns.size.toLong())}")
+                append("- Дней-срывов (профицит над целью более 10 %): ${Fmt.int(breakdownRows.size.toLong())}")
             }
         }
         return BriefSection("nutrition", "Питание", lines, prose = true)
@@ -80,7 +80,7 @@ class NutritionCollector(private val gateway: SqlGateway) {
 
     /** Секция «Срывы» (§1.2: kcal > target_kcal на >10 %, не больше 10 дней). */
     fun breakdowns(range: ReportRange): BriefSection {
-        val list = breakdowns(range)
+        val list = breakdownRows(range)
         if (dailyTotals(range).isEmpty()) return noData("breakdowns", "Срывы")
         val lines = if (list.isEmpty()) {
             "Дней-срывов (профицит над целью более 10 %) за период не было."
@@ -138,7 +138,7 @@ class NutritionCollector(private val gateway: SqlGateway) {
         }
 
     /** Дни-срывы: kcal > target_kcal * 1.1 (норма того же дня), ≤10 строк. */
-    private fun breakdowns(range: ReportRange): List<Triple<String, Double, Double>> {
+    private fun breakdownRows(range: ReportRange): List<Triple<String, Double, Double>> {
         val targets = gateway.query(
             "SELECT day, target_kcal FROM norms_daily WHERE day BETWEEN ? AND ?",
             listOf(range.fromDay, range.toDay),

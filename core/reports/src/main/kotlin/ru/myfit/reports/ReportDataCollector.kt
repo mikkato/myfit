@@ -190,7 +190,7 @@ class ReportDataCollector(
         if (alive.isEmpty()) {
             return BriefSection(id, title, "Данных для выводов за период нет.", prose = false, noData = true)
         }
-        val lines = alive.joinToString("\n\n") { "**${it.title}**\n${it.dataLines}" }
+        val lines = alive.joinToString("\n") { "**${it.title}**\n${it.dataLines}" }
         return BriefSection(id, title, lines, prose = true)
     }
 

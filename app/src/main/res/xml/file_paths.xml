@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- FileProvider для съёмки аватара (TakePicture пишет в cache/images/). -->
+<paths>
+    <cache-path name="avatar_images" path="images/" />
+</paths>

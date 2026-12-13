@@ -2,6 +2,7 @@ package ru.myfit
 
 import android.Manifest
 import android.content.pm.PackageManager
+import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -181,6 +182,35 @@ fun MainScreen(
             overlays.weighInOpen = true
         }
     }
+
+    // ── Фото профиля: съёмка/файл через стандартные диалоги, хранение в
+    // filesDir/avatar.png (AvatarStore). Ошибки — русская строка-тост статусом,
+    // сырые исключения в UI не показываются. ──────────────────────────────────
+    var avatar by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
+    var avatarRev by rememberSaveable { mutableIntStateOf(0) }
+    var avatarError by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(avatarRev) {
+        avatar = withContext(Dispatchers.IO) { runCatching { AvatarStore.load(context) }.getOrNull() }
+    }
+    // Файл-приёмник TakePicture живёт в кэше, отдаётся камере через FileProvider.
+    var cameraTarget by remember { mutableStateOf<Uri?>(null) }
+    fun applyAvatar(uri: Uri?) {
+        if (uri == null) return
+        scope.launch(Dispatchers.IO) {
+            val res = runCatching { AvatarStore.setFromUri(context, uri) }
+            withContext(Dispatchers.Main) {
+                if (res.isSuccess) { avatarError = null; avatarRev++ } else {
+                    avatarError = "Не удалось установить фото — файл повреждён или недоступен."
+                }
+            }
+        }
+    }
+    val takePhotoLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.TakePicture(),
+    ) { saved -> if (saved) applyAvatar(cameraTarget) }
+    val pickImageLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.GetContent(),
+    ) { uri -> applyAvatar(uri) }
 
     // ── M4-A «Вес»: журнал/график (оверлей) и напоминания (Настройки) ────────
     var weightRev by rememberSaveable { mutableIntStateOf(0) }
@@ -414,6 +444,23 @@ fun MainScreen(
                 ProfileFormScreen(
                     initial = profile,
                     lastWeightKg = lastWeightKg,
+                    avatar = avatar,
+                    avatarError = avatarError,
+                    onPickCamera = {
+                        val file = AvatarStore.newCameraTarget(context)
+                        val uri = androidx.core.content.FileProvider.getUriForFile(
+                            context, "ru.myfit.fileprovider", file,
+                        )
+                        cameraTarget = uri
+                        takePhotoLauncher.launch(uri)
+                    },
+                    onPickFile = { pickImageLauncher.launch("image/*") },
+                    onClearAvatar = {
+                        scope.launch(Dispatchers.IO) {
+                            runCatching { AvatarStore.clear(context) }
+                            withContext(Dispatchers.Main) { avatarError = null; avatarRev++ }
+                        }
+                    },
                     onSave = { saved ->
                         scope.launch(Dispatchers.IO) {
                             runCatching { container.profileRepository.save(saved) }
