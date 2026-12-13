@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -58,6 +59,8 @@ fun DiaryScreen(
     lastWeightKg: Double? = null,
     onWeighIn: () -> Unit = {},
     onOpenWeight: () -> Unit = {},
+    // Ярлык «Динамика» (CHARTS-DESIGN §5): тап ведёт в оверлей графиков (:app).
+    onOpenTrends: () -> Unit = {},
 ) {
     Column(
         modifier = modifier
@@ -85,6 +88,33 @@ fun DiaryScreen(
             onWeighIn = onWeighIn,
             onOpenWeight = onOpenWeight,
         )
+        // Ярлык «Динамика» (CHARTS-DESIGN §5): тап → оверлей графиков (:app).
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = MfSpace.s3)
+                .glassCard()
+                .heightIn(min = MfSize.rowListMin)
+                .clickable(onClick = onOpenTrends)
+                .padding(horizontal = MfSpace.s4, vertical = MfSpace.s2),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(MfSpace.s3),
+        ) {
+            MfGlyph(
+                glyph = MfGlyph.linechart,
+                desc = "Динамика",
+                size = MfIcon.bar,
+                tint = Color(LocalMfPalette.current.onSurfaceVariant),
+            )
+            Column(Modifier.weight(1f)) {
+                Text("Динамика", style = MfText.titleMedium)
+                Text(
+                    "Графики шагов, питания, сна и здоровья",
+                    style = MfText.bodySmall,
+                    color = Color(LocalMfPalette.current.onSurfaceVariant),
+                )
+            }
+        }
         // §1.8 «воздух»: ритм секций увеличен (s6→s6+s2=s8 под первым блоком).
         Spacer(Modifier.height(MfSpace.s8))
         MealSection(MealType.BREAKFAST, kcal = 0.0, isEmpty = true, onAdd = { onAddMeal(MealType.BREAKFAST) })

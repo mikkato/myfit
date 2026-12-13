@@ -107,6 +107,8 @@ class AppContainer(private val app: Application) {
     val sleepRepository: ru.myfit.data.SleepRepository by lazy { ru.myfit.data.SleepRepository(dataGateway) }
 
     val vitalsRepository: ru.myfit.data.VitalsRepository by lazy { ru.myfit.data.VitalsRepository(dataGateway) }
+    // Графики динамики (CHARTS-DESIGN §4): read-only ranged-читатель.
+    val trendRepository: ru.myfit.data.TrendRepository by lazy { ru.myfit.data.TrendRepository(dataGateway) }
 
     private val hcM45Refresher by lazy {
         ru.myfit.health.HcDailyMetricsRefresher(hcGateway, sleepRepository, vitalsRepository)
@@ -175,8 +177,8 @@ class AppContainer(private val app: Application) {
      * После локальной записи — best-effort копия в Health Connect (ТЗ §6.1,
      * WRITE_WEIGHT): недоступный/невыданный HC тихо пропускается (§2.3).
      */
-    fun saveWeighIn(weightKg: Double): Boolean {
-        val ok = runCatching { weightRepository.insert(weightKg) }.isSuccess
+    fun saveWeighIn(weightKg: Double, dayOverride: String? = null): Boolean {
+        val ok = runCatching { weightRepository.insert(weightKg, day = dayOverride) }.isSuccess
         if (ok) {
             containerScope.launch {
                 runCatching { WeightToHealthConnectWriter(hcGateway).writeWeight(weightKg) }

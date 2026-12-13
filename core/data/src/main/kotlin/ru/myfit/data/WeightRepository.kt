@@ -31,14 +31,20 @@ data class WeightEntry(
 class WeightRepository(private val gateway: SqlGateway) {
 
     /** Ручная запись веса на сутки [nowMs] (ключ дня — [zone], порог 04:00). */
-    fun insert(weightKg: Double, nowMs: Long = System.currentTimeMillis(), zone: ZoneId = ZoneId.systemDefault()): Long {
+    fun insert(
+        weightKg: Double,
+        nowMs: Long = System.currentTimeMillis(),
+        zone: ZoneId = ZoneId.systemDefault(),
+        day: String? = null,
+    ): Long {
         require(weightKg >= INPUT_MIN_KG && weightKg <= INPUT_MAX_KG) {
             "вес вне диапазона ${INPUT_MIN_KG}–${INPUT_MAX_KG} кг: $weightKg"
         }
         require(weightKg in SCHEMA_MIN_KG..SCHEMA_MAX_KG) {
             "вес вне диапазона схемы ${SCHEMA_MIN_KG.toInt()}–${SCHEMA_MAX_KG.toInt()} кг: $weightKg"
         }
-        val day = DayBoundary.dayKeyString(
+        // М4.7: day — явный день обзора (прошлый рацион); null — сутки от nowMs.
+        val dayKey = day ?: DayBoundary.dayKeyString(
             LocalDateTime.ofInstant(Instant.ofEpochMilli(nowMs), zone),
         )
         gateway.exec(
@@ -49,9 +55,9 @@ class WeightRepository(private val gateway: SqlGateway) {
                 weight_kg = excluded.weight_kg,
                 created_at = excluded.created_at
             """.trimIndent(),
-            listOf(day, weightKg, nowMs),
+            listOf(dayKey, weightKg, nowMs),
         )
-        return idOf(day, "manual") ?: 0L
+        return idOf(dayKey, "manual") ?: 0L
     }
 
     /** Последний замер (по дню, затем id); null — взвешиваний не было. */

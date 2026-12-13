@@ -6,7 +6,10 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -83,6 +86,7 @@ import ru.myfit.settings.ProfileFormScreen
 import ru.myfit.settings.NormsCard
 import ru.myfit.settings.ReminderRowUi
 import ru.myfit.settings.SettingsScreen
+import ru.myfit.settings.TrendsScreen
 import ru.myfit.settings.WeightScreen
 import ru.myfit.ui.LocalMfPalette
 import ru.myfit.ui.MfGlyph
@@ -121,6 +125,18 @@ private val TabSaver: Saver<Int, Int> = Saver(save = { it }, restore = { it })
  */
 object DiaryDayKey {
     fun keyAt(now: LocalDateTime): String = DayBoundary.dayKeyString(now)
+
+    /** Подпись дня по-русски («13 декабря 2026») для топ-бара Дневника. */
+    fun dateLabelRu(dayKey: String): String {
+        val date = runCatching { java.time.LocalDate.parse(dayKey) }
+            .getOrElse { java.time.LocalDate.now() }
+        return date.format(
+            java.time.format.DateTimeFormatter.ofPattern(
+                "d MMMM yyyy",
+                java.util.Locale.forLanguageTag("ru"),
+            ),
+        )
+    }
 }
 
 @Composable
@@ -151,8 +167,13 @@ fun MainScreen(
     var analogsShown by remember { mutableStateOf(false) }
     var analogsError by remember { mutableStateOf<String?>(null) }
 
-    // ── Данные дня: ключ «сегодня» от DayBoundary (сутки 04:00, ТЗ §5.1 п.0) ──
-    val todayKey = remember { DiaryDayKey.keyAt(LocalDateTime.now()) }
+    // ── Данные дня: ключ «сегодня» от DayBoundary (сутки 04:00, ТЗ §5.1 п.0).
+    // М4.7 «Обзор прошлых дней»: selectedDay=null → сегодня; тап по дате в
+    // топ-баре открывает календарь, «Сегодня» возвращает (ввод не теряется —
+    // все записи пишутся сразу в БД на выбранный день). ──────────────────────
+    val realToday = remember { DiaryDayKey.keyAt(LocalDateTime.now()) }
+    var selectedDay by rememberSaveable { mutableStateOf<String?>(null) }
+    val todayKey = selectedDay ?: realToday
     var totals by remember { mutableStateOf(DayTotals.Zero) }
     var norms by remember { mutableStateOf<Norms?>(null) }
     var profile by remember { mutableStateOf<Profile?>(null) }
@@ -162,9 +183,10 @@ fun MainScreen(
             totals = runCatching { container.diaryRepository.dayTotals(todayKey) }
                 .getOrDefault(DayTotals.Zero)
             profile = runCatching { container.profileRepository.load() }.getOrNull()
-            // Нормы end-to-end: пересчёт по профилю+весу с upsert norms_daily;
-            // без профиля/веса — последняя сохранённая строка (или empty-state).
-            norms = container.refreshTodayNorms()
+            // Нормы end-to-end: пересчёт по профилю+весу с upsert norms_daily —
+            // только на РЕАЛЬНОЕ сегодня (исторический день не переписываем);
+            // для просматриваемого дня — сохранённая строка норм того дня.
+            norms = (if (todayKey == realToday) container.refreshTodayNorms() else null)
                 ?: runCatching { container.profileRepository.loadNorms(todayKey) }.getOrNull()
         }
     }
@@ -234,8 +256,8 @@ fun MainScreen(
     val weightSeriesFull = remember(weightEntries, goalWeightKg, weightRev) {
         WeightTrend.series(weightEntries, goalWeightKg)
     }
-    val weightSeries = remember(weightSeriesFull, weightRangeDays, todayKey) {
-        WeightTrend.window(weightSeriesFull, weightRangeDays, todayKey)
+    val weightSeries = remember(weightSeriesFull, weightRangeDays, realToday) {
+        WeightTrend.window(weightSeriesFull, weightRangeDays, realToday)
     }
 
     // ── Настройки: шаги (FGS-сенсор) + MISS-очередь + LLM-эндпоинты ──────────
@@ -351,12 +373,105 @@ fun MainScreen(
     var huaweiStatus by remember { mutableStateOf<String?>(null) }
     var huaweiReport by remember { mutableStateOf<HuaweiImportSummary?>(null) }
 
+    // ── Графики динамики (CHARTS-DESIGN §5): оверлей «Динамика», читатель
+    // грузится по открытию/смене вкладки/диапазона; диапазон — SettingsKv. ────
+    var trendsTab by rememberSaveable { mutableIntStateOf(0) }
+    var trendRangeDays by rememberSaveable {
+        mutableIntStateOf(container.settings.getInt("trend_range_days", 30))
+    }
+    var trendsLoading by remember { mutableStateOf(false) }
+    var trendsError by remember { mutableStateOf<String?>(null) }
+    var trendSteps by remember { mutableStateOf<List<ru.myfit.data.TrendRepository.StepsDay>>(emptyList()) }
+    var trendNutrition by remember { mutableStateOf<List<ru.myfit.data.TrendRepository.NutritionDay>>(emptyList()) }
+    var trendNorms by remember { mutableStateOf<Map<String, Double>>(emptyMap()) }
+    var trendSleep by remember { mutableStateOf<List<ru.myfit.data.SleepDay>>(emptyList()) }
+    var trendVitals by remember { mutableStateOf<List<ru.myfit.data.VitalsDay>>(emptyList()) }
+    LaunchedEffect(overlays.trendsOpen, trendsTab, trendRangeDays) {
+        if (!overlays.trendsOpen) return@LaunchedEffect
+        trendsLoading = true
+        trendsError = null
+        val toDay = realToday
+        val fromDay = java.time.LocalDate.parse(realToday)
+            .minusDays((trendRangeDays - 1).coerceAtLeast(0).toLong()).toString()
+        val ok = withContext(Dispatchers.IO) {
+            runCatching {
+                when (trendsTab) {
+                    0 -> trendSteps = container.trendRepository.stepsRange(fromDay, toDay)
+                    1 -> {
+                        trendNutrition = container.trendRepository.nutritionRange(fromDay, toDay)
+                        trendNorms = container.trendRepository.normTargetsRange(fromDay, toDay)
+                    }
+                    2 -> trendSleep = container.sleepRepository.range(fromDay, toDay)
+                    else -> trendVitals = container.vitalsRepository.range(fromDay, toDay)
+                }
+            }
+        }
+        if (ok.isFailure) trendsError = "Не удалось загрузить данные графиков."
+        trendsLoading = false
+    }
+
+    // ── М4.7 глобальный «назад» (свайп системы): предыдущий оверлей/экран ────
+    // 1) закрыть верхний оверлей (цепочка в OverlaysState.closeTopmostScreen);
+    // 2) не главный таб → Дневник;
+    // 3) смотрим прошлый день → возврат на сегодня (ввод в БД — не теряется);
+    // 4) главный экран → запрос подтверждения выхода.
+    var exitConfirm by remember { mutableStateOf(false) }
+    androidx.activity.compose.BackHandler(enabled = !exitConfirm) {
+        when {
+            overlays.closeTopmostScreen() -> Unit
+            tab != Tab.DIARY.ordinal -> tab = Tab.DIARY.ordinal
+            selectedDay != null -> selectedDay = null
+            else -> exitConfirm = true
+        }
+    }
+    if (exitConfirm) {
+        androidx.compose.ui.window.Dialog(onDismissRequest = { exitConfirm = false }) {
+            Surface(
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp),
+                color = Color(LocalMfPalette.current.surface),
+            ) {
+                Column(modifier = Modifier.padding(MfSpace.s4)) {
+                    Text("Выйти из MyFit?", style = MfText.titleMedium)
+                    Text(
+                        "Данные сохранены в приложении. Фоновый счётчик шагов продолжит работу.",
+                        style = MfText.bodyMedium,
+                        color = Color(LocalMfPalette.current.onSurfaceVariant),
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.End,
+                    ) {
+                        TextButton(
+                            onClick = { exitConfirm = false },
+                            modifier = Modifier.heightIn(min = MfSize.hitMin),
+                        ) {
+                            Text("Отмена", color = Color(LocalMfPalette.current.primary))
+                        }
+                        TextButton(
+                            onClick = {
+                                exitConfirm = false
+                                (context as? android.app.Activity)?.finish()
+                            },
+                            modifier = Modifier.heightIn(min = MfSize.hitMin),
+                        ) {
+                            Text("Выйти", color = Color(LocalMfPalette.current.primary))
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     Scaffold(
         topBar = {
             if (Tab.entries[tab] == Tab.DIARY && !overlays.profileOpen) {
                 DiaryTopBar(
                     onOpenProfile = { overlays.profileOpen = true },
                     avatar = avatar,
+                    dayKey = todayKey,
+                    isToday = todayKey == realToday,
+                    onPickDay = { overlays.datePickerOpen = true },
+                    onBackToToday = { selectedDay = null },
                 )
             }
         },
@@ -383,6 +498,7 @@ fun MainScreen(
                 },
                 lastWeightKg = lastWeightKg,
                 onWeighIn = { overlays.weighInOpen = true },
+                onOpenTrends = { overlays.trendsOpen = true },
                 onOpenWeight = { overlays.weightOpen = true },
             )
             Tab.ASSISTANT -> AssistantEmptyScreen(
@@ -415,6 +531,7 @@ fun MainScreen(
                 onOpenMyProducts = { overlays.myProductsOpen = true },
                 onOpenBackup = { overlays.backupOpen = true },
                 onOpenHuaweiImport = { overlays.huaweiImportOpen = true },
+                onOpenTrends = { overlays.trendsOpen = true },
                 hcAvailable = hcAvailable,
                 hcGranted = hcGranted,
                 onRequestHcPermissions = {
@@ -550,8 +667,9 @@ fun MainScreen(
                         catalogVm.addToDiary(
                             product, g,
                             MealType.guessByHour(java.time.LocalTime.now().hour),
-                            // Сутки 04:00 (ТЗ §5.1 п.0), не LocalDate.now():
-                            DayBoundary.dayKeyString(LocalDateTime.now()),
+                            // М4.7: запись идёт в ПРОСМАТРИВАЕМЫЙ день Дневника
+                            // (сутки 04:00 от DayBoundary, ТЗ §5.1 п.0).
+                            todayKey,
                         )
                     },
                     onScanMore = {
@@ -797,13 +915,77 @@ fun MainScreen(
             }
         }
 
+        // ── Графики динамики (CHARTS-DESIGN §5): оверлей «Динамика». ────────
+        if (overlays.trendsOpen) {
+            MfOverlayScreen(onClose = { overlays.trendsOpen = false }, title = "Динамика") {
+                val trendTo = realToday
+                val trendFrom = java.time.LocalDate.parse(realToday)
+                    .minusDays((trendRangeDays - 1).coerceAtLeast(0).toLong()).toString()
+                val latestVitals = trendVitals.lastOrNull()
+                val window90 = trendVitals.takeLast(90)
+                fun deltaOf(selector: (ru.myfit.data.VitalsDay) -> Double?): Double? {
+                    val now = latestVitals?.let(selector) ?: return null
+                    val old = window90.firstOrNull { selector(it) != null }?.let(selector) ?: return null
+                    return now - old
+                }
+                TrendsScreen(
+                    fromDay = trendFrom,
+                    toDay = trendTo,
+                    stepsRows = trendSteps,
+                    nutritionRows = trendNutrition,
+                    normTargets = trendNorms,
+                    sleepRows = trendSleep,
+                    vitalsRows = trendVitals,
+                    rangeDays = trendRangeDays,
+                    onRange = { days ->
+                        trendRangeDays = days
+                        container.settings.putInt("trend_range_days", days)
+                    },
+                    selectedTab = trendsTab,
+                    onTab = { trendsTab = it },
+                    onDayTap = { /* v1: подсветка внутри MfChart; sheet — волна 2 */ },
+                    loading = trendsLoading,
+                    errorMessage = trendsError,
+                    onOpenWeight = {
+                        overlays.trendsOpen = false
+                        overlays.weightOpen = true
+                    },
+                    bodyFatPct = latestVitals?.bodyFatPct,
+                    bodyFatPctDelta90 = deltaOf { it.bodyFatPct },
+                    vo2Max = latestVitals?.vo2Max,
+                    vo2MaxDelta90 = deltaOf { it.vo2Max },
+                )
+            }
+        }
+
+        // ── М4.7 «Обзор прошлых дней»: календарь выбора дня (отдельное окно —
+        // перехватывает back сам; отмена/выбор закрывают, ввод не теряется) ───
+        if (overlays.datePickerOpen) {
+            androidx.compose.ui.window.Dialog(onDismissRequest = { overlays.datePickerOpen = false }) {
+                DayPickerDialog(
+                    selectedDay = selectedDay,
+                    todayKey = realToday,
+                    onSelect = { key ->
+                        selectedDay = if (key == realToday) null else key
+                        overlays.datePickerOpen = false
+                    },
+                    onDismiss = { overlays.datePickerOpen = false },
+                )
+            }
+        }
+
         // ── M4-A «Взвеситься» (диалог из Дневника и тапа уведомления) ────────
         if (overlays.weighInOpen) {
             WeighInDialog(
                 initialKg = lastWeightKg,
                 onDismiss = { overlays.weighInOpen = false },
                 onSave = { kg ->
-                    val ok = container.saveWeighIn(kg)
+                    // М4.7: на просмотре прошлого дня взвешивание пишется на
+                    // него (dayOverride); на сегодня — обычным путём (now).
+                    val ok = container.saveWeighIn(
+                        kg,
+                        dayOverride = if (todayKey == realToday) null else todayKey,
+                    )
                     if (ok) {
                         lastWeightKg = kg
                         weightRev++
@@ -881,12 +1063,16 @@ fun MainScreen(
     }
 }
 
-/** TopAppBar Дневника (UI-DOC §3.1): заголовок + аватар 40/хит 48 → Профиль. */
+/** TopAppBar Дневника (UI-DOC §3.1): дата дня (тап — календарь) + аватар 40/хит 48. */
 @Composable
 private fun DiaryTopBar(
     onOpenProfile: () -> Unit,
     /** Фото профиля (AvatarStore): при наличии — круглый аватар вместо глифа. */
     avatar: android.graphics.Bitmap? = null,
+    dayKey: String,
+    isToday: Boolean,
+    onPickDay: () -> Unit,
+    onBackToToday: () -> Unit,
 ) {
     val palette = LocalMfPalette.current
     // edge-to-edge: статус-бар прозрачный (enableEdgeToEdge), контент — ПОД ним:
@@ -902,17 +1088,29 @@ private fun DiaryTopBar(
                 .padding(horizontal = MfSpace.s4),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                java.time.LocalDate.now()
-                    .format(
-                        java.time.format.DateTimeFormatter.ofPattern(
-                            "d MMMM yyyy",
-                            java.util.Locale.forLanguageTag("ru"),
-                        ),
-                    ),
-                style = MfText.titleLarge,
-                modifier = Modifier.weight(1f),
-            )
+            // М4.7: дата = просматриваемый день Дневника (не wall-clock), тап —
+            // календарь выбора; справа — «Сегодня» когда смотрим не сегодня.
+            TextButton(
+                onClick = onPickDay,
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = MfSize.hitMin),
+            ) {
+                Text(
+                    DiaryDayKey.dateLabelRu(dayKey),
+                    style = MfText.titleLarge,
+                    color = Color(palette.onSurface),
+                    maxLines = 1,
+                )
+            }
+            if (!isToday) {
+                TextButton(
+                    onClick = onBackToToday,
+                    modifier = Modifier.heightIn(min = MfSize.hitMin),
+                ) {
+                    Text("Сегодня", color = Color(palette.primary))
+                }
+            }
             IconButton(onClick = onOpenProfile, modifier = Modifier.size(MfSize.avatarHit)) {
                 // ui2_profile: круглая плашка + монохромный глиф, tint primary
                 // (роль §1.1 — аватар больше не цветной растр).

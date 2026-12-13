@@ -31,6 +31,8 @@ kotlin {
 dependencies {
     api(project(":core:model"))
     implementation(project(":core:nutrition"))
+    implementation(project(":core:charts"))
+    implementation(project(":core:data"))
     implementation(project(":core:ui"))
 
     implementation(libs.androidx.core.ktx)

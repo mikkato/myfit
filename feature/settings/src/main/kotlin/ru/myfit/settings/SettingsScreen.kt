@@ -59,6 +59,7 @@ fun SettingsScreen(
     onOpenMyProducts: () -> Unit = {},
     onOpenBackup: () -> Unit = {},
     onOpenHuaweiImport: () -> Unit = {},
+    onOpenTrends: () -> Unit = {},
     // A-M4 «Напоминания» (ТЗ §4.15, UI-DOC §8.6): состояние строк поставляет
     // :app (ReminderStore), тумблер/время — обратно колбэками (там же
     // ReminderStore.set + ReminderScheduler.schedule). feature:settings не
@@ -188,6 +189,13 @@ fun SettingsScreen(
                 subtitle = "Шаги и вес из ZIP-выгрузки приложения Huawei",
                 glyph = MfGlyph.watch,
                 onClick = onOpenHuaweiImport,
+            )
+            // Графики динамики (CHARTS-DESIGN §5): оверлей «Динамика» (:app).
+            SettingsRow(
+                title = "Динамика",
+                subtitle = "Графики шагов, питания, сна и здоровья",
+                glyph = MfGlyph.linechart,
+                onClick = onOpenTrends,
             )
         }
 

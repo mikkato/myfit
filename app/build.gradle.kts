@@ -57,6 +57,7 @@ dependencies {
     implementation(project(":core:model"))
     implementation(project(":core:data"))
     implementation(project(":core:nutrition"))
+    implementation(project(":core:charts"))
     implementation(project(":core:ui"))
     implementation(project(":core:catalog"))
     implementation(project(":core:health"))

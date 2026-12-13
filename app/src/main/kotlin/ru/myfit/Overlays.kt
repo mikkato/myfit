@@ -38,6 +38,39 @@ class Overlays {
     var weightOpen by mutableStateOf(false)
     var weighInOpen by mutableStateOf(false)
     var huaweiImportOpen by mutableStateOf(false)
+    // Графики динамики (CHARTS-DESIGN §5): оверлей «Динамика» из Настроек.
+    var trendsOpen by mutableStateOf(false)
+    // М4.7 «Обзор прошлых дней»: календарь выбора дня Дневника (диалог —
+    // собственный back, в цепочке closeTopmost не участвует).
+    var datePickerOpen by mutableStateOf(false)
+
+    /** Открыт ли хоть один оверлей-экран (для глобального BackHandler). */
+    fun anyScreenOpen(): Boolean =
+        profileOpen || missQueueOpen || scannerOpen || lookupOpen || manualOpen ||
+            myProductsOpen || myProductsFormOpen || backupOpen || weightOpen ||
+            huaweiImportOpen
+
+    /**
+     * Глобальный «назад» (свайп/кнопка системы): закрыть верхний оверлей-экран —
+     * цепочка приоритетов от самого вложенного к внешнему. Диалоги (WeighIn,
+     * календарь) перехватывают back сами (своё окно), поэтому здесь только
+     * полноэкранные оверлеи. true — что-то закрыли.
+     */
+    fun closeTopmostScreen(): Boolean {
+        if (myProductsFormOpen) { myProductsFormOpen = false; return true }
+        if (manualOpen) { manualOpen = false; missFillCode = null; return true }
+        if (weighInOpen) { weighInOpen = false; return true }
+        if (scannerOpen) { scannerOpen = false; return true }
+        if (lookupOpen) { lookupOpen = false; return true }
+        if (missQueueOpen) { missQueueOpen = false; return true }
+        if (profileOpen) { profileOpen = false; return true }
+        if (huaweiImportOpen) { huaweiImportOpen = false; return true }
+        if (trendsOpen) { trendsOpen = false; return true }
+        if (weightOpen) { weightOpen = false; return true }
+        if (backupOpen) { backupOpen = false; return true }
+        if (myProductsOpen) { myProductsOpen = false; return true }
+        return false
+    }
 
     companion object {
         val Saver: Saver<Overlays, Any> = mapSaver(
@@ -58,6 +91,8 @@ class Overlays {
                     "weightOpen" to it.weightOpen,
                     "weighInOpen" to it.weighInOpen,
                     "huaweiImportOpen" to it.huaweiImportOpen,
+                    "trendsOpen" to it.trendsOpen,
+                    "datePickerOpen" to it.datePickerOpen,
                 )
             },
             restore = {
@@ -77,6 +112,8 @@ class Overlays {
                     weightOpen = it["weightOpen"] as? Boolean ?: false
                     weighInOpen = it["weighInOpen"] as? Boolean ?: false
                     huaweiImportOpen = it["huaweiImportOpen"] as? Boolean ?: false
+                    trendsOpen = it["trendsOpen"] as? Boolean ?: false
+                    datePickerOpen = it["datePickerOpen"] as? Boolean ?: false
                 }
             },
         )
