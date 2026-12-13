@@ -21,6 +21,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.IconButton
@@ -52,7 +54,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import ru.myfit.aichat.AssistantEmptyScreen
+import ru.myfit.aichat.ChatScreen
 import ru.myfit.catalog.MissQueue
+import ru.myfit.catalog.toLabelCaptureOutcome
 import ru.myfit.catalog.ui.CatalogLookupScreen
 import ru.myfit.catalog.ui.CatalogViewModel
 import ru.myfit.catalog.ui.ManualProductForm
@@ -69,6 +73,8 @@ import ru.myfit.diary.WeighInDialog
 import ru.myfit.health.ReminderKind
 import ru.myfit.inference.LlmEndpointRepository
 import ru.myfit.settings.SyncAuthState
+import ru.myfit.settings.BodyAssessSection
+import ru.myfit.settings.ProteinShoppingCard
 import ru.myfit.settings.SyncPullPlanUi
 import ru.myfit.settings.SyncScreen
 import ru.myfit.settings.AiBudgetScreen
@@ -88,6 +94,7 @@ import ru.myfit.model.Norms
 import ru.myfit.model.Nutriments
 import ru.myfit.model.Product
 import ru.myfit.model.Profile
+import ru.myfit.nutrition.BodyAssess
 import ru.myfit.nutrition.DayTotals
 import ru.myfit.nutrition.WeightTrend
 import ru.myfit.scanner.ScannerScreen
@@ -204,8 +211,24 @@ fun MainScreen(
             // Нормы end-to-end: пересчёт по профилю+весу с upsert norms_daily —
             // только на РЕАЛЬНОЕ сегодня (исторический день не переписываем);
             // для просматриваемого дня — сохранённая строка норм того дня.
-            norms = (if (todayKey == realToday) container.refreshTodayNorms() else null)
+            val baseNorms = (if (todayKey == realToday) container.refreshTodayNorms() else null)
                 ?: runCatching { container.profileRepository.loadNorms(todayKey) }.getOrNull()
+            // VK-5: NEAT-надбавка к норме от шагов ПРОСМАТРИВАЕМОГО дня
+            // (кап ±10 %, пол РПП — внутри NeatAdapter; weight = последний вес).
+            norms = if (baseNorms != null) {
+                val stepsToday = runCatching {
+                    container.trendRepository.stepsRange(todayKey, todayKey).firstOrNull()?.steps
+                }.getOrNull()
+                val w = runCatching { container.lastWeightKg() }.getOrNull()
+                val sx = profile?.sex
+                if (w != null && sx != null) {
+                    ru.myfit.nutrition.NeatAdapter.adjust(baseNorms, stepsToday, w, sx)
+                } else {
+                    baseNorms
+                }
+            } else {
+                null
+            }
         }
     }
     // AMENDMENTS-V1.3 A-3 «нагрузка»: шаги ПРОСМАТРИВАЕМОГО дня одним днём
@@ -368,6 +391,57 @@ fun MainScreen(
     var weightEntries by remember { mutableStateOf<List<WeightTrend.Entry>>(emptyList()) }
     var goalWeightKg by remember { mutableStateOf<Double?>(null) }
     var weightRangeDays by rememberSaveable { mutableIntStateOf(WeightTrend.RANGE_30) }
+    // M5 §6.3 VK-3: недельный дефицит белка + позиции ВкусВилла (лениво,
+    // только при открытом оверлее «Вес»; MCP-вызовы — в фоновом потоке).
+    var proteinWeekDeficit by remember {
+        mutableStateOf<ru.myfit.nutrition.ProteinShoppingList.WeekDeficit?>(null)
+    }
+    var proteinPortions by remember {
+        mutableStateOf<List<ru.myfit.nutrition.ProteinShoppingList.Portion>>(emptyList())
+    }
+    var proteinLoading by remember { mutableStateOf(false) }
+    var vvAvailable by remember { mutableStateOf(false) }
+    LaunchedEffect(overlays.weightOpen, weightRev, profileRev) {
+        if (!overlays.weightOpen) return@LaunchedEffect
+        vvAvailable = withContext(Dispatchers.IO) {
+            runCatching {
+                container.mcpRepository.servers()
+                    .any { it.url == ru.myfit.mcp.McpRepository.VKUSVILL_URL && it.enabled }
+            }.getOrDefault(false)
+        }
+        val normG = norms?.proteinG ?: 0.0
+        val from = java.time.LocalDate.parse(realToday).minusDays(6).toString()
+        val days = withContext(Dispatchers.IO) {
+            runCatching {
+                val start = java.time.LocalDate.parse(from)
+                (0L..6L).map { off ->
+                    val key = start.plusDays(off).toString()
+                    ru.myfit.nutrition.ProteinShoppingList.DayProtein(
+                        day = key,
+                        proteinG = container.diaryRepository.dayTotals(key).proteinG,
+                    )
+                }
+            }.getOrDefault(emptyList())
+        }
+        proteinWeekDeficit = ru.myfit.nutrition.ProteinShoppingList
+            .weeklyDeficit(normG, days).takeUnless { it.daysWithData == 0 }
+        if (vvAvailable && proteinWeekDeficit != null && !proteinWeekDeficit!!.closed) {
+            proteinLoading = true
+            val items = withContext(Dispatchers.IO) {
+                runCatching {
+                    ru.myfit.nutrition.ProteinShoppingList.searchRequests().flatMap { req ->
+                        val env = container.vvToolCallRaw(req.tool, req.args)
+                        ru.myfit.nutrition.ProteinShoppingList.parseItems(env)
+                    }
+                }.getOrDefault(emptyList())
+            }
+            proteinPortions = ru.myfit.nutrition.ProteinShoppingList
+                .portionPlan(proteinWeekDeficit!!.deficitG, items)
+            proteinLoading = false
+        } else {
+            proteinPortions = emptyList()
+        }
+    }
     LaunchedEffect(overlays.weightOpen, weightRev) {
         if (overlays.weightOpen) {
             val loaded = withContext(Dispatchers.IO) {
@@ -438,10 +512,107 @@ fun MainScreen(
             }
         }
     }
-    val endpointsConfigured = remember {
+    // M5: список перечитывается (endpointsRev) после сохранения эндпоинта —
+    // строка «LLM-эндпоинты» и чат-таб видят добавленную модель сразу.
+    var endpointsRev by rememberSaveable { mutableIntStateOf(0) }
+    val endpointsConfigured = remember(endpointsRev) {
         runCatching {
             LlmEndpointRepository(container.nutritionSqlGateway()).enabledEndpoints().isNotEmpty()
         }.getOrDefault(false)
+    }
+
+    // M5 «чат»: движок перечитывается при входе в таб Ассистента (эндпоинт
+    // мог измениться в Настройках между входами).
+    var chatEngine by remember { mutableStateOf<ru.myfit.inference.ChatEngine?>(null) }
+    LaunchedEffect(tab, endpointsRev) {
+        if (tab != Tab.ASSISTANT.ordinal) return@LaunchedEffect
+        chatEngine = withContext(Dispatchers.IO) {
+            runCatching { container.chatEngine() }.getOrNull()
+        }
+    }
+    val chatToolRegistry = remember {
+        ru.myfit.MyFitToolRegistry(
+            diary = container.diaryRepository,
+            profiles = container.profileRepository,
+            trends = container.trendRepository,
+            gateway = container.nutritionSqlGateway(),
+        )
+    }
+
+    // M5 «фото этикетки»: снимок → vision → форма правки → запись в Дневник.
+    var labelCaptureError by remember { mutableStateOf<String?>(null) }
+
+    // M5 «О программе»: системная информация (снимок один раз) + подпись темы.
+    val aboutDeviceInfo = remember {
+        val am = context.getSystemService(android.content.Context.ACTIVITY_SERVICE)
+            as? android.app.ActivityManager
+        val mem = android.app.ActivityManager.MemoryInfo()
+        am?.getMemoryInfo(mem)
+        ru.myfit.settings.DeviceInfo(
+            model = android.os.Build.MODEL,
+            brand = android.os.Build.BRAND,
+            androidVersion = android.os.Build.VERSION.RELEASE,
+            sdkInt = android.os.Build.VERSION.SDK_INT,
+            build = android.os.Build.DISPLAY ?: android.os.Build.ID,
+            totalRamBytes = if (mem.totalMem > 0L) mem.totalMem else null,
+        )
+    }
+    val aboutThemeLabel = remember {
+        when (container.settings.getString("theme_mode", null)) {
+            "light" -> "Светлая"
+            "dark" -> "Тёмная"
+            "amoled" -> "AMOLED"
+            else -> "Системная"
+        }
+    }
+
+    // M5 «Визуальная оценка тела»: кадры в cache/body_photos (вне БД),
+    // гейт — capabilities.vision включённого эндпоинта (последний снимок).
+    val bodyPhotoFiles = remember {
+        BodyAssess.PhotoKind.entries.associateWith {
+            java.io.File(context.cacheDir, "body_photos/" + it.dbKey + ".jpg")
+        }
+    }
+    var bodyPhotoRev by rememberSaveable { mutableIntStateOf(0) }
+    var bodyAssessState by remember {
+        mutableStateOf<ru.myfit.nutrition.BodyAssess.AssessOutcome?>(null)
+    }
+    var bodyAssessRunning by remember { mutableStateOf(false) }
+    var bodyVisionAvailable by remember { mutableStateOf(false) }
+    var bodyPhotoCameraTarget by remember { mutableStateOf<BodyAssess.PhotoKind?>(null) }
+    var bodyPhotoPickTarget by remember { mutableStateOf<BodyAssess.PhotoKind?>(null) }
+    LaunchedEffect(overlays.weightOpen, endpointsRev) {
+        bodyVisionAvailable = withContext(Dispatchers.IO) {
+            runCatching {
+                LlmEndpointRepository(container.nutritionSqlGateway())
+                    .enabledEndpoints().firstOrNull()?.capabilities()?.vision == true
+            }.getOrDefault(false)
+        }
+    }
+    val bodyCameraLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.TakePicture(),
+    ) { ok ->
+        val kind = bodyPhotoCameraTarget
+        bodyPhotoCameraTarget = null
+        if (ok && kind != null) bodyPhotoRev++
+    }
+    val bodyPickLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.GetContent(),
+    ) { uri ->
+        val kind = bodyPhotoPickTarget
+        bodyPhotoPickTarget = null
+        if (uri != null && kind != null) {
+            val file = bodyPhotoFiles.getValue(kind)
+            scope.launch(Dispatchers.IO) {
+                runCatching {
+                    file.parentFile?.mkdirs()
+                    context.contentResolver.openInputStream(uri)?.use { input ->
+                        file.outputStream().use { output -> input.copyTo(output) }
+                    }
+                }
+                withContext(Dispatchers.Main) { bodyPhotoRev++ }
+            }
+        }
     }
 
     // ── Бюджет ИИ (research token-budget 13.12) ──────────────────────────────
@@ -1009,10 +1180,21 @@ fun MainScreen(
                     null
                 },
             )
-            Tab.ASSISTANT -> AssistantEmptyScreen(
-                endpointConfigured = endpointsConfigured,
+            Tab.ASSISTANT -> ChatScreen(
+                engine = chatEngine,
                 onOpenSettings = { tab = Tab.SETTINGS.ordinal },
                 modifier = content,
+                toolSource = chatToolRegistry,
+                // ТЗ §7.3: запись в дневник — только после тапа «Подтвердить».
+                onConfirmWrite = { pendingJson ->
+                    withContext(Dispatchers.IO) {
+                        chatToolRegistry.commit(pendingJson)
+                    }.also {
+                        profileRev++
+                        dashRev++
+                    }
+                },
+                onRecheckEndpoint = { endpointsRev++ },
             )
             Tab.SETTINGS -> SettingsScreen(
                 stepsEnabled = stepsEnabled,
@@ -1095,6 +1277,37 @@ fun MainScreen(
                     "Лимит не задан"
                 },
                 onOpenAiBudget = { overlays.aiBudgetOpen = true },
+                // ── M5 ───────────────────────────────────────────────────────
+                llmEndpointsSubtitle = if (endpointsConfigured) {
+                    "Настроено — ассистент и распознавание активны"
+                } else {
+                    "Ни одного подключённого эндпоинта"
+                },
+                onOpenLlmEndpoints = { overlays.llmEndpointsOpen = true },
+                onOpenLogs = { overlays.logsOpen = true },
+                onOpenAbout = { overlays.aboutOpen = true },
+                aboutVersionName = BuildConfig.VERSION_NAME,
+                updateChecker = container.updateChecker,
+                downloadApk = { url, size, onProgress ->
+                    ru.myfit.update.ApkDownloader(context).download(url, size, onProgress)
+                },
+                onInstallApk = { file ->
+                    ru.myfit.update.UpdateInstaller.install(context, java.io.File(file.path))
+                },
+                onOpenUrl = { u ->
+                    runCatching {
+                        context.startActivity(
+                            android.content.Intent(
+                                android.content.Intent.ACTION_VIEW,
+                                android.net.Uri.parse(u),
+                            ),
+                        )
+                    }
+                },
+                deviceInfo = aboutDeviceInfo,
+                aboutDbVersion = ru.myfit.data.MyFitDb.VERSION,
+                aboutThemeLabel = aboutThemeLabel,
+                aboutStepsSourceLabel = if (stepsEnabled) "Включён (Health Connect / сенсор)" else "Выключен",
                 modifier = content,
             )
         }
@@ -1470,6 +1683,138 @@ fun MainScreen(
                             withContext(Dispatchers.Main) { weightRev++ }
                         }
                     },
+                    // M5 §5.5 / §6.3: «Визуальная оценка» + «Список добора белка».
+                    tailSection = {
+                        val prof = profile
+                        BodyAssessSection(
+                            heightCm = prof?.heightCm,
+                            weightKg = lastWeightKg,
+                            ageYears = prof?.let {
+                                ru.myfit.model.ageYears(it.birthDate, realToday)
+                            },
+                            visionAvailable = bodyVisionAvailable,
+                            photoUris = remember(bodyPhotoRev) {
+                                BodyAssess.PhotoKind.entries.mapNotNull { kind ->
+                                    val f = bodyPhotoFiles.getValue(kind)
+                                    if (f.exists()) kind to android.net.Uri.fromFile(f).toString() else null
+                                }.toMap()
+                            },
+                            assessing = bodyAssessRunning,
+                            outcome = bodyAssessState,
+                            existingBfPct = prof?.bodyFatPct,
+                            existingBfSource = prof?.bfSource ?: ru.myfit.model.BfSource.MANUAL,
+                            onPickPhoto = { kind ->
+                                // Камера даёт лучший кадр этикетки/тела, чем галерея-жатие;
+                                // при отказе от CAMERA-разрешения — галерея.
+                                val file = bodyPhotoFiles.getValue(kind)
+                                file.parentFile?.mkdirs()
+                                val uri = androidx.core.content.FileProvider.getUriForFile(
+                                    context, "ru.myfit.fileprovider", file,
+                                )
+                                bodyPhotoCameraTarget = kind
+                                bodyCameraLauncher.launch(uri)
+                            },
+                            onDeletePhoto = { kind ->
+                                val f = bodyPhotoFiles.getValue(kind)
+                                scope.launch(Dispatchers.IO) {
+                                    runCatching { f.delete() }
+                                    withContext(Dispatchers.Main) { bodyPhotoRev++ }
+                                }
+                            },
+                            onAssess = {
+                                bodyAssessRunning = true
+                                scope.launch(Dispatchers.IO) {
+                                    val outcome = withContext(Dispatchers.IO) {
+                                        runCatching {
+                                            val repo = LlmEndpointRepository(container.nutritionSqlGateway())
+                                            val ep = repo.enabledEndpoints()
+                                                .firstOrNull { e -> e.capabilities().vision }
+                                            val key = ep?.id?.let { repo.apiKey(it) }
+                                            if (ep == null || key.isNullOrBlank()) {
+                                                ru.myfit.nutrition.BodyAssess.AssessOutcome.Unparsable(
+                                                    "Нужен LLM-эндпоинт с поддержкой фото — добавьте его в Настройках",
+                                                )
+                                            } else {
+                                                val images = BodyAssess.PhotoKind.entries.mapNotNull { kind ->
+                                                    val f = bodyPhotoFiles.getValue(kind)
+                                                    if (!f.exists()) return@mapNotNull null
+                                                    val b64 = android.util.Base64.encodeToString(
+                                                        f.readBytes(), android.util.Base64.NO_WRAP,
+                                                    )
+                                                    "data:image/jpeg;base64," + b64
+                                                }
+                                                val answer = ru.myfit.inference.RemoteChatClient(
+                                                    ru.myfit.inference.EndpointConfig(
+                                                        baseUrl = ep.baseUrl, apiKey = key, model = ep.model,
+                                                        contextWindow = ep.contextWindow,
+                                                    ),
+                                                ).chat(
+                                                    messages = listOf(
+                                                        ru.myfit.inference.WireMessage.system(
+                                                            BodyAssess.systemPrompt(),
+                                                        ),
+                                                        ru.myfit.inference.WireMessage.userWithImages(
+                                                            BodyAssess.userPrompt(lastWeightKg, profile?.heightCm),
+                                                            images,
+                                                        ),
+                                                    ),
+                                                    maxTokens = 512,
+                                                    temperature = 0.0,
+                                                    responseFormatJson = true,
+                                                )
+                                                BodyAssess.parseAssessOutcome(answer.content)
+                                            }
+                                        }.getOrElse {
+                                            ru.myfit.nutrition.BodyAssess.AssessOutcome.Unparsable(
+                                                "Оценка не получилась — попробуйте ещё раз",
+                                            )
+                                        }
+                                    }
+                                    withContext(Dispatchers.Main) {
+                                        bodyAssessState = outcome
+                                        bodyAssessRunning = false
+                                    }
+                                }
+                            },
+                            onApplyBf = { midpoint, confirmed ->
+                                scope.launch(Dispatchers.IO) {
+                                    val current = runCatching { container.profileRepository.load() }.getOrNull()
+                                        ?: return@launch
+                                    if (BodyAssess.bfApplyVerdict(
+                                            current.bodyFatPct, current.bfSource, confirmed,
+                                        ) != ru.myfit.nutrition.BodyAssess.BfApplyVerdict.ALLOWED
+                                    ) {
+                                        return@launch
+                                    }
+                                    runCatching {
+                                        container.profileRepository.save(
+                                            current.copy(
+                                                bodyFatPct = midpoint,
+                                                bfSource = ru.myfit.model.BfSource.PHOTO,
+                                            ),
+                                        )
+                                    }
+                                    withContext(Dispatchers.Main) { profileRev++ }
+                                }
+                            },
+                        )
+                        ProteinShoppingCard(
+                            weekDeficit = proteinWeekDeficit,
+                            portions = proteinPortions,
+                            vvAvailable = vvAvailable,
+                            loading = proteinLoading,
+                            onOpenInVkusvill = {
+                                runCatching {
+                                    context.startActivity(
+                                        android.content.Intent(
+                                            android.content.Intent.ACTION_VIEW,
+                                            android.net.Uri.parse("https://www.vkusvill.ru/"),
+                                        ),
+                                    )
+                                }
+                            },
+                        )
+                    },
                 )
             }
         }
@@ -1545,6 +1890,327 @@ fun MainScreen(
                     errorLine = syncError,
                 )
             }
+        }
+
+        // ── M5 «О программе»: версии, обновление (прогресс скачки), система. ─
+        if (overlays.aboutOpen) {
+            MfOverlayScreen(onClose = { overlays.aboutOpen = false }, title = "О программе") {
+              Column(
+                  modifier = Modifier
+                      .weight(1f)
+                      .verticalScroll(rememberScrollState()),
+              ) {
+                ru.myfit.settings.AboutScreen(
+                    versionName = BuildConfig.VERSION_NAME,
+                    checker = container.updateChecker,
+                    downloadApk = { url, size, onProgress ->
+                        ru.myfit.update.ApkDownloader(context).download(url, size, onProgress)
+                    },
+                    onInstall = { file ->
+                        ru.myfit.update.UpdateInstaller.install(context, java.io.File(file.path))
+                    },
+                    onOpenUrl = { u ->
+                        runCatching {
+                            context.startActivity(
+                                android.content.Intent(
+                                    android.content.Intent.ACTION_VIEW,
+                                    android.net.Uri.parse(u),
+                                ),
+                            )
+                        }
+                    },
+                    deviceInfo = aboutDeviceInfo,
+                    dbVersion = ru.myfit.data.MyFitDb.VERSION,
+                    themeLabel = aboutThemeLabel,
+                    stepsSourceLabel = if (stepsEnabled) "Включён (Health Connect / сенсор)" else "Выключен",
+                )
+              }
+            }
+        }
+
+        // ── M5 «Логи»: оверлей отладочного журнала (Настройки → Данные). ─────
+        if (overlays.logsOpen) {
+            MfOverlayScreen(onClose = { overlays.logsOpen = false }, title = "Логи") {
+                ru.myfit.settings.LogScreen(
+                    source = remember {
+                        object : ru.myfit.settings.LogSource {
+                            override fun readAll(): String = ru.myfit.log.MfDebugLog.readAll()
+                            override fun clear() = ru.myfit.log.MfDebugLog.clear()
+                            override fun sizeBytes(): Long = ru.myfit.log.MfDebugLog.totalBytes()
+                        }
+                    },
+                    onCopyAll = { text ->
+                        val cm = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE)
+                            as? android.content.ClipboardManager
+                        cm?.setPrimaryClip(android.content.ClipData.newPlainText("myfit-log", text))
+                    },
+                    onExport = { text ->
+                        runCatching {
+                            val dir = java.io.File(context.cacheDir, "reports")
+                            dir.mkdirs()
+                            val f = java.io.File(dir, "myfit-log.txt")
+                            f.writeText(text)
+                            val uri = androidx.core.content.FileProvider.getUriForFile(
+                                context, "ru.myfit.fileprovider", f,
+                            )
+                            val send = android.content.Intent(android.content.Intent.ACTION_SEND)
+                                .setType("text/plain")
+                                .putExtra(android.content.Intent.EXTRA_STREAM, uri)
+                                .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                            context.startActivity(android.content.Intent.createChooser(send, "Экспорт лога"))
+                        }
+                    },
+                    onClear = { ru.myfit.log.MfDebugLog.clear() },
+                )
+            }
+        }
+
+        // ── M5 «LLM-эндпоинты»: список + форма настройки (probe 5 этапов). ────
+        if (overlays.llmEndpointsOpen) {
+            MfOverlayScreen(onClose = { overlays.llmEndpointsOpen = false }, title = "LLM-эндпоинты") {
+                val endpointRows = remember(endpointsRev) {
+                    runCatching {
+                        LlmEndpointRepository(container.nutritionSqlGateway()).endpoints().map { ep ->
+                            val caps = ep.capabilities()
+                            ru.myfit.settings.LlmEndpointRowUi(
+                                id = ep.id,
+                                baseUrl = ep.baseUrl,
+                                model = ep.model,
+                                contextWindow = ep.contextWindow,
+                                enabled = ep.enabled,
+                                apiKeyMasked = ep.apiKeyMasked,
+                                lastProbeAt = ep.lastProbeAt,
+                                toolCalling = caps.toolCalling,
+                            )
+                        }
+                    }.getOrDefault(emptyList())
+                }
+                ru.myfit.settings.LlmEndpointsScreen(
+                    endpoints = endpointRows,
+                    onAdd = { overlays.endpointSetupId = "" },
+                    onEdit = { overlays.endpointSetupId = it },
+                    onReprobe = { id ->
+                        scope.launch(Dispatchers.IO) {
+                            runCatching {
+                                val repo = LlmEndpointRepository(container.nutritionSqlGateway())
+                                val ep = repo.endpoints().firstOrNull { e -> e.id == id }
+                                    ?: return@runCatching
+                                val key = repo.apiKey(id) ?: return@runCatching
+                                val report = ru.myfit.inference.ConnectionProbe().run(
+                                    ru.myfit.inference.EndpointConfig(
+                                        baseUrl = ep.baseUrl, apiKey = key, model = ep.model,
+                                        contextWindow = ep.contextWindow,
+                                    ),
+                                )
+                                repo.saveProbeResult(
+                                    id = id,
+                                    model = report.model,
+                                    contextWindow = if (report.contextTokens > 0) report.contextTokens else ep.contextWindow,
+                                    capabilitiesJson = report.toJson().toString(),
+                                    probeJson = report.toJson().toString(),
+                                )
+                            }
+                            withContext(Dispatchers.Main) { endpointsRev++ }
+                        }
+                    },
+                    onToggle = { id, want ->
+                        scope.launch(Dispatchers.IO) {
+                            runCatching {
+                                LlmEndpointRepository(container.nutritionSqlGateway()).setEnabled(id, want)
+                            }
+                            withContext(Dispatchers.Main) { endpointsRev++ }
+                        }
+                    },
+                    onDelete = { id ->
+                        scope.launch(Dispatchers.IO) {
+                            runCatching {
+                                LlmEndpointRepository(container.nutritionSqlGateway()).remove(id)
+                            }
+                            withContext(Dispatchers.Main) { endpointsRev++ }
+                        }
+                    },
+                )
+            }
+        }
+        overlays.endpointSetupId?.let { editingId ->
+            val isNew = editingId.isEmpty()
+            val initial = remember(editingId) {
+                if (isNew) null else runCatching {
+                    LlmEndpointRepository(container.nutritionSqlGateway())
+                        .endpoints().firstOrNull { e -> e.id == editingId }
+                }.getOrNull()
+            }
+            MfOverlayScreen(onClose = { overlays.endpointSetupId = null }, title = if (isNew) "Новый эндпоинт" else "Эндпоинт") {
+                ru.myfit.settings.EndpointSetupScreen(
+                    initialBaseUrl = initial?.baseUrl.orEmpty(),
+                    initialModel = initial?.model.orEmpty(),
+                    initialContextWindow = initial?.contextWindow
+                        ?: ru.myfit.inference.EndpointConfig.DEFAULT_CONTEXT_WINDOW,
+                    apiKeyMasked = if (isNew) null else initial?.apiKeyMasked,
+                    isNew = isNew,
+                    runProbe = { baseUrl, apiKey, model, onStage ->
+                        val effectiveKey = apiKey.ifBlank {
+                            if (isNew) "" else (initial?.let { src ->
+                                runCatching {
+                                    LlmEndpointRepository(container.nutritionSqlGateway()).apiKey(src.id)
+                                }.getOrNull()
+                            }.orEmpty())
+                        }
+                        val report = ru.myfit.inference.ConnectionProbe().run(
+                            ru.myfit.inference.EndpointConfig(
+                                baseUrl = baseUrl, apiKey = effectiveKey, model = model,
+                                contextWindow = initial?.contextWindow
+                                    ?: ru.myfit.inference.EndpointConfig.DEFAULT_CONTEXT_WINDOW,
+                            ),
+                        ) { stageName -> onStage(stageName) }
+                        ru.myfit.settings.ProbeOutcomeUi(
+                            ok = report.ok,
+                            model = report.model,
+                            requestedModel = model,
+                            catalog = report.catalog.filter { it.chatCapable }.map {
+                                ru.myfit.settings.ProbeModelUi(
+                                    id = it.id,
+                                    contextTokens = it.inputTokens,
+                                    reasoning = it.reasoning,
+                                )
+                            },
+                            toolCalling = report.toolCalling,
+                            jsonMode = report.jsonMode,
+                            vision = report.vision,
+                            stages = report.stages.map { ru.myfit.settings.ProbeStageUi(it.name, it.ok, it.detail) },
+                            capabilitiesJson = report.toJson().toString(),
+                            probeJson = report.toJson().toString(),
+                            error = report.error,
+                        )
+                    },
+                    onSave = { draft ->
+                        scope.launch(Dispatchers.IO) {
+                            runCatching {
+                                val repo = LlmEndpointRepository(container.nutritionSqlGateway())
+                                val id = if (isNew) {
+                                    repo.add(
+                                        baseUrl = draft.baseUrl,
+                                        apiKeyPlaintext = draft.apiKey,
+                                        model = draft.model,
+                                        contextWindow = draft.contextWindow,
+                                    )
+                                } else {
+                                    editingId.also { id0 ->
+                                        val old = repo.endpoints().firstOrNull { e -> e.id == id0 }
+                                        repo.update(
+                                            id = id0,
+                                            baseUrl = draft.baseUrl,
+                                            apiKeyPlaintext = draft.apiKey,
+                                            model = draft.model,
+                                            contextWindow = draft.contextWindow,
+                                            temperature = old?.temperature ?: 0.3,
+                                            maxTokens = old?.maxTokens ?: 4096,
+                                            enabled = old?.enabled ?: true,
+                                        )
+                                    }
+                                }
+                                if (draft.probed) {
+                                    repo.saveProbeResult(
+                                        id = id,
+                                        model = draft.model,
+                                        contextWindow = draft.contextWindow,
+                                        capabilitiesJson = draft.capabilitiesJson,
+                                        probeJson = draft.lastProbeJson,
+                                    )
+                                }
+                            }
+                            withContext(Dispatchers.Main) {
+                                endpointsRev++
+                                overlays.endpointSetupId = null
+                            }
+                        }
+                    },
+                )
+            }
+        }
+
+        // ── M5 §5.4 «Фото этикетки»: съёмка → vision → коррекция → Дневник. ──
+        if (overlays.labelCameraOpen) {
+            ru.myfit.scanner.LabelCameraScreen(
+                onClose = { overlays.labelCameraOpen = false },
+                onResult = { outcome ->
+                    overlays.labelCameraOpen = false
+                    if (outcome is ru.myfit.scanner.LabelCaptureOutcome.Recognized) {
+                        val r = outcome.result
+                        overlays.labelDraft = ru.myfit.diary.LabelCorrectionDraft(
+                            name = r.name.orEmpty(),
+                            brand = r.brand.orEmpty(),
+                            servingSizeG = r.servingSizeG,
+                            kcalPer100g = r.kcalPer100g,
+                            proteinG = r.proteinG,
+                            fatG = r.fatG,
+                            carbG = r.carbsG,
+                            sugarsG = r.sugarsG,
+                            saturatedFatG = r.saturatedFatG,
+                            confidence = r.confidence,
+                            suspectFields = r.suspectFields,
+                            gateWarningsRu = r.gateWarningsRu,
+                            rawJson = r.rawJson,
+                        )
+                    }
+                },
+                recognize = { jpeg ->
+                    withContext(Dispatchers.IO) {
+                        val repo = LlmEndpointRepository(container.nutritionSqlGateway())
+                        val ep = repo.enabledEndpoints().firstOrNull { e -> e.capabilities().vision }
+                        val key = ep?.id?.let { repo.apiKey(it) }
+                        if (ep == null || key.isNullOrBlank()) {
+                            ru.myfit.scanner.LabelCaptureOutcome.Failed(
+                                "Нужен LLM-эндпоинт с поддержкой фото — добавьте его в Настройках",
+                            )
+                        } else {
+                            ru.myfit.catalog.LabelVisionClient(
+                                ru.myfit.inference.EndpointConfig(
+                                    baseUrl = ep.baseUrl, apiKey = key, model = ep.model,
+                                    contextWindow = ep.contextWindow,
+                                ),
+                            ).recognize(jpeg).toLabelCaptureOutcome()
+                        }
+                    }
+                },
+            )
+        }
+        overlays.labelDraft?.let { draft ->
+            ru.myfit.diary.LabelCorrectionSheet(
+                draft = draft,
+                defaultMealType = ru.myfit.model.MealType.guessByHour(java.time.LocalTime.now().hour),
+                onDismiss = { overlays.labelDraft = null },
+                onRetake = {
+                    overlays.labelDraft = null
+                    overlays.labelCameraOpen = true
+                },
+                onAdd = { corr ->
+                    scope.launch(Dispatchers.IO) {
+                        runCatching {
+                            val factor = corr.grams / 100.0
+                            container.diaryRepository.add(
+                                ru.myfit.model.FoodEntry(
+                                    day = todayKey,
+                                    mealType = corr.mealType,
+                                    productRef = "label:" + java.util.UUID.randomUUID(),
+                                    productName = corr.name,
+                                    grams = corr.grams,
+                                    kcal = corr.kcalPer100g * factor,
+                                    proteinG = corr.proteinG * factor,
+                                    fatG = corr.fatG * factor,
+                                    carbG = corr.carbG * factor,
+                                    createdAt = System.currentTimeMillis(),
+                                ),
+                            )
+                        }
+                        withContext(Dispatchers.Main) {
+                            overlays.labelDraft = null
+                            profileRev++
+                            dashRev++
+                        }
+                    }
+                },
+            )
         }
 
         // ── Бюджет ИИ (research token-budget 13.12): оверлей «Бюджет ИИ». ────

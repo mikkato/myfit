@@ -50,6 +50,9 @@ import java.util.Locale
  * плато-баннер bannerWarnBg «14 дней без движения (±5 %)», список замеров с
  * удалением (хит 48). Экран чистый: ряд [series] поставляет вызывающий
  * (WeightTrend.series + window), [entries] — полная история newest-first.
+ * [tailSection] — слот в конце скролла (M5-4: родитель кладёт туда
+ * «Визуальную оценку» / «Список добора белка»; экран про них не знает —
+ * чистота контракта сохранена).
  */
 @Composable
 fun WeightScreen(
@@ -59,6 +62,7 @@ fun WeightScreen(
     onRangeChange: (Int) -> Unit,
     onDelete: (WeightTrend.Entry) -> Unit,
     modifier: Modifier = Modifier,
+    tailSection: (@Composable () -> Unit)? = null,
 ) {
     val palette = LocalMfPalette.current
     Column(
@@ -135,6 +139,9 @@ fun WeightScreen(
                 WeightEntryRow(e, onDelete = { onDelete(e) })
             }
         }
+        // Хвост M5-4 (визуальная оценка / добор белка) — слот вызывающего,
+        // до нижнего паддинга под FAB.
+        tailSection?.invoke()
         Spacer(Modifier.height(MfSpace.s6))
     }
 }

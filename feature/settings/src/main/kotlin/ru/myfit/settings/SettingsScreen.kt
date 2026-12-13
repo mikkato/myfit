@@ -42,7 +42,7 @@ import ru.myfit.ui.glassCard
  * Таб «Настройки» (ТЗ §9.1.3, UI-DOC §3.5): единый скролл-список групп.
  * M3-волна: группа «Активность» с тумблером «Считать шаги» (runtime-запрос
  * ACTIVITY_RECOGNITION — колбэк [onStepsToggle] в :app) и «Данные» с MISS-очередью;
- * строки ИИ (эндпоинты/MCP) — экраны M3/M5, здесь заглушка-текст.
+ * M5-1: строка «LLM-эндпоинты» (оверлей LlmEndpointsScreen, :app).
  *
  * §1.8 «стекло и воздух» (вставка декабря 2026): группы лежат на стеклянных
  * подложках (glassCard) вместо строк на фоне; вертикальные паддинги групп s5.
@@ -94,6 +94,25 @@ fun SettingsScreen(
     // «ИИ-ассистент»; :app поставляет подпись расхода, тап открывает оверлей.
     aiBudgetSubtitle: String? = null,
     onOpenAiBudget: () -> Unit = {},
+    // M5-1 (ТЗ §9.1.5 п.5): «LLM-эндпоинты» — оверлей LlmEndpointsScreen (:app).
+    llmEndpointsSubtitle: String? = null,
+    onOpenLlmEndpoints: () -> Unit = {},
+    // M5: «Логи» (отладочное логирование) — оверлей LogScreen (:app); строка в
+    // группе «Данные». Пустой путь закрыт, когда логгер не инициализирован.
+    onOpenLogs: () -> Unit = {},
+    /** Тап «О программе» — :app открывает оверлей AboutScreen. */
+    onOpenAbout: () -> Unit = {},
+    // M5 «О программе»: чекер обновлений + системная информация (:app поставляет;
+    // null — блок «Обновление»/«Система» скрыт, как в превью-режиме AboutScreen).
+    aboutVersionName: String = "",
+    updateChecker: ru.myfit.update.UpdateChecker? = null,
+    downloadApk: ru.myfit.settings.DownloadApk? = null,
+    onInstallApk: (ru.myfit.update.DownloadedFile) -> Unit = {},
+    onOpenUrl: (String) -> Unit = {},
+    deviceInfo: DeviceInfo? = null,
+    aboutDbVersion: Int? = null,
+    aboutThemeLabel: String? = null,
+    aboutStepsSourceLabel: String? = null,
     modifier: Modifier = Modifier,
 ) {
     val palette = LocalMfPalette.current
@@ -238,6 +257,14 @@ fun SettingsScreen(
                 glyph = MfGlyph.chip,
                 onClick = onOpenBackup,
             )
+            // M5: отладочный журнал (кольцевой файл-логгер) — лента, фильтры,
+            // копирование/экспорт; строка видна всегда (пустой лог = пустой экран).
+            SettingsRow(
+                title = "Логи",
+                subtitle = "Отладочный журнал, копирование и экспорт",
+                glyph = MfGlyph.barchart,
+                onClick = onOpenLogs,
+            )
             // A-M4 (ТЗ §6.2 Tier 1): GDPR-ZIP выгрузка Huawei Health.
             SettingsRow(
                 title = "Импорт из Huawei Health",
@@ -270,10 +297,13 @@ fun SettingsScreen(
 
         SettingsGroup {
             Text("ИИ-ассистент", style = MfText.titleMedium, modifier = Modifier.padding(bottom = MfSpace.s1))
-            Text(
-                "LLM-эндпоинты и MCP-серверы появятся в следующих сборках.",
-                style = MfText.bodySmall,
-                color = Color(palette.onSurfaceVariant),
+            // M5-1 (ТЗ §9.1.5 п.5): CRUD эндпоинтов + probe — оверлей (:app).
+            SettingsRow(
+                title = "LLM-эндпоинты",
+                subtitle = llmEndpointsSubtitle
+                    ?: "Адрес, ключ и модель ассистента, проверка соединения",
+                glyph = MfGlyph.sparkles,
+                onClick = onOpenLlmEndpoints,
             )
             // Бюджет токенов ИИ (research token-budget 13.12): оверлей «Бюджет ИИ» (:app).
             SettingsRow(
@@ -286,7 +316,13 @@ fun SettingsScreen(
         }
 
         Spacer(Modifier.height(MfSpace.s8))
-        AboutScreen()
+        // «О программе» — отдельный полноэкранный оверлей (:app), не тело Настроек.
+        SettingsRow(
+            title = "О программе",
+            subtitle = "Версия " + aboutVersionName.ifBlank { "0.1.0" },
+            glyph = MfGlyph.help,
+            onClick = onOpenAbout,
+        )
         Spacer(Modifier.height(MfSpace.s6))
     }
 

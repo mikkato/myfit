@@ -42,6 +42,13 @@ dependencies {
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.kotlinx.coroutines.android)
 
+    // org.json — платформы Android в рантайме (tool-описания/разбор карточек,
+    // паттерн :core:data/:core:catalog); compileOnly чтобы не дублировать классы.
+    compileOnly(libs.json)
+
     testImplementation(libs.junit)
+    // Хост-тесты tool-цикла: реальный org.json и виртуальное время корутин.
+    testImplementation(libs.json)
+    testImplementation(libs.kotlinx.coroutines.test)
     debugImplementation(libs.compose.ui.tooling)
 }

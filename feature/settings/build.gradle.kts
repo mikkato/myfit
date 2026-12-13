@@ -33,6 +33,7 @@ dependencies {
     implementation(project(":core:nutrition"))
     implementation(project(":core:charts"))
     implementation(project(":core:data"))
+    implementation(project(":core:update"))
     implementation(project(":core:ui"))
 
     implementation(libs.androidx.core.ktx)

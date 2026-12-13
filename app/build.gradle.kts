@@ -75,6 +75,8 @@ dependencies {
     implementation(project(":core:health"))
     implementation(project(":core:mcp"))
     implementation(project(":core:inference"))
+    implementation(project(":core:log"))
+    implementation(project(":core:update"))
     implementation(project(":feature:diary"))
     implementation(project(":feature:settings"))
     implementation(project(":feature:scanner"))

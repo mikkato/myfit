@@ -46,6 +46,17 @@ class Overlays {
     var syncOpen by mutableStateOf(false)
     /** Оверлей «Бюджет ИИ» (research token-budget 13.12; Настройки → ИИ-ассистент). */
     var aiBudgetOpen by mutableStateOf(false)
+    // M5: «LLM-эндпоинты» (список) и форма настройки; endpointSetupId — id
+    // правки, '' — создание нового, null — форма закрыта.
+    var llmEndpointsOpen by mutableStateOf(false)
+    var endpointSetupId by mutableStateOf<String?>(null)
+    /** Оверлей «Логи» (отладочное логирование; Настройки → Данные). */
+    var logsOpen by mutableStateOf(false)
+    /** Оверлей «О программе» (Настройки): версии, обновление, система. */
+    var aboutOpen by mutableStateOf(false)
+    /** §5.4: полноэкранный «Фото этикетки» (камера) и черновик коррекции. */
+    var labelCameraOpen by mutableStateOf(false)
+    var labelDraft by mutableStateOf<ru.myfit.diary.LabelCorrectionDraft?>(null)
     // М4.7 «Обзор прошлых дней»: календарь выбора дня Дневника (диалог —
     // собственный back, в цепочке closeTopmost не участвует).
     var datePickerOpen by mutableStateOf(false)
@@ -64,6 +75,12 @@ class Overlays {
      */
     fun closeTopmostScreen(): Boolean {
         if (myProductsFormOpen) { myProductsFormOpen = false; return true }
+        if (labelDraft != null) { labelDraft = null; return true }
+        if (labelCameraOpen) { labelCameraOpen = false; return true }
+        if (endpointSetupId != null) { endpointSetupId = null; return true }
+        if (aboutOpen) { aboutOpen = false; return true }
+        if (logsOpen) { logsOpen = false; return true }
+        if (llmEndpointsOpen) { llmEndpointsOpen = false; return true }
         if (manualOpen) { manualOpen = false; missFillCode = null; return true }
         if (weighInOpen) { weighInOpen = false; return true }
         if (scannerOpen) { scannerOpen = false; return true }
@@ -104,6 +121,11 @@ class Overlays {
                     "reportsOpen" to it.reportsOpen,
                     "syncOpen" to it.syncOpen,
                     "aiBudgetOpen" to it.aiBudgetOpen,
+                    "llmEndpointsOpen" to it.llmEndpointsOpen,
+                    "endpointSetupId" to (it.endpointSetupId ?: ""),
+                    "logsOpen" to it.logsOpen,
+                    "aboutOpen" to it.aboutOpen,
+                    "labelCameraOpen" to it.labelCameraOpen,
                     "datePickerOpen" to it.datePickerOpen,
                 )
             },
@@ -128,6 +150,11 @@ class Overlays {
                     reportsOpen = it["reportsOpen"] as? Boolean ?: false
                     syncOpen = it["syncOpen"] as? Boolean ?: false
                     aiBudgetOpen = it["aiBudgetOpen"] as? Boolean ?: false
+                    llmEndpointsOpen = it["llmEndpointsOpen"] as? Boolean ?: false
+                    endpointSetupId = (it["endpointSetupId"] as? String)?.takeIf { s -> s.isNotEmpty() }
+                    logsOpen = it["logsOpen"] as? Boolean ?: false
+                    aboutOpen = it["aboutOpen"] as? Boolean ?: false
+                    labelCameraOpen = it["labelCameraOpen"] as? Boolean ?: false
                     datePickerOpen = it["datePickerOpen"] as? Boolean ?: false
                 }
             },

@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- FileProvider :app: cache/images — съёмка аватара (TakePicture);
-     cache/reports — файлы отчётов для «Поделиться»/сохранения (волна 2). -->
+     cache/reports — файлы отчётов для «Поделиться»/сохранения (волна 2);
+     cache/update — APK обновления из «О программе» (M5). -->
 <paths>
     <cache-path name="avatar_images" path="images/" />
     <cache-path name="reports" path="reports/" />
+    <cache-path name="update" path="update/" />
 </paths>

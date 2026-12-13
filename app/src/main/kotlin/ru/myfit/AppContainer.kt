@@ -133,21 +133,25 @@ class AppContainer(private val app: Application) {
     // токен-бакетом 0.9 rps (закрыт TODO в KDoc VvCatalog). Сервер — включённый
     // пресет ВкусВилла из mcp_servers; сеть/разбор — только через VvCatalog
     // (ошибки наружу не дают русских текстов — VvResult.Fail).
-    val vvCatalog: VvCatalog by lazy {
-        VvCatalog(
-            VvToolCall { tool, args ->
-                withContext(Dispatchers.IO) {
-                    vvRateLimiter.acquire()
-                    val server = mcpRepository.servers()
-                        .firstOrNull { it.url == McpRepository.VKUSVILL_URL && it.enabled }
-                        ?: error("Сервер ВкусВилл выключен или не настроен")
-                    val client = McpClient(server)
-                    client.initialize().getOrThrow()
-                    client.callTool(tool, args).getOrThrow()
-                }
-            },
-        )
+    /** Сырой вызов ВкусВилл-тула (текст envelope tools/call) — для парсеров
+     * вне VvCatalog (например ProteinShoppingList). Бросает при выключенном сервере. */
+    val vvToolCall: VvToolCall = VvToolCall { tool, args ->
+        withContext(Dispatchers.IO) {
+            vvRateLimiter.acquire()
+            val server = mcpRepository.servers()
+                .firstOrNull { it.url == McpRepository.VKUSVILL_URL && it.enabled }
+                ?: error("Сервер ВкусВилл выключен или не настроен")
+            val client = McpClient(server)
+            client.initialize().getOrThrow()
+            client.callTool(tool, args).getOrThrow()
+        }
     }
+
+    val vvCatalog: VvCatalog by lazy { VvCatalog(vvToolCall) }
+
+    /** Обёртка [vvToolCall] для UI: ошибки наружу не даём (graceful). */
+    suspend fun vvToolCallRaw(tool: String, args: Map<String, Any>): String =
+        runCatching { vvToolCall.call(tool, org.json.JSONObject(args)) }.getOrDefault("{}")
 
     /** Токен-бакет ВкусВилла (ТЗ §6.3: 60/мин → 0.9 rps), общий для всех vv-вызовов. */
     private val vvRateLimiter = TokenBucketRateLimiter(permitsPerSecond = 0.9)
@@ -238,6 +242,11 @@ class AppContainer(private val app: Application) {
 
     val syncEngine: ru.myfit.sync.SyncEngine by lazy {
         ru.myfit.sync.SyncEngine(syncDisk, syncTokens, syncKv)
+    }
+
+    /** Публичный чекер обновлений M5 (:core:update; транспорт — реальный HTTP). */
+    val updateChecker: ru.myfit.update.UpdateChecker by lazy {
+        ru.myfit.update.UpdateChecker(ru.myfit.update.realHttpGetTransport())
     }
 
     /**
@@ -477,6 +486,15 @@ class AppContainer(private val app: Application) {
             }
         }
         ReminderWiring.install(app, healthGateway, this)
+        // Отладочное логирование (13.12): кольцевой файл-логгер filesDir/log.
+        // Флаг — единственный рубильник: в релизе выключается здесь (или через
+        // флаг MyFitFlags), экран «Логи» читает то же кольцо. Инициализация
+        // навешивает fan-out на MfLog.sink цепочкой — весь inference-контур
+        // (RemoteChatClient/Engine уже зовут MfLog) приходит в файл бесплатно.
+        ru.myfit.log.MfDebugLog.init(
+            dir = java.io.File(app.filesDir, "log").toPath(),
+            enabled = ru.myfit.BuildConfig.DEBUG,
+        )
         // Бюджет токенов ИИ (research token-budget §6 п.2 / риск R1): персистентный
         // sink ModelUsageRecorder → ai_usage. Пишет каждый успешный обмен
         // RemoteChatClient; период — локальный 'YYYY-MM' момента записи.
