@@ -33,6 +33,16 @@ object DiaryScreenLogic {
     }
 
     /**
+     * Приветствие с именем (правка владельца 13.12): «Добрый вечер, Михаил».
+     * Пустое/отсутствующее имя — голое приветствие, как раньше.
+     */
+    fun greetingForHour(hour: Int, name: String?): String {
+        val base = greetingForHour(hour)
+        val trimmed = name?.trim()?.takeIf { it.isNotEmpty() } ?: return base
+        return "$base, $trimmed"
+    }
+
+    /**
      * Подпись источника шагов для чипа «нагрузка» (ТЗ §9.1; роли палитры
      * UI-DOC §2.6): hc/sensor/zip/manual; неизвестный — как есть (прецедент
      * sourceLabel в WeightScreen).

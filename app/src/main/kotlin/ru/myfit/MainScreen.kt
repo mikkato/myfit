@@ -867,6 +867,7 @@ fun MainScreen(
             Tab.DIARY -> DiaryScreen(
                 totals = totals,
                 targetKcal = norms?.targetKcal ?: 0.0,
+                displayName = profile?.name,
                 modifier = content,
                 onAddMeal = {
                     overlays.lookupOpen = true

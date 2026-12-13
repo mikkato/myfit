@@ -62,4 +62,12 @@ class DiaryScreenLogicTest {
     fun `цель шагов заморожена 8000 (CHARTS-DESIGN C-9)`() {
         assertEquals(8000, DiaryScreenLogic.STEP_GOAL)
     }
+
+    @Test
+    fun `приветствие с именем — через запятую, пустое имя — голое`() {
+        assertEquals("Добрый вечер, Михаил", DiaryScreenLogic.greetingForHour(19, "Михаил"))
+        assertEquals("Добрый день", DiaryScreenLogic.greetingForHour(12, null))
+        assertEquals("Добрый день", DiaryScreenLogic.greetingForHour(12, "   "))
+        assertEquals("Доброе утро, А", DiaryScreenLogic.greetingForHour(7, " А "))
+    }
 }

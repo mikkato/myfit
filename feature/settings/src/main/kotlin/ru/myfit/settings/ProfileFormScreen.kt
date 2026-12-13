@@ -121,6 +121,7 @@ fun ProfileFormScreen(
     val palette = LocalMfPalette.current
     var sex by rememberSaveable { mutableStateOf(initial?.sex ?: Sex.FEMALE) }
     var birthDate by rememberSaveable { mutableStateOf(initial?.birthDate ?: "") }
+    var nameText by rememberSaveable { mutableStateOf(initial?.name ?: "") }
     var heightCm by rememberSaveable { mutableStateOf(initial?.heightCm?.toString() ?: "") }
     var activity by rememberSaveable { mutableStateOf(initial?.activity ?: ActivityLevel.LIGHT) }
     var goal by rememberSaveable { mutableStateOf(initial?.goal ?: Goal.MAINTAIN) }
@@ -225,6 +226,13 @@ fun ProfileFormScreen(
 
         // ── Секция «Основные» ────────────────────────────────────────────────
         FormSection("Основные") {
+            OutlinedTextField(
+                value = nameText,
+                onValueChange = { nameText = it },
+                label = { Text("Имя (для приветствия и отчётов)") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
             Row(horizontalArrangement = Arrangement.spacedBy(MfSpace.s2)) {
                 Sex.entries.forEach { s ->
                     FilterChip(
@@ -256,14 +264,27 @@ fun ProfileFormScreen(
             )
         }
         FormSection("Активность") {
-            // ── «(?)» по правке владельца 13.12: текстовая кнопка (не Material-иконка),
-            //    тап — раскрывающийся список пояснений по каждому уровню КФА. ────
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            // ── Пояснение нагрузки по правке владельца 13.12: графический
+            //    глиф ui3_help (кольцо + знак) в кнопке 48dp, текст-подпись. ──
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(MfSpace.s1),
+            ) {
                 TextButton(
                     onClick = { activityHelpOpen = !activityHelpOpen },
                     modifier = Modifier.heightIn(min = MfSize.hitMin),
                 ) {
-                    Text(if (activityHelpOpen) "(?) — скрыть" else "(?) — что это?")
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(MfSpace.s2),
+                    ) {
+                        MfGlyph(
+                            glyph = MfGlyph.help,
+                            desc = "Пояснение уровней активности",
+                            size = MfSize.tabIcon,
+                        )
+                        Text(if (activityHelpOpen) "Скрыть пояснение" else "Что означают уровни?")
+                    }
                 }
             }
             if (activityHelpOpen) {
@@ -475,6 +496,7 @@ fun ProfileFormScreen(
                     dietStyle = dietStyle,
                     foodDislikes = foodDislikes,
                     cookingStyle = cookingStyle,
+                    nameText = nameText,
                 )
                 if (profile == null) {
                     error = "Проверьте поля: дата ГГГГ-ММ-ДД, рост 100–250 см, дельта −25…+20."
@@ -660,6 +682,7 @@ object ProfileFormLogic {
         dietStyle: DietStyle? = null,
         foodDislikes: String? = null,
         cookingStyle: CookingStyle? = null,
+        nameText: String? = null,
     ): Profile? {
         val birth = birthDate.trim()
         if (!BIRTH_RE.matches(birth)) return null
@@ -674,6 +697,7 @@ object ProfileFormLogic {
         val delta = deltaPctText.trim().toIntOrNull() ?: return null
         if (delta !in -25..20) return null
         return Profile(
+            name = nameText?.trim()?.takeIf { it.isNotEmpty() },
             sex = sex,
             birthDate = birth,
             heightCm = height,

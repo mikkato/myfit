@@ -191,6 +191,7 @@ object MyFitSchemaV01 {
         """
         CREATE TABLE IF NOT EXISTS profiles (
             id                 INTEGER PRIMARY KEY CHECK (id = 1),
+            name               TEXT,
             sex                TEXT NOT NULL CHECK (sex IN ('m','f')),
             birth_date         TEXT NOT NULL,
             height_cm          REAL NOT NULL,

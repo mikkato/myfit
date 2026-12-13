@@ -27,6 +27,15 @@ class ReportComposerTest {
     )
 
     @Test
+    fun `owner name prints line when set and hides when null`() {
+        val withName = brief.copy(meta = brief.meta.copy(ownerName = "Михаил"))
+        assertTrue(ReportComposer.compose(withName, emptyMap(), dry = false)
+            .contains("- Владелец: Михаил"))
+        assertFalse(ReportComposer.compose(brief, emptyMap(), dry = false)
+            .contains("- Владелец:"))
+    }
+
+    @Test
     fun `compose golden header and sections`() {
         val md = ReportComposer.compose(brief, mapOf("nutrition" to "Ровный режим питания."), dry = false)
         val lines = md.lines()

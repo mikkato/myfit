@@ -52,7 +52,7 @@ class ProfileRepository(private val gateway: SqlGateway) {
                    formula, goal, kcal_delta_pct, stride_cm, target_kcal_override,
                    activity_type, typical_meals, meal_freq, snack_habit, water_cups,
                    sleep_hours, alcohol, smoking, diet_style, food_dislikes,
-                   cooking_style, updated_at
+                   cooking_style, updated_at, name
             FROM profiles WHERE id = 1
             """.trimIndent(),
         )
@@ -60,8 +60,10 @@ class ProfileRepository(private val gateway: SqlGateway) {
         // r: 0 sex,1 birth,2 height,3 bf,4 bf_source,5 activity,6 formula,
         //    7 goal,8 delta,9 stride,10 override,11 activity_type,12 typical_meals,
         //    13 meal_freq,14 snack_habit,15 water_cups,16 sleep_hours,17 alcohol,
-        //    18 smoking,19 diet_style,20 food_dislikes,21 cooking_style,22 updated_at
+        //    18 smoking,19 diet_style,20 food_dislikes,21 cooking_style,22 updated_at,
+        //    23 name
         return Profile(
+            name = (r[23] as String?)?.ifBlank { null },
             sex = Sex.fromKey(r[0] as String) ?: Sex.MALE,
             birthDate = r[1] as String,
             heightCm = (r[2] as Number).toDouble(),
@@ -104,8 +106,8 @@ class ProfileRepository(private val gateway: SqlGateway) {
                 target_kcal_override,
                 activity_type, typical_meals, meal_freq, snack_habit, water_cups,
                 sleep_hours, alcohol, smoking, diet_style, food_dislikes,
-                cooking_style, updated_at
-            ) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                cooking_style, updated_at, name
+            ) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(id) DO UPDATE SET
                 sex = excluded.sex,
                 birth_date = excluded.birth_date,
@@ -129,7 +131,8 @@ class ProfileRepository(private val gateway: SqlGateway) {
                 diet_style = excluded.diet_style,
                 food_dislikes = excluded.food_dislikes,
                 cooking_style = excluded.cooking_style,
-                updated_at = excluded.updated_at
+                updated_at = excluded.updated_at,
+                name = excluded.name
             """.trimIndent(),
             listOf(
                 profile.sex.dbKey,
@@ -155,6 +158,7 @@ class ProfileRepository(private val gateway: SqlGateway) {
                 profile.foodDislikes,
                 profile.cookingStyle?.dbKey,
                 profile.updatedAt,
+                profile.name,
             ),
         )
     }

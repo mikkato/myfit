@@ -152,6 +152,7 @@ enum class CookingStyle(val dbKey: String, val labelRu: String) {
 }
 
 data class Profile(
+    val name: String? = null, // имя владельца: приветствие Дневника, персонализация отчётов
     val sex: Sex,
     val birthDate: String, // 'YYYY-MM-DD'; возраст derived
     val heightCm: Double,

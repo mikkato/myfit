@@ -32,6 +32,7 @@ object ReportComposer {
         appendLine("# ${title(brief)}")
         appendLine()
         appendLine("- Период: ${brief.meta.fromDay} — ${brief.meta.toDay}")
+        brief.meta.ownerName?.let { appendLine("- Владелец: $it") }
         appendLine("- Дата сборки: ${formatStamp(brief.meta.createdAtMs, zone)}")
         appendLine("- Источники данных: ${brief.meta.sources.joinToString(", ")}")
         if (dry) {

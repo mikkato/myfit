@@ -109,6 +109,16 @@ class ProfileRepositoryTest {
     }
 
     @Test
+    fun `name round_trip and blank name loads null`() {
+        val f = Fixture()
+        val p = profile().copy(name = "Михаил")
+        f.repo.save(p)
+        assertEquals("Михаил", f.repo.load()?.name)
+        f.repo.save(p.copy(name = "   "))
+        assertNull(f.repo.load()?.name)
+    }
+
+    @Test
     fun `null optionals round_trip as nulls`() {
         val f = Fixture()
         val p = profile(bf = null, stride = null, override = null)

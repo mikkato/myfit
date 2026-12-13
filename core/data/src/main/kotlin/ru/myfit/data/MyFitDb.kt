@@ -30,10 +30,19 @@ class MyFitDb(context: Context) :
         if (oldVersion < 1) {
             MyFitSchemaV01.statements.forEach { db.execSQL(it) }
         }
+        // V2 (13.12): profiles.name для приветствия/отчётов. SQLite не знает
+        // ADD COLUMN IF NOT EXISTS — повторяемая попытка ловится Duplicate column.
+        if (oldVersion < 2) {
+            try {
+                db.execSQL("ALTER TABLE profiles ADD COLUMN name TEXT")
+            } catch (_: android.database.sqlite.SQLiteException) {
+                // колонка уже есть (например, свежая V01-таблица V2-приложения)
+            }
+        }
     }
 
     companion object {
         const val DATABASE_NAME = "myfit.db"
-        const val VERSION = 1
+        const val VERSION = 2
     }
 }

@@ -29,6 +29,12 @@ class ReportDataCollector(
     private val vitalsCollector = VitalsCollector(data)
     private val goalCollector = GoalCollector(data)
 
+    /** Имя владельца из profiles (персонализация отчётов, правка 13.12); нет — null. */
+    private fun ownerName(): String? = runCatching {
+        data.query("SELECT name FROM profiles WHERE id = 1")
+            .firstOrNull()?.firstOrNull() as? String
+    }.getOrNull()?.trim()?.takeIf { it.isNotEmpty() }
+
     /**
      * Детерминированный brief: секции в порядке каталога §1. Промах collector'а
      * или пустая таблица — секция «Данных нет», генератор такую секцию сушит.
@@ -57,6 +63,7 @@ class ReportDataCollector(
                 toDay = spec.range.toDay,
                 createdAtMs = createdAtMs,
                 sources = sourcesFor(spec.type),
+                ownerName = ownerName(),
             ),
             sections = normalized,
         )

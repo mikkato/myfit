@@ -59,6 +59,9 @@ data class BriefMeta(
     val toDay: String,
     val createdAtMs: Long,
     val sources: List<String>,
+    // Имя владельца из profiles (правка 13.12: персонализация отчётов);
+    // null/пустое — строка «Владелец» в шапке не печатается.
+    val ownerName: String? = null,
 )
 
 /** Детерминированный data-brief: антигаллюцинационный контракт (R-1, §2.1). */

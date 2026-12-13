@@ -59,6 +59,8 @@ fun DiaryScreen(
     totals: DayTotals,
     targetKcal: Double,
     modifier: Modifier = Modifier,
+    // Имя владельца из профиля — для персонализированного приветствия (13.12).
+    displayName: String? = null,
     onAddMeal: (MealType) -> Unit = {},
     // A-M4: вес — карточка дня (минимальная врезка §3.0): последний замер +
     // кнопка «Взвеситься» (диалог) + «График» (оверлей «Вес»). null — строка
@@ -94,9 +96,10 @@ fun DiaryScreen(
     ) {
         Text("Дневник", style = MfText.headline)
         Spacer(Modifier.height(MfSpace.s1))
-        // A-2: приветствие по wall-clock-часу (не по ключу дня DayBoundary).
+        // A-2: приветствие по wall-clock-часу (не по ключу дня DayBoundary);
+        // имя из профиля — персонализация (правка владельца 13.12).
         Text(
-            DiaryScreenLogic.greetingForHour(java.time.LocalTime.now().hour),
+            DiaryScreenLogic.greetingForHour(java.time.LocalTime.now().hour, displayName),
             style = MfText.bodyMedium,
             color = Color(palette.onSurfaceVariant),
         )
