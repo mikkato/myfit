@@ -34,6 +34,8 @@ dependencies {
     implementation(project(":core:ui"))
 
     implementation(libs.androidx.core.ktx)
+    // M3 «Импорт/экспорт» (BackupScreen): SAF-контракты CreateDocument/OpenDocument.
+    implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(platform(libs.compose.bom))
@@ -43,6 +45,12 @@ dependencies {
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.kotlinx.coroutines.android)
 
+    // org.json — платформы Android в рантайме (анкета typical_meals, §4.8 v1.2);
+    // compileOnly чтобы не дублировать классы (паттерн :core:catalog),
+    // testImplementation — хост-тестам.
+    compileOnly(libs.json)
+
     testImplementation(libs.junit)
+    testImplementation(libs.json)
     debugImplementation(libs.compose.ui.tooling)
 }
