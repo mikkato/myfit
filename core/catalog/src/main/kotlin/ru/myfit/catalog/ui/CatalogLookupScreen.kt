@@ -55,6 +55,9 @@ fun CatalogLookupScreen(
     onPick: (Product) -> Unit,
     onManualCreate: () -> Unit,
     onFillLater: () -> Unit,
+    // Вход «Фото этикетки» (§5.4): null — кнопки нет (хост без vision-камеры);
+    // нет-нулль — камера рядом со сканером штрихкода (хвост handoff M5 п.1).
+    onLabelPhoto: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.fillMaxWidth().padding(horizontal = MfSpace.s4)) {
@@ -69,6 +72,15 @@ fun CatalogLookupScreen(
             // Сканировать ещё — хит ≥48 dp (MfSize.iconBtnHit).
             IconButton(onClick = onScanMore, modifier = Modifier.heightIn(min = MfSize.hitMin)) {
                 MfGlyph(glyph = MfGlyph.barcode, desc = "Сканировать ещё", size = MfIcon.bar)
+            }
+            // Фото этикетки (§5.4) — только когда хост дал вход.
+            if (onLabelPhoto != null) {
+                IconButton(
+                    onClick = onLabelPhoto,
+                    modifier = Modifier.heightIn(min = MfSize.hitMin),
+                ) {
+                    MfGlyph(glyph = MfGlyph.camera, desc = "Фото этикетки", size = MfIcon.bar)
+                }
             }
         }
         Spacer(Modifier.height(MfSpace.s2))

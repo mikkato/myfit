@@ -1418,6 +1418,14 @@ fun MainScreen(
                         overlays.manualOpen = true
                     },
                     onFillLater = catalogVm::fillLater,
+                    // Хвост handoff M5 п.1: вход «Фото этикетки» — кнопка рядом
+                    // со сканером штрихкода (§5.4; камера+vision работали только
+                    // из кода). Камера сама запросит CAMERA; оверлей-цепочка
+                    // закроет lookup при открытии камеры.
+                    onLabelPhoto = {
+                        overlays.lookupOpen = false
+                        overlays.labelCameraOpen = true
+                    },
                 )
             }
         }

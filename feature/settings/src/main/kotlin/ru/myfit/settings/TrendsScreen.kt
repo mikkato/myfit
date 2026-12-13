@@ -237,7 +237,7 @@ fun TrendsScreen(
                         modifier = Modifier.fillMaxWidth(),
                         state = rememberMfChartState(),
                         onDayTap = null, // мини неинтерактивны (hero — единственный тап-слой)
-                        height = 96.dp,
+                        height = MfSize.chartMini,
                     )
                     Text(
                         miniSpec.legend.joinToString(" · ") { it.label },

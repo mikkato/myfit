@@ -97,6 +97,10 @@ object MfSize {
     val sliderTrack = 4.dp    // визуал; хит 48 (hitMin)
     val divider = 1.dp        // цвет outlineVariant
     val sheetPeekHalf = 0.5f  // 50 % высоты экрана (ProductCard half)
+    // Аудит-хвост M5 п.4: сырые размеры из экранов — в токены.
+    val inputTimeField = 96.dp   // инпуты «Часы»/«Минуты» (Настройки→Напоминания)
+    val chartMini = 96.dp        // высота мини-графика «Динамики» (hero = ringD)
+    val avatarLg = 64.dp         // круг аватара в форме профиля
     // §1.8 «Стекло и воздух» (новые поля): пиктограммы табов/FAB — 27 dp
     // внутри хита 48 (hitMin); аватар TopAppBar — растр без внутренних
     // паддингов, потому и крупнее визуала-вектора 40.

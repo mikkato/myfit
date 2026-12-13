@@ -371,6 +371,10 @@ const val SCAN_BEAM_ARGB = 0xFF7BE38B.toInt()
 const val RESULT_HOLD_MS = 900L
 private const val SWEEP_TRAIL_COPIES = 7
 private const val SWEEP_TRAIL_GAP_PX = 14f
+// Аудит-хвост M5 п.4: толщины луча были литералами в Canvas — именованы
+// (значения не менялись: мягкий след / фронтальная линия).
+private val BEAM_GLOW_W = 26.dp
+private val BEAM_LINE_W = 2.5.dp
 
 /**
  * Однократный пробег полоски: fraction 0..1 с линейной скоростью
@@ -393,7 +397,7 @@ private fun SweepOnce(onDone: () -> Unit) {
             color = accent.copy(alpha = 0.10f),
             start = Offset(inset, y),
             end = Offset(size.width - inset, y),
-            strokeWidth = 26.dp.toPx(),
+            strokeWidth = BEAM_GLOW_W.toPx(),
             cap = StrokeCap.Round,
         )
         // Послесвечение: линия движется сверху вниз, шлейф — над ней.
@@ -411,7 +415,7 @@ private fun SweepOnce(onDone: () -> Unit) {
             color = accent.copy(alpha = 0.95f),
             start = Offset(inset, y),
             end = Offset(size.width - inset, y),
-            strokeWidth = 2.5.dp.toPx(),
+            strokeWidth = BEAM_LINE_W.toPx(),
             cap = StrokeCap.Round,
         )
     }

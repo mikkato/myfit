@@ -460,7 +460,7 @@ fun ReminderTimeDialog(
                         keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
                             keyboardType = androidx.compose.ui.text.input.KeyboardType.Number,
                         ),
-                        modifier = Modifier.width(96.dp),
+                        modifier = Modifier.width(MfSize.inputTimeField),
                     )
                     Text(":", style = MfText.titleLarge)
                     androidx.compose.material3.OutlinedTextField(
@@ -472,7 +472,7 @@ fun ReminderTimeDialog(
                         keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
                             keyboardType = androidx.compose.ui.text.input.KeyboardType.Number,
                         ),
-                        modifier = Modifier.width(96.dp),
+                        modifier = Modifier.width(MfSize.inputTimeField),
                     )
                 }
                 if (showError) {

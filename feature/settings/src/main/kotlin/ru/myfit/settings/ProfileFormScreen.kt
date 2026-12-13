@@ -174,7 +174,7 @@ fun ProfileFormScreen(
                     contentDescription = "Фото профиля",
                     contentScale = androidx.compose.ui.layout.ContentScale.Crop,
                     modifier = Modifier
-                        .size(64.dp)
+                        .size(MfSize.avatarLg)
                         .clip(CircleShape)
                         .background(Color(palette.surfaceContainer)),
                 )
@@ -182,7 +182,7 @@ fun ProfileFormScreen(
                 // Фолбэк — авторский глиф профиля (доктрина: без растров-заглушек).
                 Box(
                     modifier = Modifier
-                        .size(64.dp)
+                        .size(MfSize.avatarLg)
                         .clip(CircleShape)
                         .background(Color(palette.surfaceContainer)),
                     contentAlignment = Alignment.Center,
