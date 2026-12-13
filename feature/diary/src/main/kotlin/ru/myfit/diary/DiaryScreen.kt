@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -51,6 +52,12 @@ fun DiaryScreen(
     targetKcal: Double,
     modifier: Modifier = Modifier,
     onAddMeal: (MealType) -> Unit = {},
+    // A-M4: вес — карточка дня (минимальная врезка §3.0): последний замер +
+    // кнопка «Взвеситься» (диалог) + «График» (оверлей «Вес»). null — строка
+    // не показывается (вызывающий ещё не поднял weight_log).
+    lastWeightKg: Double? = null,
+    onWeighIn: () -> Unit = {},
+    onOpenWeight: () -> Unit = {},
 ) {
     Column(
         modifier = modifier
@@ -70,6 +77,13 @@ fun DiaryScreen(
             modifier = Modifier
                 .glassCard()
                 .padding(MfSpace.s5),
+        )
+        // A-M4: строка веса под кольцом (тап уведомления weigh_in ведёт в
+        // Дневник — кнопка «Взвеситься» достижима одним касанием).
+        WeightDayRow(
+            lastWeightKg = lastWeightKg,
+            onWeighIn = onWeighIn,
+            onOpenWeight = onOpenWeight,
         )
         // §1.8 «воздух»: ритм секций увеличен (s6→s6+s2=s8 под первым блоком).
         Spacer(Modifier.height(MfSpace.s8))
@@ -285,5 +299,56 @@ private object MealGlyphs {
         MealType.LUNCH -> MfGlyph.salad
         MealType.DINNER -> MfGlyph.steak
         MealType.SNACK -> MfGlyph.apple
+    }
+}
+
+/**
+ * Строка веса в карточке дня (A-M4, минимальная врезка §3.0): глиф scale +
+ * последний замер («Вес не записан» при пустом журнале), кнопка «Взвеситься»
+ * (диалог) и «График» (оверлей «Вес»). Хит-зоны кнопок ≥48 (btnHit).
+ */
+@Composable
+fun WeightDayRow(
+    lastWeightKg: Double?,
+    onWeighIn: () -> Unit,
+    onOpenWeight: () -> Unit,
+) {
+    val palette = LocalMfPalette.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = MfSpace.s3)
+            .glassCard()
+            .heightIn(min = MfSize.rowListMin)
+            .padding(horizontal = MfSpace.s4, vertical = MfSpace.s2),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(MfSpace.s3),
+    ) {
+        MfGlyph(
+            glyph = MfGlyph.scale,
+            desc = "Вес",
+            size = MfIcon.bar,
+            tint = Color(palette.onSurfaceVariant),
+        )
+        Column(Modifier.weight(1f)) {
+            Text("Вес", style = MfText.titleMedium)
+            Text(
+                lastWeightKg?.let {
+                    "Последний замер: " +
+                        ru.myfit.nutrition.BodyAssess.round1(it)
+                            .toString().replace('.', ',') + " кг"
+                } ?: "Вес не записан",
+                style = MfText.bodySmall,
+                color = Color(palette.onSurfaceVariant),
+            )
+        }
+        TextButton(
+            onClick = onWeighIn,
+            modifier = Modifier.heightIn(min = MfSize.btnHit),
+        ) { Text("Взвеситься") }
+        TextButton(
+            onClick = onOpenWeight,
+            modifier = Modifier.heightIn(min = MfSize.btnHit),
+        ) { Text("График") }
     }
 }

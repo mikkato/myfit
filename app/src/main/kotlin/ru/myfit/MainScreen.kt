@@ -58,6 +58,8 @@ import ru.myfit.data.BackupExportImport
 import ru.myfit.diary.AnalogItem
 import ru.myfit.diary.AnalogsSheet
 import ru.myfit.diary.DiaryScreen
+import ru.myfit.diary.WeighInDialog
+import ru.myfit.health.ReminderKind
 import ru.myfit.inference.LlmEndpointRepository
 import ru.myfit.health.sensor.StepCounterService
 import ru.myfit.model.DayBoundary
@@ -68,13 +70,18 @@ import ru.myfit.model.Nutriments
 import ru.myfit.model.Product
 import ru.myfit.model.Profile
 import ru.myfit.nutrition.DayTotals
+import ru.myfit.nutrition.WeightTrend
 import ru.myfit.scanner.ScannerScreen
 import ru.myfit.settings.BackupScreen
+import ru.myfit.settings.HuaweiImportScreen
+import ru.myfit.settings.HuaweiImportSummary
 import ru.myfit.settings.MyProductRowUi
 import ru.myfit.settings.MyProductsScreen
 import ru.myfit.settings.ProfileFormScreen
 import ru.myfit.settings.NormsCard
+import ru.myfit.settings.ReminderRowUi
 import ru.myfit.settings.SettingsScreen
+import ru.myfit.settings.WeightScreen
 import ru.myfit.ui.LocalMfPalette
 import ru.myfit.ui.MfGlyph
 import ru.myfit.ui.MfOverlayScreen
@@ -118,6 +125,7 @@ object DiaryDayKey {
 fun MainScreen(
     container: AppContainer,
     openDiaryOnStart: Boolean = false,
+    openWeighInOnStart: Boolean = false,
     onDiaryStartConsumed: () -> Unit = {},
 ) {
     var tab by rememberSaveable(stateSaver = TabSaver) { mutableIntStateOf(0) }
@@ -165,6 +173,39 @@ fun MainScreen(
             onDiaryStartConsumed()
         }
     }
+    // M4-A: тап уведомления «Взвеситесь» → Дневник + диалог «Взвеситься».
+    LaunchedEffect(openWeighInOnStart) {
+        if (openWeighInOnStart) {
+            tab = Tab.DIARY.ordinal
+            overlays.profileOpen = false
+            overlays.weighInOpen = true
+        }
+    }
+
+    // ── M4-A «Вес»: журнал/график (оверлей) и напоминания (Настройки) ────────
+    var weightRev by rememberSaveable { mutableIntStateOf(0) }
+    var weightEntries by remember { mutableStateOf<List<WeightTrend.Entry>>(emptyList()) }
+    var goalWeightKg by remember { mutableStateOf<Double?>(null) }
+    var weightRangeDays by rememberSaveable { mutableIntStateOf(WeightTrend.RANGE_30) }
+    LaunchedEffect(overlays.weightOpen, weightRev) {
+        if (overlays.weightOpen) {
+            val loaded = withContext(Dispatchers.IO) {
+                runCatching {
+                    container.weightRepository.all().map {
+                        WeightTrend.Entry(it.id, it.day, it.weightKg, it.source, it.createdAt)
+                    } to runCatching { container.weightRepository.goalWeightKg() }.getOrNull()
+                }.getOrDefault(emptyList<WeightTrend.Entry>() to null)
+            }
+            weightEntries = loaded.first
+            goalWeightKg = loaded.second
+        }
+    }
+    val weightSeriesFull = remember(weightEntries, goalWeightKg, weightRev) {
+        WeightTrend.series(weightEntries, goalWeightKg)
+    }
+    val weightSeries = remember(weightSeriesFull, weightRangeDays, todayKey) {
+        WeightTrend.window(weightSeriesFull, weightRangeDays, todayKey)
+    }
 
     // ── Настройки: шаги (FGS-сенсор) + MISS-очередь + LLM-эндпоинты ──────────
     var stepsEnabled by remember {
@@ -181,8 +222,26 @@ fun MainScreen(
         }
     }
     var missItems by remember { mutableStateOf<List<MissQueue.MissItem>?>(null) }
+    // M4-B Health Connect (:app-проводка ТЗ §6.1): статус + запрос разрешений
+    // контрактом из :core:health; после granting — опрос шагов hc за сегодня.
+    var hcAvailable by remember { mutableStateOf(false) }
+    var hcGranted by remember { mutableStateOf(false) }
+    val hcPermissionLauncher = rememberLauncherForActivityResult(
+        ru.myfit.health.HealthConnectPermissions.requestContract(),
+    ) { _ ->
+        scope.launch {
+            hcGranted = withContext(Dispatchers.IO) { container.healthConnectGranted() }
+        }
+        container.refreshHcStepsToday()
+    }
+    LaunchedEffect(Unit) {
+        hcAvailable = withContext(Dispatchers.IO) { container.healthConnectAvailable() }
+        if (hcAvailable) {
+            hcGranted = withContext(Dispatchers.IO) { container.healthConnectGranted() }
+        }
+    }
     var lastWeightKg by remember { mutableStateOf<Double?>(null) }
-    LaunchedEffect(overlays.missQueueOpen, overlays.manualOpen, profileRev) {
+    LaunchedEffect(overlays.missQueueOpen, overlays.manualOpen, overlays.weightOpen, weightRev, profileRev) {
         lastWeightKg = withContext(Dispatchers.IO) {
             container.lastWeightKg()
         }
@@ -239,6 +298,26 @@ fun MainScreen(
         }
     }
 
+    // ── M4-A «Напоминания» (Настройки, ТЗ §4.15): состояние из ReminderStore ──
+    var dinnerReminder by remember { mutableStateOf(ReminderRowUi(false, ReminderKind.DINNER_LOG.defaultTime)) }
+    var weighInReminder by remember { mutableStateOf(ReminderRowUi(false, ReminderKind.WEIGH_IN.defaultTime)) }
+    var remindersRev by rememberSaveable { mutableIntStateOf(0) }
+    LaunchedEffect(tab, remindersRev) {
+        if (tab == Tab.SETTINGS.ordinal) {
+            val (dinner, weighIn) = withContext(Dispatchers.IO) {
+                container.reminderState(ReminderKind.DINNER_LOG) to
+                    container.reminderState(ReminderKind.WEIGH_IN)
+            }
+            dinnerReminder = ReminderRowUi(dinner.first, dinner.second)
+            weighInReminder = ReminderRowUi(weighIn.first, weighIn.second)
+        }
+    }
+
+    // ── M4-A «Импорт из Huawei Health» (Настройки → Данные, ТЗ §6.2 Tier 1) ──
+    var huaweiBusy by remember { mutableStateOf(false) }
+    var huaweiStatus by remember { mutableStateOf<String?>(null) }
+    var huaweiReport by remember { mutableStateOf<HuaweiImportSummary?>(null) }
+
     Scaffold(
         topBar = {
             if (Tab.entries[tab] == Tab.DIARY && !overlays.profileOpen) {
@@ -266,6 +345,9 @@ fun MainScreen(
                     overlays.lookupOpen = true
                     overlays.scannerOpen = false
                 },
+                lastWeightKg = lastWeightKg,
+                onWeighIn = { overlays.weighInOpen = true },
+                onOpenWeight = { overlays.weightOpen = true },
             )
             Tab.ASSISTANT -> AssistantEmptyScreen(
                 endpointConfigured = endpointsConfigured,
@@ -296,6 +378,30 @@ fun MainScreen(
                 onOpenProfile = { overlays.profileOpen = true },
                 onOpenMyProducts = { overlays.myProductsOpen = true },
                 onOpenBackup = { overlays.backupOpen = true },
+                onOpenHuaweiImport = { overlays.huaweiImportOpen = true },
+                hcAvailable = hcAvailable,
+                hcGranted = hcGranted,
+                onRequestHcPermissions = {
+                    hcPermissionLauncher.launch(ru.myfit.health.HealthConnectPermissions.permissions)
+                },
+                dinnerReminder = dinnerReminder,
+                weighInReminder = weighInReminder,
+                onDinnerToggle = { want ->
+                    container.setReminder(ReminderKind.DINNER_LOG, want, dinnerReminder.timeLocal)
+                    dinnerReminder = dinnerReminder.copy(enabled = want)
+                },
+                onWeighInToggle = { want ->
+                    container.setReminder(ReminderKind.WEIGH_IN, want, weighInReminder.timeLocal)
+                    weighInReminder = weighInReminder.copy(enabled = want)
+                },
+                onDinnerTime = { hhmm ->
+                    container.setReminder(ReminderKind.DINNER_LOG, dinnerReminder.enabled, hhmm)
+                    dinnerReminder = dinnerReminder.copy(timeLocal = hhmm)
+                },
+                onWeighInTime = { hhmm ->
+                    container.setReminder(ReminderKind.WEIGH_IN, weighInReminder.enabled, hhmm)
+                    weighInReminder = weighInReminder.copy(timeLocal = hhmm)
+                },
                 modifier = content,
             )
         }
@@ -615,6 +721,96 @@ fun MainScreen(
                     statusMessage = backupStatus,
                     importCounts = backupImportCounts,
                     profileExists = backupProfileExists,
+                )
+            }
+        }
+
+        // ── M4-A «Вес» (ТЗ §3.2/§9.1): график 30/90 + EMA-7 + цель + плато +
+        // журнал с удалением; точка входа — строка веса в Дневнике. ──────────
+        if (overlays.weightOpen) {
+            MfOverlayScreen(onClose = { overlays.weightOpen = false }, title = "Вес") {
+                WeightScreen(
+                    series = weightSeries,
+                    entries = weightEntries.sortedByDescending { it.createdAt },
+                    rangeDays = weightRangeDays,
+                    onRangeChange = { weightRangeDays = it },
+                    onDelete = { e ->
+                        scope.launch(Dispatchers.IO) {
+                            runCatching { container.weightRepository.delete(e.id) }
+                            withContext(Dispatchers.Main) { weightRev++ }
+                        }
+                    },
+                )
+            }
+        }
+
+        // ── M4-A «Взвеситься» (диалог из Дневника и тапа уведомления) ────────
+        if (overlays.weighInOpen) {
+            WeighInDialog(
+                initialKg = lastWeightKg,
+                onDismiss = { overlays.weighInOpen = false },
+                onSave = { kg ->
+                    val ok = container.saveWeighIn(kg)
+                    if (ok) {
+                        lastWeightKg = kg
+                        weightRev++
+                        // Нормы зависят от веса (NormsCalculator) — пересчёт.
+                        scope.launch(Dispatchers.IO) {
+                            val recomputed = container.refreshTodayNorms()
+                            withContext(Dispatchers.Main) {
+                                if (recomputed != null) norms = recomputed
+                            }
+                        }
+                        overlays.weighInOpen = false
+                    }
+                    ok
+                },
+            )
+        }
+
+        // ── M4-A «Импорт из Huawei Health» (Настройки → Данные, ТЗ §6.2):
+        // SAF-ZIP читается на IO, HuaweiHealthZipImporter пишет шаги/вес. ─────
+        if (overlays.huaweiImportOpen) {
+            MfOverlayScreen(onClose = { overlays.huaweiImportOpen = false }, title = "Импорт из Huawei Health") {
+                HuaweiImportScreen(
+                    busy = huaweiBusy,
+                    statusMessage = huaweiStatus,
+                    report = huaweiReport,
+                    onPickZip = { uri ->
+                        huaweiBusy = true
+                        huaweiStatus = null
+                        huaweiReport = null
+                        scope.launch(Dispatchers.IO) {
+                            val result = runCatching {
+                                val input = context.contentResolver.openInputStream(uri)
+                                    ?: error("Не удалось открыть файл")
+                                input.use { container.importHuaweiZip(it) }
+                            }
+                            withContext(Dispatchers.Main) {
+                                huaweiBusy = false
+                                result.fold(
+                                    onSuccess = { r ->
+                                        huaweiReport = HuaweiImportSummary(
+                                            stepDays = r.stepDays,
+                                            weightDays = r.weightDays,
+                                            recognizedFiles = r.recognizedFiles,
+                                            unrecognized = r.unrecognized,
+                                        )
+                                        huaweiStatus = if (r.stepDays == 0 && r.weightDays == 0) {
+                                            "В архиве не найдено записей шагов или веса."
+                                        } else {
+                                            "Импорт завершён."
+                                        }
+                                        weightRev++
+                                    },
+                                    onFailure = {
+                                        huaweiStatus = "Не удалось импортировать архив. " +
+                                            "Убедитесь, что это ZIP-файл полной выгрузки Huawei Health."
+                                    },
+                                )
+                            }
+                        }
+                    },
                 )
             }
         }

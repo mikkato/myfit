@@ -77,7 +77,16 @@ class NotificationReminderNotifier(private val context: Context) : ReminderNotif
         }
         ReminderWiring.ensureChannel(context)
         val intent = Intent(context, MainActivity::class.java)
-            .putExtra(MainActivity.EXTRA_OPEN_DIARY, true)
+            // M4-A: тап weigh_in открывает Дневник + диалог «Взвеситься»
+            // (отдельная экстра), dinner_log — как раньше, Дневник.
+            .putExtra(
+                if (kind == ReminderKind.WEIGH_IN) {
+                    MainActivity.EXTRA_OPEN_WEIGH_IN
+                } else {
+                    MainActivity.EXTRA_OPEN_DIARY
+                },
+                true,
+            )
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         val pi = PendingIntent.getActivity(context, kind.ordinal, intent, flags)

@@ -14,8 +14,9 @@ import org.json.JSONObject
  *
  * Read-only фильтр (ТЗ §6.3/§7.3, заморожено v1.1): по умолчанию чат-тулы —
  * только чтение; write-подобные отсекаются эвристикой [looksWriteLike].
- * Яственное исключение ТЗ v1.1 — корзина ВкусВилла: [WRITE_WHITELIST] (набор
- * из ТЗ, НЕ общий write-пропуск).
+ * Яственное исключение-whitelist корзины ВкусВилла УБРАН (решение владельца
+ * 13.12: корзина вырезана из продукта, ВкусВилл — только справочник) — набор
+ * пуст, но механизм оставлен для будущих write-тулов BYO-серверов.
  */
 class McpChatTools(
     servers: () -> List<McpServer>,
@@ -30,8 +31,8 @@ class McpChatTools(
 
     /** Допустим ли инструмент сервера в чат. */
     private fun isToolAllowed(server: McpServer, toolName: String, description: String): Boolean {
-        // Явное исключение ТЗ v1.1: whitelist-набор разрешён даже когда
-        // chatReadToolsOnly=true (корзина — «яственное исключение», не общий write).
+        // Явное write-исключение (whitelist пуст с 13.12 — корзина вырезана):
+        // набор точных имён разрешён даже когда chatReadToolsOnly=true.
         if (toolName in WRITE_WHITELIST) return true
         return !server.chatReadToolsOnly || !looksWriteLike(toolName, description)
     }
@@ -122,13 +123,12 @@ class McpChatTools(
         )
 
         /**
-         * Явные write-исключения ТЗ v1.1 (набор из §6.3/§7.3, а НЕ общий write):
-         * анонимная корзина ВкусВилла после плана питания (≤100 позиций).
-         * Совпадение — по точному имени инструмента сервера.
+         * Явные write-исключения (набор из ТЗ, а НЕ общий write-пропуск).
+         * Пуст с 13.12.2026: корзина ВкусВилла вырезана из продукта (решение
+         * владельца), иных write-тулов в контракте нет. Механизм оставлен для
+         * будущих BYO-серверов. Совпадение — по точному имени инструмента.
          */
-        val WRITE_WHITELIST: Set<String> = setOf(
-            "vkusvill_cart_link_create",
-        )
+        val WRITE_WHITELIST: Set<String> = emptySet()
 
         /**
          * Признак побочного эффекта по имени и описанию инструмента.

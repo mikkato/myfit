@@ -33,6 +33,11 @@ class Overlays {
     var myProductsFormOpen by mutableStateOf(false)
     var editProductId by mutableStateOf<Long?>(null)
     var backupOpen by mutableStateOf(false)
+    // M4-A: «Вес» (график/журнал), «Взвеситься» (диалог из Дневника и тапа
+    // уведомления weigh_in), «Импорт из Huawei Health» (Настройки → Данные).
+    var weightOpen by mutableStateOf(false)
+    var weighInOpen by mutableStateOf(false)
+    var huaweiImportOpen by mutableStateOf(false)
 
     companion object {
         val Saver: Saver<Overlays, Any> = mapSaver(
@@ -50,6 +55,9 @@ class Overlays {
                     "myProductsFormOpen" to it.myProductsFormOpen,
                     "editProductId" to it.editProductId,
                     "backupOpen" to it.backupOpen,
+                    "weightOpen" to it.weightOpen,
+                    "weighInOpen" to it.weighInOpen,
+                    "huaweiImportOpen" to it.huaweiImportOpen,
                 )
             },
             restore = {
@@ -66,6 +74,9 @@ class Overlays {
                     myProductsFormOpen = it["myProductsFormOpen"] as? Boolean ?: false
                     editProductId = (it["editProductId"] as? Number)?.toLong()
                     backupOpen = it["backupOpen"] as? Boolean ?: false
+                    weightOpen = it["weightOpen"] as? Boolean ?: false
+                    weighInOpen = it["weighInOpen"] as? Boolean ?: false
+                    huaweiImportOpen = it["huaweiImportOpen"] as? Boolean ?: false
                 }
             },
         )

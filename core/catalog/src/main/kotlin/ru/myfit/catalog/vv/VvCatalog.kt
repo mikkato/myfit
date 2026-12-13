@@ -20,7 +20,9 @@ fun interface VvToolCall {
  *  - [search]     → vkusvill_products_search (mode=full → КБЖУ в properties)
  *  - [analogs]    → vkusvill_product_analogs
  *  - [recipes]    → vkusvill_recipes
- *  - [cartLink]   → vkusvill_cart_link_create (≤100 позиций, иначе русский отказ)
+ *
+ * ВкусВилл — только справочник (решение владельца 13.12): корзина
+ * vkusvill_cart_link_create вырезана из продукта.
  *
  * Graceful degradation (R1): любой сбой — [VvResult.Fail] с русским текстом,
  * никогда не исключение наружу (кроме Co-operative cancellation).
@@ -72,36 +74,6 @@ class VvCatalog(private val toolCall: VvToolCall) {
             }
         }
 
-    /**
-     * Ссылка-корзина (ТЗ §6.3 VK-фича 1): ≤100 позиций — иначе отказ
-     * «Корзина: максимум 100 позиций» (серверная maxItems=100, валидация до сети).
-     * Кол-во сервер ждёт в 0.01…40 — позицию сверх диапазона зажимаем вверх
-     * ([MAX_CART_QTY]), не отбрасываем молча.
-     */
-    suspend fun cartLink(items: List<VvCartItem>): VvResult<String> {
-        if (items.isEmpty()) return VvResult.fail("Корзина пуста — нечего собирать")
-        if (items.size > MAX_CART_ITEMS) {
-            return VvResult.fail("Корзина: максимум $MAX_CART_ITEMS позиций")
-        }
-        return invoke("vkusvill_cart_link_create", "Корзина не собралась", mapper = { data ->
-            VvParsing.cartLink(data)
-                ?: throw IllegalStateException("ссылка не пришла")
-        }) { args ->
-            args.put(
-                "products",
-                JSONArray().apply {
-                    items.forEach { item ->
-                        put(
-                            JSONObject()
-                                .put("id", item.id)
-                                .put("q", item.qty.coerceIn(MIN_CART_QTY, MAX_CART_QTY)),
-                        )
-                    }
-                },
-            )
-        }
-    }
-
     /** Общий каркас: аргументы → вызов → конверт {ok,data} → маппинг. */
     private suspend fun <T> invoke(
         tool: String,
@@ -132,12 +104,5 @@ class VvCatalog(private val toolCall: VvToolCall) {
     companion object {
         /** Потолок страницы поиска (серверная схема limit ≤10). */
         const val MAX_SEARCH_LIMIT = 10
-
-        /** Серверная maxItems корзины (ТЗ §6.3). */
-        const val MAX_CART_ITEMS = 100
-
-        /** Диапазон серверной схемы q. */
-        const val MIN_CART_QTY = 0.01
-        const val MAX_CART_QTY = 40.0
     }
 }

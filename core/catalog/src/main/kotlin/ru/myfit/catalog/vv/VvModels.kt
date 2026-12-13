@@ -68,9 +68,3 @@ data class VvRecipe(
     val pageUrl: String? = null,
 )
 
-/** Позиция корзины `vkusvill_cart_link_create` (ТЗ §6.3: до 100 позиций). */
-data class VvCartItem(
-    val id: Int,
-    /** Количество (серверная схема q: 0.01…40). */
-    val qty: Double,
-)

@@ -20,6 +20,8 @@ class MainActivity : ComponentActivity() {
                     container = container,
                     openDiaryOnStart = intent?.hasExtra(EXTRA_OPEN_DIARY) == true ||
                         savedInstanceState?.getBoolean(EXTRA_OPEN_DIARY) == true,
+                    openWeighInOnStart = intent?.hasExtra(EXTRA_OPEN_WEIGH_IN) == true ||
+                        savedInstanceState?.getBoolean(EXTRA_OPEN_WEIGH_IN) == true,
                     onDiaryStartConsumed = { intent?.removeExtra(EXTRA_OPEN_DIARY) },
                 )
             }
@@ -29,17 +31,21 @@ class MainActivity : ComponentActivity() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putBoolean(EXTRA_OPEN_DIARY, intent?.hasExtra(EXTRA_OPEN_DIARY) == true)
+        outState.putBoolean(EXTRA_OPEN_WEIGH_IN, intent?.hasExtra(EXTRA_OPEN_WEIGH_IN) == true)
     }
 
     /** Тап по напоминанию (ТЗ §4.15): single-top → Дневник (ReminderNotifier). */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        if (intent.hasExtra(EXTRA_OPEN_DIARY)) recreate()
+        if (intent.hasExtra(EXTRA_OPEN_DIARY) || intent.hasExtra(EXTRA_OPEN_WEIGH_IN)) recreate()
     }
 
     companion object {
         /** Экстра «открыть Дневник» — цель тапа по уведомлению напоминания. */
         const val EXTRA_OPEN_DIARY = "ru.myfit.extra.OPEN_DIARY"
+
+        /** M4-A: тап уведомления weigh_in — Дневник + диалог «Взвеситься». */
+        const val EXTRA_OPEN_WEIGH_IN = "ru.myfit.extra.OPEN_WEIGH_IN"
     }
 }

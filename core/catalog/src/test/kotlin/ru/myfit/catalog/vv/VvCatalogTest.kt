@@ -153,44 +153,6 @@ class VvCatalogTest {
         assertNull(eggs.grams)
     }
 
-    // ── cartLink ──────────────────────────────────────────────────────────────
-
-    @Test
-    fun `cart link из живой фикстуры`() = runBlocking {
-        val fake = FakeToolCall(mapOf("vkusvill_cart_link_create" to fixture("vv_cart.json")))
-        val link = VvCatalog(fake).cartLink(listOf(VvCartItem(27695, 1.0))) as VvResult.Ok
-        assertEquals("https://vkusvill.ru/mobile?basket&share=215027", link.value)
-        val products = fake.calls.single().args.getJSONArray("products")
-        assertEquals(27695, products.getJSONObject(0).getInt("id"))
-        assertEquals(1.0, products.getJSONObject(0).getDouble("q"), 1e-9)
-    }
-
-    @Test
-    fun `корзина сверх 100 позиций — русский отказ без сети`() = runBlocking {
-        var called = false
-        val catalog = VvCatalog { _, _ -> called = true; "{}" }
-        val items = (1..101).map { VvCartItem(it, 1.0) }
-        val failure = catalog.cartLink(items) as VvResult.Fail
-        assertEquals("Корзина: максимум 100 позиций", failure.error.message)
-        assertTrue("сеть не дёргается", !called)
-    }
-
-    @Test
-    fun `пустая корзина — отказ до сети`() = runBlocking {
-        val catalog = VvCatalog { _, _ -> "{}" }
-        val failure = catalog.cartLink(emptyList()) as VvResult.Fail
-        assertTrue(failure.error.message.contains("Корзина пуста"))
-    }
-
-    @Test
-    fun `кол-во зажимается в серверный диапазон q`() = runBlocking {
-        val fake = FakeToolCall(mapOf("vkusvill_cart_link_create" to fixture("vv_cart.json")))
-        VvCatalog(fake).cartLink(listOf(VvCartItem(1, 999.0), VvCartItem(2, 0.001)))
-        val products = fake.calls.single().args.getJSONArray("products")
-        assertEquals(40.0, products.getJSONObject(0).getDouble("q"), 1e-9)
-        assertEquals(0.01, products.getJSONObject(1).getDouble("q"), 1e-9)
-    }
-
     // ── парсер properties: варианты (через публичный search) ─────────────────
 
     @Test

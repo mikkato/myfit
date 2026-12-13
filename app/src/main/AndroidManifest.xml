@@ -19,11 +19,21 @@
         android:name="android.hardware.camera"
         android:required="false" />
 
+    <!-- М4 (ТЗ §6.1): Health Connect-разрешения (стандартный формат Android 14+;
+         connect-client 1.1.0 игнорирует legacy-ресурс health_permissions):
+         READ_STEPS — Tier hc-агрегация шагов, WRITE_WEIGHT — вес→HC (WeightToHealthConnectWriter). -->
+    <uses-permission android:name="android.permission.health.READ_STEPS" />
+    <uses-permission android:name="android.permission.health.WRITE_WEIGHT" />
+
     <!-- Health Connect виден с M1 (ТЗ §15): <queries> пакета нужно для
-         HealthConnectClient.getSdkStatus() на Huawei-ветке; сами HC-разрешения
-         и rationale activity — в M4 (ТЗ §6.1). -->
+         HealthConnectClient.getSdkStatus() на Huawei-ветке; intent rationale —
+         видимость permission-controller на Android ≤13 (официальный get-started
+         для connect-client 1.1.0); rationale-activity приложения — проводка :app. -->
     <queries>
         <package android:name="com.google.android.apps.healthdata" />
+        <intent>
+            <action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE" />
+        </intent>
     </queries>
 
     <application
@@ -46,6 +56,28 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- M4-B: rationale Health Connect (connect-client get-started): нужна на
+             устройствах Android ≤13 — при minSdk 31 они в списке целей. -->
+        <activity
+            android:name=".HcRationaleActivity"
+            android:exported="true"
+            android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE" />
+            </intent-filter>
+        </activity>
+        <!-- Android 14+: экран «использования разрешений» настроек Health Connect. -->
+        <activity-alias
+            android:name="ViewPermissionUsageActivity"
+            android:exported="true"
+            android:targetActivity=".HcRationaleActivity"
+            android:permission="android.permission.START_VIEW_PERMISSION_USAGE">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW_PERMISSION_USAGE" />
+                <category android:name="android.intent.category.HEALTH_PERMISSIONS" />
+            </intent-filter>
+        </activity-alias>
 
         <!-- Tier-0 счётчик шагов (ТЗ §6.2): foreground-сервис health-типа из
              :core:health; зависимости — AppContainer.boot, запуск — тумблер

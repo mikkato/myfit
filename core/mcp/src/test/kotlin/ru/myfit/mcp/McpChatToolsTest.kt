@@ -9,7 +9,7 @@ import org.junit.Test
 
 /**
  * Логика моста MCP→чат: имена инструментов, кэш описаний, фильтр побочных
- * эффектов и whitelist-исключение корзины ВкусВилла (ТЗ v1.1). Сеть здесь не
+ * эффектов и пустой write-whitelist (корзина ВкусВилла вырезана 13.12). Сеть здесь не
  * участвует — execute() проверяется на устройстве (порт McpChatToolsTest).
  */
 class McpChatToolsTest {
@@ -105,10 +105,10 @@ class McpChatToolsTest {
     }
 
     @Test
-    fun `v1_1 корзина ВкусВилла — явное whitelist_исключение read_фильтра`() {
-        // vkusvill_cart_link_create содержит «create» (write-подобно), но ТЗ v1.1
-        // разрешает анонимную корзину как яственное исключение — точный whitelist,
-        // НЕ общий write-пропуск.
+    fun `v1_1_корзина ВкусВилла вырезана — whitelist пуст, write_подобное отсекается`() {
+        // Решение владельца 13.12.2026: корзина убрана из продукта, WRITE_WHITELIST
+        // пуст — vkusvill_cart_link_create («create» — write-подобно) отсекается
+        // read-фильтром, как и прочий write.
         val vv = server(
             name = "ВкусВилл",
             tools = listOf(
@@ -121,10 +121,9 @@ class McpChatToolsTest {
         val names = (0 until tools.definitions().length())
             .map { tools.definitions().getJSONObject(it).getJSONObject("function").getString("name") }
         assertTrue("поиск есть", names.any { it.endsWith("vkusvill_products_search") })
-        assertTrue("корзина пропущена по whitelist", names.any { it.endsWith("vkusvill_cart_link_create") })
+        assertTrue("корзина отсечена (whitelist пуст)", names.none { it.contains("cart_link_create") })
         assertTrue("прочий create остаётся отсечён", names.none { it.contains("cart_clear") })
-        // Whitelist — точное совпадение имени, не подстрока.
-        assertFalse(McpChatTools.WRITE_WHITELIST.any { "vkusvill_cart_clear".contains(it) })
+        assertTrue(McpChatTools.WRITE_WHITELIST.isEmpty())
     }
 
     @Test

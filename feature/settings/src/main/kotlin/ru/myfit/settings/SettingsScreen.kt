@@ -1,5 +1,6 @@
 package ru.myfit.settings
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,18 +12,27 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
 import ru.myfit.ui.LocalMfPalette
 import ru.myfit.ui.MfGlyph
 import ru.myfit.ui.MfIcon
+import ru.myfit.ui.MfRadius
 import ru.myfit.ui.MfSize
 import ru.myfit.ui.MfSpace
 import ru.myfit.ui.MfText
@@ -48,9 +58,32 @@ fun SettingsScreen(
     onOpenProfile: () -> Unit,
     onOpenMyProducts: () -> Unit = {},
     onOpenBackup: () -> Unit = {},
+    onOpenHuaweiImport: () -> Unit = {},
+    // A-M4 «Напоминания» (ТЗ §4.15, UI-DOC §8.6): состояние строк поставляет
+    // :app (ReminderStore), тумблер/время — обратно колбэками (там же
+    // ReminderStore.set + ReminderScheduler.schedule). feature:settings не
+    // зависит от :core:health — строки приходят как ReminderRowUi.
+    dinnerReminder: ReminderRowUi = ReminderRowUi(false, "21:30"),
+    weighInReminder: ReminderRowUi = ReminderRowUi(false, "08:00"),
+    onDinnerToggle: (Boolean) -> Unit = {},
+    onWeighInToggle: (Boolean) -> Unit = {},
+    onDinnerTime: (String) -> Unit = {},
+    onWeighInTime: (String) -> Unit = {},
+    // M4-B Health Connect (ТЗ §6.1 Tier hc): строка «Здоровье (Health Connect)»
+    // в «Активности», только если HC доступен на устройстве (:app поставляет
+    // статус; запрос разрешений — launcher в :app, feature не знает про HC).
+    hcAvailable: Boolean = false,
+    hcGranted: Boolean = false,
+    onRequestHcPermissions: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val palette = LocalMfPalette.current
+    var dinnerTimeDialog by androidx.compose.runtime.remember {
+        androidx.compose.runtime.mutableStateOf(false)
+    }
+    var weighInTimeDialog by androidx.compose.runtime.remember {
+        androidx.compose.runtime.mutableStateOf(false)
+    }
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -93,6 +126,39 @@ fun SettingsScreen(
                 }
                 Switch(checked = stepsEnabled, onCheckedChange = onStepsToggle)
             }
+            // M4-B (ТЗ §6.1): Tier hc доступен только там, где стоит Health
+            // Connect (Pixel/Android 14+); на Huawei строка скрыта совсем.
+            if (hcAvailable) {
+                SettingsRow(
+                    title = "Health Connect",
+                    subtitle = if (hcGranted) "Доступ к шагам и весу выдан" else "Разрешить доступ к шагам и весу",
+                    glyph = MfGlyph.heart,
+                    onClick = onRequestHcPermissions,
+                )
+            }
+        }
+
+        // A-M4 «Напоминания» (ТЗ §4.15, UI-DOC §8.6) — после «Активности»:
+        // тумблер + time-chip (тап — диалог HH/ММ), формулировки нейтральные.
+        SettingsGroup {
+            Text("Напоминания", style = MfText.titleMedium, modifier = Modifier.padding(bottom = MfSpace.s1))
+            ReminderLine(
+                title = "Записать ужин",
+                row = dinnerReminder,
+                onToggle = onDinnerToggle,
+                onTimeTap = { dinnerTimeDialog = true },
+            )
+            ReminderLine(
+                title = "Данные на сегодня",
+                row = weighInReminder,
+                onToggle = onWeighInToggle,
+                onTimeTap = { weighInTimeDialog = true },
+            )
+            Text(
+                "Не требуют интернета. Формулировки уведомлений нейтральные.",
+                style = MfText.bodySmall,
+                color = Color(palette.onSurfaceVariant),
+            )
         }
 
         SettingsGroup {
@@ -116,6 +182,13 @@ fun SettingsScreen(
                 glyph = MfGlyph.chip,
                 onClick = onOpenBackup,
             )
+            // A-M4 (ТЗ §6.2 Tier 1): GDPR-ZIP выгрузка Huawei Health.
+            SettingsRow(
+                title = "Импорт из Huawei Health",
+                subtitle = "Шаги и вес из ZIP-выгрузки приложения Huawei",
+                glyph = MfGlyph.watch,
+                onClick = onOpenHuaweiImport,
+            )
         }
 
         SettingsGroup {
@@ -131,6 +204,157 @@ fun SettingsScreen(
         AboutScreen()
         Spacer(Modifier.height(MfSpace.s6))
     }
+
+    if (dinnerTimeDialog) {
+        ReminderTimeDialog(
+            initial = dinnerReminder.timeLocal,
+            onDismiss = { dinnerTimeDialog = false },
+            onPick = {
+                onDinnerTime(it)
+                dinnerTimeDialog = false
+            },
+        )
+    }
+    if (weighInTimeDialog) {
+        ReminderTimeDialog(
+            initial = weighInReminder.timeLocal,
+            onDismiss = { weighInTimeDialog = false },
+            onPick = {
+                onWeighInTime(it)
+                weighInTimeDialog = false
+            },
+        )
+    }
+}
+
+/** Строка напоминания в UI (feature:settings не зависит от :core:health). */
+data class ReminderRowUi(val enabled: Boolean, val timeLocal: String)
+
+/**
+ * Строка напоминания (UI-DOC §8.6): rowListMin 56, ведущий bell, switch
+ * (хит 48) и time-chip (тап — диалог HH:MM). Клик по времени отдельно от
+ * тумблера — оба хита ≥48.
+ */
+@Composable
+fun ReminderLine(
+    title: String,
+    row: ReminderRowUi,
+    onToggle: (Boolean) -> Unit,
+    onTimeTap: () -> Unit,
+) {
+    val palette = LocalMfPalette.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = MfSize.rowListMin),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(MfSpace.s2),
+    ) {
+        SettingsLeadingIcon(MfGlyph.bell)
+        Text(title, style = MfText.bodyLarge, modifier = Modifier.weight(1f))
+        TextButton(
+            onClick = onTimeTap,
+            modifier = Modifier.heightIn(min = MfSize.chipHit),
+        ) {
+            Text(
+                row.timeLocal,
+                style = MfText.numberSmall,
+                color = Color(
+                    if (row.enabled) palette.onSecondaryContainer else palette.onSurfaceVariant,
+                ),
+                modifier = Modifier
+                    .background(
+                        Color(
+                            if (row.enabled) palette.secondaryContainer else palette.surfaceContainer,
+                        ),
+                        MfRadius.shapeSm,
+                    )
+                    .padding(horizontal = MfSpace.s3, vertical = MfSpace.s1),
+            )
+        }
+        Switch(checked = row.enabled, onCheckedChange = onToggle)
+    }
+}
+
+/**
+ * Диалог выбора времени напоминания (HH:MM, ТЗ §4.15): два числовых поля,
+ * валидация 00–23 / 00–59, русская ошибка при мусоре. Готовый 'HH:MM' —
+ * [onPick] (ReminderStore.set принимает только валидный формат).
+ */
+@Composable
+fun ReminderTimeDialog(
+    initial: String,
+    onDismiss: () -> Unit,
+    onPick: (String) -> Unit,
+) {
+    val parts = initial.split(":")
+    var hh by androidx.compose.runtime.remember {
+        androidx.compose.runtime.mutableStateOf(parts.getOrNull(0) ?: "08")
+    }
+    var mm by androidx.compose.runtime.remember {
+        androidx.compose.runtime.mutableStateOf(parts.getOrNull(1) ?: "00")
+    }
+    var showError by androidx.compose.runtime.remember {
+        androidx.compose.runtime.mutableStateOf(false)
+    }
+    val palette = LocalMfPalette.current
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Время напоминания", style = MfText.titleLarge) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(MfSpace.s2)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(MfSpace.s2),
+                ) {
+                    androidx.compose.material3.OutlinedTextField(
+                        value = hh,
+                        onValueChange = { hh = it },
+                        label = { Text("Часы") },
+                        singleLine = true,
+                        isError = showError,
+                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                            keyboardType = androidx.compose.ui.text.input.KeyboardType.Number,
+                        ),
+                        modifier = Modifier.width(96.dp),
+                    )
+                    Text(":", style = MfText.titleLarge)
+                    androidx.compose.material3.OutlinedTextField(
+                        value = mm,
+                        onValueChange = { mm = it },
+                        label = { Text("Минуты") },
+                        singleLine = true,
+                        isError = showError,
+                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                            keyboardType = androidx.compose.ui.text.input.KeyboardType.Number,
+                        ),
+                        modifier = Modifier.width(96.dp),
+                    )
+                }
+                if (showError) {
+                    Text(
+                        "Часы 0–23, минуты 0–59",
+                        style = MfText.bodySmall,
+                        color = Color(palette.kcalOver),
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                val h = hh.trim().toIntOrNull()
+                val m = mm.trim().toIntOrNull()
+                if (h == null || m == null || h !in 0..23 || m !in 0..59) {
+                    showError = true
+                } else {
+                    onPick("%02d:%02d".format(h, m))
+                }
+            }) { Text("Сохранить") }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Отмена") }
+        },
+    )
 }
 
 /** Стеклянная подложка группы Настроек (§1.8): паддинги s5, радиус карточки md. */

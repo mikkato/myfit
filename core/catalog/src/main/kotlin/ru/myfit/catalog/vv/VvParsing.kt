@@ -13,7 +13,6 @@ import org.json.JSONObject
  *  - search:  {ok, data:{meta, items:[{id,name,price:{current},properties:[{name,value}],images:[{small,medium,large}],url,...}]}}
  *  - analogs: {ok, data:{product_id,total,products:[...те же поля...]}}
  *  - recipes: {ok, data:{meta, items:[{id,name,ingredients:[{name,quantity,ids}],nutritional:{calories,proteins,fats,carbs},portions,image,url}]}}
- *  - cart:    {ok, data:{link}}
  */
 internal object VvParsing {
 
@@ -188,12 +187,6 @@ internal object VvParsing {
             }
         }
     }
-
-    /** Ссылка-корзина {data:{link}}; пустая/битая ссылка → null (вызывающий решит). */
-    fun cartLink(data: JSONObject): String? =
-        data.optString("link").takeIf { it.isNotBlank() && it.startsWith("http") }
-            ?: data.optJSONObject("cart")?.optString("link")
-                ?.takeIf { it.isNotBlank() && it.startsWith("http") }
 
     private fun firstImage(images: JSONArray?): String? {
         val first = images?.optJSONObject(0) ?: return null

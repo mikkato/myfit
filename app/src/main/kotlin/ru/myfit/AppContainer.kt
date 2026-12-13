@@ -13,7 +13,16 @@ import ru.myfit.data.MyFitDb
 import ru.myfit.data.ProfileRepository
 import ru.myfit.data.SettingsKv
 import ru.myfit.data.UserProductsRepository
+import ru.myfit.data.WeightRepository
 import ru.myfit.health.AndroidSqlGateway as HealthSqlGateway
+import ru.myfit.health.AndroidHealthConnectGateway
+import ru.myfit.health.HealthConnectPermissions
+import ru.myfit.health.HealthConnectSource
+import ru.myfit.health.HuaweiHealthZipImporter
+import ru.myfit.health.WeightToHealthConnectWriter
+import ru.myfit.health.ReminderKind
+import ru.myfit.health.ReminderScheduler
+import ru.myfit.health.ReminderStore
 import ru.myfit.health.sensor.StepCounterSensorSource
 import ru.myfit.health.sensor.StepCounterService
 import ru.myfit.mcp.McpClient
@@ -25,7 +34,10 @@ import ru.myfit.model.ageYears
 import ru.myfit.nutrition.AndroidSqlGateway
 import ru.myfit.nutrition.DiaryRepository
 import ru.myfit.nutrition.NormsCalculator
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDateTime
 
@@ -40,6 +52,9 @@ import java.time.LocalDateTime
  * MCP-пресетов в [boot] (первый старт контейнера).
  */
 class AppContainer(private val app: Application) {
+
+    /** Фоновые задачи контейнера (HC-запись веса, опрос шагов) — не падают вместе с экраном. */
+    private val containerScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     val db: MyFitDb by lazy { MyFitDb(app) }
 
@@ -67,6 +82,24 @@ class AppContainer(private val app: Application) {
     }
 
     val profileRepository: ProfileRepository by lazy { ProfileRepository(dataGateway) }
+
+    // M4-A вес (ТЗ §4.7/§3.2): ручной журнал + линия цели из profiles.
+    val weightRepository: WeightRepository by lazy { WeightRepository(dataGateway) }
+
+    // M4-B Health Connect (ТЗ §6.1 Tier hc, Pixel): Android-гейтвей за тонким
+    // интерфейсом — чистая логка тестится на фейке в :core:health. Все вызовы
+    // оборачиваются в runCatching/catch: на Huawei без GMS getOrCreate может
+    // бросить — приложение живёт дальше на Tier-0 сенсоре (§2.3).
+    val hcGateway: AndroidHealthConnectGateway by lazy { AndroidHealthConnectGateway(app) }
+
+    val healthConnectSource: HealthConnectSource by lazy { HealthConnectSource(hcGateway) }
+
+    /** Доступен ли Health Connect (статус SDK) — тихий false на устройствах без HC. */
+    fun healthConnectAvailable(): Boolean = runCatching { healthConnectSource.isAvailable() }.getOrDefault(false)
+
+    /** Выданы ли HC-разрешения myfit (READ_STEPS/WRITE_WEIGHT). */
+    suspend fun healthConnectGranted(): Boolean =
+        runCatching { HealthConnectPermissions.hasPermissions(hcGateway) }.getOrDefault(false)
 
     // M3 «Данные» (ТЗ §9.1.5/§8.2): CRUD «Мои товаров» и MISS-очередь поверх
     // :core:data (дубль MissQueue см. KDoc MissQueueRepository — TODO родителю
@@ -120,6 +153,82 @@ class AppContainer(private val app: Application) {
         }.getOrNull()?.toDouble()
 
     /**
+     * Ручной замер из диалога «Взвеситься» (A-M4): true — записано; false —
+     * отказ (вес вне CHECK-диапазона схемы/ввода, БД недоступна) — UI печатает
+     * русскую ошибку, сырое исключение наружу не выходит.
+     * После локальной записи — best-effort копия в Health Connect (ТЗ §6.1,
+     * WRITE_WEIGHT): недоступный/невыданный HC тихо пропускается (§2.3).
+     */
+    fun saveWeighIn(weightKg: Double): Boolean {
+        val ok = runCatching { weightRepository.insert(weightKg) }.isSuccess
+        if (ok) {
+            containerScope.launch {
+                runCatching { WeightToHealthConnectWriter(hcGateway).writeWeight(weightKg) }
+            }
+        }
+        return ok
+    }
+
+    /**
+     * Опрос шагов Tier hc за сегодня (M4-B проводка): если HC доступен и
+     * разрешения выданы — канонический upsert в steps_daily (источник 'hc',
+     * приоритет источника защищён StepStateStore). Ошибки — тихо, деградация.
+     */
+    fun refreshHcStepsToday() {
+        containerScope.launch {
+            runCatching {
+                if (!healthConnectAvailable()) return@launch
+                val now = System.currentTimeMillis()
+                val day = ru.myfit.health.DayKeys.dayKey(now)
+                val steps = healthConnectSource.dailySteps(day) ?: return@launch
+                ru.myfit.health.StepStateStore(HealthSqlGateway(db.writableDatabase))
+                    .upsertDaily(day, "hc", steps, null, null, now)
+            }
+        }
+    }
+
+    /**
+     * Импорт GDPR-ZIP Huawei Health (ТЗ §6.2 Tier 1, A-M4): потоки читает
+     * вызывающий на IO; параметры оценок (рост/вес) — из profiles +
+     * последней записи веса, как в StepCounterService. Исключения импорта
+     * (битый ZIP/JSON) не перехватывает — их маппит в русскую строку UI-слой.
+     */
+    fun importHuaweiZip(input: java.io.InputStream): HuaweiHealthZipImporter.ImportReport {
+        val importer = HuaweiHealthZipImporter(healthGateway) {
+            runCatching { profileRepository.load() }.getOrNull()?.let {
+                HuaweiHealthZipImporter.ImportProfile(it.heightCm, lastWeightKg())
+            }
+        }
+        return importer.import(input)
+    }
+
+    /**
+     * Напоминание из Настроек (ТЗ §4.15, A-M4): запись ReminderStore.set +
+     * перепостановка ReminderScheduler.schedule (публичный API :core:health,
+     * UPDATE идемпотентен; выключенное — cancel внутри schedule).
+     */
+    fun setReminder(kind: ReminderKind, enabled: Boolean, timeLocal: String?) {
+        runCatching {
+            val store = ReminderStore(healthGateway)
+            // time_local хранит NULL как «дефолт kind» — null передаём как
+            // есть (валидация формата — в ReminderStore.set).
+            store.set(kind, enabled, timeLocal)
+            val row = store.find(kind)
+            ReminderScheduler.schedule(app, kind, enabled, row?.timeLocal ?: kind.defaultTime)
+        }
+    }
+
+    /**
+     * Состояние напоминания для Настроек (A-M4): (enabled, 'HH:MM');
+     * строки нет/время NULL — выключено + дефолт kind (ensureDefaults в boot
+     * создаёт обе строки при первом старте).
+     */
+    fun reminderState(kind: ReminderKind): Pair<Boolean, String> =
+        runCatching { ReminderStore(healthGateway).find(kind) }.getOrNull()
+            ?.let { it.enabled to (it.timeLocal ?: kind.defaultTime) }
+            ?: (false to kind.defaultTime)
+
+    /**
      * Нормы end-to-end (ТЗ §3.3/§4.8): профиль → NormsCalculator.compute →
      * upsert norms_daily на «сегодня» (сутки 04:00, DayBoundary). null — профиль
      * или вес не заполнены (UI показывает empty-state, константы-заглушки запрещены).
@@ -151,6 +260,9 @@ class AppContainer(private val app: Application) {
             }
         }
         ReminderWiring.install(app, healthGateway, this)
+        // M4-B: фоновый опрос Tier hc за сегодня (самогейтится доступностью HC —
+        // на Huawei без GMS тихий no-op, §2.3).
+        runCatching { refreshHcStepsToday() }
         // MCP-пресеты (ТЗ §6.3): ВкусВилл/ДаData, идемпотентно по url.
         runCatching { mcpRepository.prefillPresets() }
         // «Считать шаги» было включено до перезапуска — поднимаем сервис, если
