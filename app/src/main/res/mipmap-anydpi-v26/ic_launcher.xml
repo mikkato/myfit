@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Лаунчер myfit: пиксель-арт «серп и молот» (воксель, зелёное свечение) —
-     иконка предоставлена владельцем 13.12.2026, исходник assets/design/icons/main-icon-source.png. -->
+<!-- Лаунчер myfit: воксельная пиктограмма «гантель × вилка» в уголках-скобках —
+     иконка предоставлена владельцем 13.12.2026 (foreground поверх светлого
+     канваса safe-зоны adaptive-icon). -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
     <background android:drawable="@color/ic_launcher_background" />
     <foreground android:drawable="@mipmap/ic_launcher_photo" />
