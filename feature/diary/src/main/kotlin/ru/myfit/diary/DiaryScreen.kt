@@ -296,11 +296,11 @@ fun DiaryScreen(
                 )
             }
         }
-        // Приёмы пищи: первый MealSection сам даёт зазор s2 — Spacer не нужен.
-        MealSection(MealType.BREAKFAST, kcal = 0.0, isEmpty = true, onAdd = { onAddMeal(MealType.BREAKFAST) })
-        MealSection(MealType.LUNCH, kcal = 0.0, isEmpty = true, onAdd = { onAddMeal(MealType.LUNCH) })
-        MealSection(MealType.DINNER, kcal = 0.0, isEmpty = true, onAdd = { onAddMeal(MealType.DINNER) })
-        MealSection(MealType.SNACK, kcal = 0.0, isEmpty = true, onAdd = { onAddMeal(MealType.SNACK) })
+        // Дубли приёмов пищи убраны (аудит 13.12): сетка «Приёмы пищи» выше —
+        // канонический вход «+» и итога по типам; прежние MealSection-карточки
+        // были заглушками (kcal/isEmpty захардкожены) и только плодили второй
+        // стиль «+». Сама @Composable MealSection оставлена — её рисует хост,
+        // когда подключит настоящий список записей (ТЗ §3.1, M-волна далее).
         // §3.1: нижний spacer 32 над панелью навигации (Scaffold-паддинг уже
         // учитывает панель + navigationBars inset — это дыхалка над ней).
         Spacer(Modifier.height(MfSpace.s8))

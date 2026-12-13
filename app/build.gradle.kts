@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -10,8 +12,18 @@ android {
         disable += "PropertyEscape"
     }
 
+    // Gradle НЕ читает local.properties через findProperty (это AGP-файл про SDK) —
+    // читаем напрямую (правка 13.12: clientId лежал в local.properties, BuildConfig
+    // получал "", панель «Синхронизация» была заблокирована).
+    val localProps = Properties().apply {
+        val f = rootProject.file("local.properties")
+        if (f.exists()) f.inputStream().use { load(it) }
+    }
+    fun mfProp(key: String): String? =
+        (project.findProperty(key) as String?) ?: localProps.getProperty(key)
+
     // ABI-фильтр общий arm64-v8a (ТЗ §2.2); эмулятор x86_64 — через -PmfAbis.
-    val requestedAbis = (project.findProperty("mfAbis") as String?)
+    val requestedAbis = mfProp("mfAbis")
         ?.split(",")?.map { it.trim() }?.filter { it.isNotEmpty() }
 
     namespace = "ru.myfit"
@@ -30,11 +42,11 @@ android {
         // в репозиторий не попадает; "" = «клиент не настроен» (панель блокирует вход).
         buildConfigField(
             "String", "YANDEX_CLIENT_ID",
-            "\"" + (project.findProperty("myfit.yandex.clientId") as String? ?: "") + "\"",
+            "\"" + (mfProp("myfit.yandex.clientId") ?: "") + "\"",
         )
         buildConfigField(
             "String", "YANDEX_MANUAL_CODE",
-            "\"" + (project.findProperty("myfit.yandex.manualCode") as String? ?: "false") + "\"",
+            "\"" + (mfProp("myfit.yandex.manualCode") ?: "false") + "\"",
         )
     }
 

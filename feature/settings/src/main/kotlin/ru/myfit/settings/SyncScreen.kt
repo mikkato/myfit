@@ -3,6 +3,7 @@ package ru.myfit.settings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -23,7 +24,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import ru.myfit.ui.FormSection
 import ru.myfit.ui.LocalMfPalette
+import ru.myfit.ui.MfGlyph
 import ru.myfit.ui.MfRadius
 import ru.myfit.ui.MfSize
 import ru.myfit.ui.MfSpace
@@ -79,12 +82,19 @@ const val SYNC_WAITING_PLATE = "Откройте разрешение в бра�
 const val SYNC_LOGIN_BUTTON = "Войти в Yandex.Disk"
 const val SYNC_CANCEL_BUTTON = "Отменить"
 const val SYNC_LOGOUT_BUTTON = "Выйти"
+// Правка 13.12 (владельец): при смене Яндекс-аккаунта/Диска вход должен быть
+// доступен и из авторизованного состояния — панель не должна «запирать»
+// пользователя на старом токене.
+const val SYNC_RELOGIN_BUTTON = "Сменить аккаунт Яндекса"
 const val SYNC_PUSH_BUTTON = "Выгрузить на Диск"
 const val SYNC_PUSH_BUTTON_BUSY = "Синхронизация…"
 const val SYNC_PULL_BUTTON = "Загрузить с Диска"
 const val SYNC_CODE_FIELD_LABEL = "Код подтверждения с oauth.yandex.ru/verification_code"
 const val SYNC_CHECK_CODE_BUTTON = "Проверить код"
 const val SYNC_PULL_DIALOG_TITLE = "Загрузить копию с Диска?"
+/** Подсказка зоны «Копии» (правка UI 13.12): зачем две кнопки. */
+const val SYNC_PULL_DIALOG_BODY_HINT_COPIES =
+    "Выгрузка отправляет ваши данные на Диск, загрузка возвращает копию с Диска."
 const val SYNC_PULL_DIALOG_BODY_SUFFIX =
     " Данные будут слиты: последняя копия побеждает, локальные записи не удаляются."
 const val SYNC_PULL_WARN_OLDER = "Копия на Диске старше ваших последних выгрузок."
@@ -101,6 +111,7 @@ enum class SyncSection {
     CANCEL_BUTTON,
     MANUAL_CODE,
     STATUS_LINE,
+    RELOGIN_BUTTON,
     PUSH_BUTTON,
     PULL_BUTTON,
     LOGOUT_BUTTON,
@@ -111,6 +122,7 @@ enum class SyncSection {
 fun syncVisibleSections(
     authState: SyncAuthState,
     pullPlan: SyncPullPlanUi? = null,
+    reloginPending: Boolean = false,
 ): List<SyncSection> {
     val base = when (authState) {
         SyncAuthState.NotConfigured ->
@@ -121,12 +133,21 @@ fun syncVisibleSections(
             SyncSection.MANUAL_CODE,
             SyncSection.CANCEL_BUTTON,
         )
-        is SyncAuthState.LoggedIn -> listOf(
-            SyncSection.STATUS_LINE,
-            SyncSection.PUSH_BUTTON,
-            SyncSection.PULL_BUTTON,
-            SyncSection.LOGOUT_BUTTON,
-        )
+        // LoggedIn: постоянная кнопка перевхода (правка 13.12). Пока висит
+        // незавершённый PKCE перевхода — показываем плашку ожидания и «Отменить»;
+        // push/pull остаются доступны на старых токенах до обмена.
+        is SyncAuthState.LoggedIn -> buildList {
+            add(SyncSection.STATUS_LINE)
+            if (reloginPending) {
+                add(SyncSection.WAITING_PLATE)
+                add(SyncSection.MANUAL_CODE)
+                add(SyncSection.CANCEL_BUTTON)
+            }
+            add(SyncSection.PUSH_BUTTON)
+            add(SyncSection.PULL_BUTTON)
+            add(SyncSection.RELOGIN_BUTTON)
+            add(SyncSection.LOGOUT_BUTTON)
+        }
     }
     // Диалог подтверждения pull живёт только в авторизованном состоянии (S-7).
     return if (pullPlan != null && authState is SyncAuthState.LoggedIn) {
@@ -215,10 +236,12 @@ fun SyncScreen(
     lastSyncAt: String? = null,
     pullPlan: SyncPullPlanUi? = null,
     errorLine: String? = null,
+    // Правка 13.12: висит незавершённый PKCE перевхода из LoggedIn (смена Диска).
+    reloginPending: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val palette = LocalMfPalette.current
-    val sections = syncVisibleSections(authState, pullPlan)
+    val sections = syncVisibleSections(authState, pullPlan, reloginPending)
     var manualCode by rememberSaveable { mutableStateOf("") }
 
     Column(
@@ -226,143 +249,199 @@ fun SyncScreen(
             .fillMaxWidth()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = MfSpace.s4)
-            .padding(bottom = MfSize.scrollBottomFab),
-        verticalArrangement = Arrangement.spacedBy(MfSpace.s2),
+            .padding(top = MfSpace.s2, bottom = MfSize.scrollBottomFab),
+        verticalArrangement = Arrangement.spacedBy(MfSpace.s3),
     ) {
-        // Вводная + R10 («без дополнительного шифрования» — дословно, §5.3).
-        Text(
-            if (authState == SyncAuthState.NotLoggedIn) {
-                SYNC_NOT_LOGGED_IN_LINE
-            } else {
-                SYNC_NO_ENCRYPTION_LINE
-            },
-            style = MfText.bodyMedium,
-            color = Color(palette.onSurfaceVariant),
-        )
-
+        // Зона предупреждений (не настроенный клиент / ожидание браузера) —
+        // отдельные плашки над карточками, §5.3.
         if (SyncSection.WARN_NOT_CONFIGURED in sections) {
             MfWarnPlate(SYNC_NOT_CONFIGURED_PLATE)
         }
-
         if (SyncSection.WAITING_PLATE in sections) {
             MfWarnPlate(SYNC_WAITING_PLATE)
         }
 
-        // Плашка статуса (glassCard): последняя синхронизация / аккаунт.
-        if (SyncSection.STATUS_LINE in sections && authState is SyncAuthState.LoggedIn) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .glassCard(),
-                verticalArrangement = Arrangement.spacedBy(MfSpace.s1),
-            ) {
+        // ── Зона «Аккаунт» ────────────────────────────────────────────────
+        if (authState is SyncAuthState.LoggedIn && SyncSection.STATUS_LINE in sections) {
+            FormSection(title = "Аккаунт") {
+                Row(
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(MfSpace.s3),
+                ) {
+                    MfGlyph(
+                        glyph = MfGlyph.cloudsync,
+                        desc = "",
+                        size = MfSize.avatarIcon,
+                        tint = Color(palette.onSurfaceVariant),
+                    )
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(MfSpace.s1),
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text(
+                            authState.accountLabel,
+                            style = MfText.titleMedium,
+                            color = Color(palette.onSurface),
+                        )
+                        Text(
+                            syncStatusLabel(lastSyncAt),
+                            style = MfText.bodySmall,
+                            color = Color(palette.onSurfaceVariant),
+                        )
+                    }
+                }
+                // Русская ошибка под кнопками (§5.3 «Ошибка»), без сырых исключений.
+                errorLine?.let {
+                    Text(
+                        it,
+                        style = MfText.bodyMedium,
+                        color = Color(palette.bannerErrText),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(Color(palette.bannerErrBg), MfRadius.shapeSm)
+                            .padding(MfSpace.s3),
+                    )
+                }
+                // Смена аккаунта/Диска (правка 13.12): тот же PKCE-вход поверх старых
+                // токенов — победит последний обмен кода («разрешение» нового аккаунта).
+                if (SyncSection.RELOGIN_BUTTON in sections) {
+                    OutlinedButton(
+                        onClick = onLogin,
+                        enabled = syncActionsEnabled(busy),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = MfSize.btnLargeHit),
+                    ) { Text(SYNC_RELOGIN_BUTTON) }
+                }
+                if (SyncSection.LOGOUT_BUTTON in sections) {
+                    TextButton(
+                        onClick = onLogout,
+                        enabled = syncActionsEnabled(busy),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = MfSize.hitMin),
+                    ) {
+                        Text(
+                            SYNC_LOGOUT_BUTTON,
+                            style = MfText.bodyMedium,
+                            color = Color(palette.onSurfaceVariant),
+                        )
+                    }
+                }
+            }
+        }
+
+        // ── Зона «Копии на Диске» (авторизован: push/pull) ───────────────
+        if (SyncSection.PUSH_BUTTON in sections) {
+            FormSection(title = "Копии на Яндекс Диске") {
                 Text(
-                    "Аккаунт: ${authState.accountLabel}",
-                    style = MfText.titleMedium,
-                    color = Color(palette.onSurface),
-                )
-                Text(
-                    syncStatusLabel(lastSyncAt),
+                    SYNC_PULL_DIALOG_BODY_HINT_COPIES,
                     style = MfText.bodySmall,
                     color = Color(palette.onSurfaceVariant),
                 )
+                Button(
+                    onClick = onPush,
+                    enabled = syncActionsEnabled(busy),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = MfSize.btnLargeHit),
+                ) { Text(syncPushLabel(busy)) }
+                OutlinedButton(
+                    onClick = onConfirmPull,
+                    enabled = syncActionsEnabled(busy),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = MfSize.btnLargeHit),
+                ) { Text(SYNC_PULL_BUTTON) }
+                // Статус последней операции (по-русски; тот же приём, что BackupScreen).
+                statusMessage?.let {
+                    Text(it, style = MfText.bodyMedium, color = Color(palette.onSurface))
+                }
             }
         }
 
+        // ── Зона «Вход» (не авторизован / не настроен) ────────────────────
         if (SyncSection.LOGIN_BUTTON in sections) {
-            Button(
-                onClick = onLogin,
-                enabled = syncLoginEnabled(authState, busy),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = MfSize.btnLargeHit),
-            ) { Text(SYNC_LOGIN_BUTTON) }
-        }
-
-        // Ручной ввод кода — fallback R2/S-14: виден в ожидании возврата.
-        if (SyncSection.MANUAL_CODE in sections) {
-            OutlinedTextField(
-                value = manualCode,
-                onValueChange = { manualCode = it },
-                label = { Text(SYNC_CODE_FIELD_LABEL) },
-                singleLine = true,
-                enabled = !busy,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = MfSize.hitMin),
-            )
-            OutlinedButton(
-                onClick = { onManualCode(manualCode.trim()) },
-                enabled = syncManualCodeEnabled(manualCode, busy),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = MfSize.btnLargeHit),
-            ) { Text(SYNC_CHECK_CODE_BUTTON) }
-        }
-
-        if (SyncSection.CANCEL_BUTTON in sections) {
-            OutlinedButton(
-                onClick = onCancelLogin,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = MfSize.btnLargeHit),
-            ) { Text(SYNC_CANCEL_BUTTON) }
-        }
-
-        // Действия авторизованного состояния (§5.3): push / pull / выход.
-        if (SyncSection.PUSH_BUTTON in sections) {
-            Button(
-                onClick = onPush,
-                enabled = syncActionsEnabled(busy),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = MfSize.btnLargeHit),
-            ) { Text(syncPushLabel(busy)) }
-        }
-        if (SyncSection.PULL_BUTTON in sections) {
-            OutlinedButton(
-                onClick = onConfirmPull,
-                enabled = syncActionsEnabled(busy),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = MfSize.btnLargeHit),
-            ) { Text(SYNC_PULL_BUTTON) }
-        }
-        if (SyncSection.LOGOUT_BUTTON in sections) {
-            TextButton(
-                onClick = onLogout,
-                enabled = syncActionsEnabled(busy),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = MfSize.hitMin),
-            ) {
+            FormSection(title = "Вход в Yandex.Disk") {
                 Text(
-                    SYNC_LOGOUT_BUTTON,
-                    style = MfText.bodyMedium,
+                    if (authState == SyncAuthState.NotLoggedIn) {
+                        SYNC_NOT_LOGGED_IN_LINE
+                    } else {
+                        SYNC_NO_ENCRYPTION_LINE
+                    },
+                    style = MfText.bodySmall,
                     color = Color(palette.onSurfaceVariant),
                 )
+                Button(
+                    onClick = onLogin,
+                    enabled = syncLoginEnabled(authState, busy),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = MfSize.btnLargeHit),
+                ) { Text(SYNC_LOGIN_BUTTON) }
+                // Русская ошибка и статус в неавторизованных состояниях.
+                errorLine?.let {
+                    Text(
+                        it,
+                        style = MfText.bodyMedium,
+                        color = Color(palette.bannerErrText),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(Color(palette.bannerErrBg), MfRadius.shapeSm)
+                            .padding(MfSpace.s3),
+                    )
+                }
+                statusMessage?.let {
+                    Text(it, style = MfText.bodyMedium, color = Color(palette.onSurfaceVariant))
+                }
             }
         }
 
-        // Статус последней операции (по-русски; тот же приём, что BackupScreen).
-        statusMessage?.let {
-            Text(it, style = MfText.bodyMedium, color = Color(palette.onSurfaceVariant))
+        // ── Зона «Ручной код» (fallback R2/S-14: WaitingCode или перевход) ─
+        if (SyncSection.MANUAL_CODE in sections) {
+            FormSection(title = "Код подтверждения") {
+                OutlinedTextField(
+                    value = manualCode,
+                    onValueChange = { manualCode = it },
+                    label = { Text(SYNC_CODE_FIELD_LABEL) },
+                    singleLine = true,
+                    enabled = !busy,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = MfSize.hitMin),
+                )
+                OutlinedButton(
+                    onClick = { onManualCode(manualCode.trim()) },
+                    enabled = syncManualCodeEnabled(manualCode, busy),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = MfSize.btnLargeHit),
+                ) { Text(SYNC_CHECK_CODE_BUTTON) }
+                if (SyncSection.CANCEL_BUTTON in sections) {
+                    TextButton(
+                        onClick = onCancelLogin,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = MfSize.hitMin),
+                    ) {
+                        Text(
+                            SYNC_CANCEL_BUTTON,
+                            style = MfText.bodyMedium,
+                            color = Color(palette.onSurfaceVariant),
+                        )
+                    }
+                }
+            }
         }
 
-        // Русская ошибка под кнопками (§5.3 «Ошибка»), без сырых исключений.
-        errorLine?.let {
+        // Вводная R10 («без шифрования») и в авторизованном виде — под всеми зонами.
+        if (authState is SyncAuthState.LoggedIn) {
             Text(
-                it,
-                style = MfText.bodyMedium,
-                color = Color(palette.bannerErrText),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(Color(palette.bannerErrBg), MfRadius.shapeSm)
-                    .padding(MfSpace.s3),
+                SYNC_NO_ENCRYPTION_LINE,
+                style = MfText.bodySmall,
+                color = Color(palette.onSurfaceVariant),
             )
         }
-
-        Spacer(Modifier.height(MfSpace.s6))
     }
 
     // Диалог подтверждения pull (S-7/§5.5): заголовок/тело/warn + 2 кнопки.

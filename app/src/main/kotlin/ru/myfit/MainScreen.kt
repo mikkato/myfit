@@ -1892,6 +1892,8 @@ fun MainScreen(
                         syncWaiting -> SyncAuthState.WaitingCode
                         else -> SyncAuthState.NotLoggedIn
                     },
+                    // LoggedIn + висящий PKCE = незавершённый перевход («смена Диска»).
+                    reloginPending = syncAuthorized && syncWaiting,
                     busy = syncBusy,
                     statusMessage = syncStatus,
                     lastSyncAt = syncLastSyncAt,

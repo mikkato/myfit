@@ -52,17 +52,38 @@ class SyncScreenLogicTest {
     }
 
     @Test
-    fun `logged in shows status push pull logout`() {
+    fun `logged in shows status push pull relogin logout`() {
         val s = syncVisibleSections(loggedIn)
         assertEquals(
             listOf(
                 SyncSection.STATUS_LINE,
                 SyncSection.PUSH_BUTTON,
                 SyncSection.PULL_BUTTON,
+                SyncSection.RELOGIN_BUTTON,
                 SyncSection.LOGOUT_BUTTON,
             ),
             s,
         )
+    }
+
+    @Test
+    fun `logged in with pending relogin adds waiting plate manual code and cancel`() {
+        val s = syncVisibleSections(loggedIn, reloginPending = true)
+        assertEquals(
+            listOf(
+                SyncSection.STATUS_LINE,
+                SyncSection.WAITING_PLATE,
+                SyncSection.MANUAL_CODE,
+                SyncSection.CANCEL_BUTTON,
+                SyncSection.PUSH_BUTTON,
+                SyncSection.PULL_BUTTON,
+                SyncSection.RELOGIN_BUTTON,
+                SyncSection.LOGOUT_BUTTON,
+            ),
+            s,
+        )
+        // смена Диска не запирать нельзя: кнопка перевхода есть всегда в LoggedIn
+        assertTrue(SyncSection.RELOGIN_BUTTON in syncVisibleSections(loggedIn))
     }
 
     @Test
