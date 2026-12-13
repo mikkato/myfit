@@ -329,6 +329,12 @@
       "dl": "tabler_settings-filled.svg",
       "license": "MIT",
       "status": "filled"
+    },
+    "cloudsync": {
+      "lib": "lucide",
+      "file": "cloud-sync.svg",
+      "dl": "lucide_cloud-sync.svg",
+      "license": "ISC"
     }
   }
 }

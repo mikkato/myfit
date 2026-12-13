@@ -1272,7 +1272,8 @@ fun MainScreen(
                 // Бюджет ИИ: подпись строки «Лимит не задан» / «184 000 из 500 000».
                 aiBudgetSubtitle = if (aiBudgetTokens > 0L) {
                     "${ru.myfit.diary.DiaryScreenLogic.formatIntRu(aiBudgetUsed.toInt())} из " +
-                        ru.myfit.diary.DiaryScreenLogic.formatIntRu(aiBudgetTokens.toInt())
+                        ru.myfit.diary.DiaryScreenLogic.formatIntRu(aiBudgetTokens.toInt()) +
+                        " токенов за месяц"
                 } else {
                     "Лимит не задан"
                 },
@@ -1975,7 +1976,7 @@ fun MainScreen(
 
         // ── M5 «LLM-эндпоинты»: список + форма настройки (probe 5 этапов). ────
         if (overlays.llmEndpointsOpen) {
-            MfOverlayScreen(onClose = { overlays.llmEndpointsOpen = false }, title = "LLM-эндпоинты") {
+            MfOverlayScreen(onClose = { overlays.llmEndpointsOpen = false }, title = "Модели ИИ") {
                 val endpointRows = remember(endpointsRev) {
                     runCatching {
                         LlmEndpointRepository(container.nutritionSqlGateway()).endpoints().map { ep ->

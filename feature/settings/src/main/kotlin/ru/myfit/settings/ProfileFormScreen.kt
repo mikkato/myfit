@@ -158,7 +158,10 @@ fun ProfileFormScreen(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(MfSpace.s4),
+            // Нижний запас под навбар/FAB поверх оверлея (правка аудита 13.12:
+            // футер «Не требует интернета…» резался панелью).
+            .padding(horizontal = MfSpace.s4)
+            .padding(top = MfSpace.s4, bottom = MfSize.scrollBottomFab),
         verticalArrangement = Arrangement.spacedBy(MfSpace.s3),
     ) {
         // Заголовок «Профиль» даёт шапка MfOverlayScreen (с крестом) — внутренний дубль убран.
@@ -296,20 +299,19 @@ fun ProfileFormScreen(
                 }
             }
             ChipFlowRow(options = ActivityLevel.entries, selected = activity,
-                labelOf = { "${it.labelRu} (×${it.factor})" },
+                // Множитель КФА убран с чипа (аудит 13.12): техшум, он
+                // остаётся в справке «Что означают уровни?».
+                labelOf = { it.labelRu },
                 onPick = { picked -> activity = picked ?: activity })
         }
         FormSection("Цель") {
             ChipFlowRow(options = Goal.entries, selected = goal,
                 labelOf = { it.labelRu },
                 onPick = { picked -> goal = picked ?: goal })
-            OutlinedTextField(
-                value = deltaPct,
-                onValueChange = { deltaPct = it },
-                label = { Text("Коррекция нормы, % (−25…+20)") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-            )
+            // Правка аудита 13.12 (требование владельца): цели задаются
+            // абсолютными значениями — процентная коррекция нормы из формы
+            // убрана; дельта берётся стандартной для выбранной цели
+            // (defaultDeltaPct), точная калорийность — в секции «Цели».
         }
 
         // ── Секция «Анкета» (ТЗ §4.8 v1.2, необязательна) ────────────────────
@@ -482,7 +484,12 @@ fun ProfileFormScreen(
             Button(onClick = {
                 val profile = ProfileFormLogic.buildProfile(
                     sex = sex, birthDate = birthDate, heightCmText = heightCm,
-                    activity = activity, goal = goal, deltaPctText = deltaPct,
+                    activity = activity, goal = goal,
+                    // Поле % из формы убрано (аудит 13.12): сохраняем введённую
+                    // ранее дельту, иначе — стандартную для выбранной цели.
+                    deltaPctText = deltaPct.ifBlank {
+                        ProfileFormLogic.defaultDeltaPct(goal).toString()
+                    },
                     initial = initial, nowMs = System.currentTimeMillis(),
                     activityType = activityType,
                     typicalMeals = meals.toList(),

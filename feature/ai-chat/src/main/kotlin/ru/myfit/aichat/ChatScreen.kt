@@ -247,7 +247,8 @@ fun ChatScreen(
     }
 
     Column(modifier = modifier.fillMaxSize()) {
-        // Индикатор «модель @ контекст» (ТЗ §7: id @ contextWindow).
+        // Шапка экрана (правка аудита 13.12): заголовок + понятный индикатор
+        // модели вместо сырого «remote:model @ context».
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -255,14 +256,16 @@ fun ChatScreen(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            Text(
-                "${engine.id} @ ${engine.contextLimit}",
-                style = MfText.labelInline,
-                color = Color(palette.onSurfaceVariant),
-            )
+            Text("Ассистент", style = MfText.titleMedium)
             if (busy) {
                 Text(
                     "Ассистент печатает…",
+                    style = MfText.labelInline,
+                    color = Color(palette.onSurfaceVariant),
+                )
+            } else {
+                Text(
+                    "Модель: ${engine.id.removePrefix("remote:")}",
                     style = MfText.labelInline,
                     color = Color(palette.onSurfaceVariant),
                 )
@@ -270,10 +273,15 @@ fun ChatScreen(
         }
 
         if (chatItems.isEmpty()) {
+            // Пустое состояние в стеклянной карточке (правка аудита 13.12):
+            // не «заброшенный» глиф на голом фоне, а акцентированный блок.
             MfEmptyState(
                 glyph = MfGlyph.sparkles,
                 text = "Спросите про дневник, нормы или товары — ассистент ответит.",
-                modifier = Modifier.padding(horizontal = MfSpace.s4),
+                modifier = Modifier
+                    .padding(horizontal = MfSpace.s4)
+                    .glassCard()
+                    .padding(MfSpace.s4),
             )
         }
 
@@ -360,7 +368,9 @@ fun ChatScreen(
                 maxLines = 4,
                 enabled = !busy,
             )
-            Button(
+            // FilledTonal primaryContainer (аудит 13.12): обычная Button при
+            // пустом поле выглядела «выключенной» серой — тон различим.
+            androidx.compose.material3.FilledTonalButton(
                 onClick = { send(input) },
                 enabled = !busy && input.isNotBlank(),
                 modifier = Modifier.heightIn(min = MfSize.hitMin),
@@ -415,7 +425,9 @@ private fun AssistantBubble(text: String) {
     val palette = LocalMfPalette.current
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Start) {
         Text(
-            text.ifBlank { "…" },
+            // markdown-жирный модели → Bold, числа/даты — русская локаль
+            // (правка аудита 13.12: «**2466.8 ккал**» больше не светит звёздочками).
+            ChatMarkdownLite.render(text.ifBlank { "…" }),
             style = MfText.bodyMedium,
             color = Color(palette.onSurface),
             modifier = Modifier
@@ -425,6 +437,17 @@ private fun AssistantBubble(text: String) {
                 .padding(MfSpace.s3),
         )
     }
+}
+
+/** Человекочитаемые русские ярлыки инструментов для карточки (аудит 13.12). */
+internal fun toolLabelRu(name: String): String = when (name) {
+    "mf_diary_day" -> "Дневник за день"
+    "mf_diary_add" -> "Запись в дневник"
+    "mf_norms" -> "Нормы на день"
+    "mf_steps" -> "Шаги за дни"
+    "mf_product_search" -> "Поиск товара"
+    "mf_recipe_calories_remaining" -> "Рецепты под остаток ккал"
+    else -> name
 }
 
 /**
@@ -458,8 +481,9 @@ private fun ToolCallCard(item: ChatItem.ToolCard) {
                     tint = Color(palette.primary),
                 )
                 Text(
-                    if (item.resultJson == null) "Инструмент ${item.name}: выполняется…"
-                    else "Инструмент ${item.name}: готов",
+                    // Ярлык человеческий, не внутреннее mf_* имя (аудит 13.12).
+                    (if (item.resultJson == null) "выполняется…" else "готов")
+                        .let { "${toolLabelRu(item.name)}: $it" },
                     style = MfText.labelLarge,
                     color = Color(palette.onSurface),
                 )
@@ -565,7 +589,7 @@ private fun ErrorRow(
                 TextButton(
                     onClick = onRecheckEndpoint,
                     modifier = Modifier.heightIn(min = MfSize.hitMin),
-                ) { Text("Перепроверить эндпоинт") }
+                ) { Text("Проверить модель ИИ") }
             }
         }
     }

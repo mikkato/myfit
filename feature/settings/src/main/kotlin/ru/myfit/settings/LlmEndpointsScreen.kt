@@ -101,12 +101,13 @@ fun LlmEndpointsScreen(
         modifier = modifier
             .fillMaxWidth()
             .verticalScroll(rememberScrollState())
-            .padding(bottom = MfSpace.s4),
+            // Запас под навбар поверх оверлея (аудит 13.12).
+            .padding(bottom = MfSize.scrollBottomFab),
         verticalArrangement = Arrangement.spacedBy(MfSpace.s2),
     ) {
         if (endpoints.isEmpty()) {
             MfEmptyState(
-                glyph = MfGlyph.sparkles,
+                glyph = MfGlyph.chip,
                 text = "Эндпоинтов пока нет. Добавьте адрес OpenAI-совместимого " +
                     "сервера — ассистент заработает на вашей модели.",
             )

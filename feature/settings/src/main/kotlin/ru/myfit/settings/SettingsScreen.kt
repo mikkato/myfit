@@ -200,7 +200,7 @@ fun SettingsScreen(
                 onTimeTap = { dinnerTimeDialog = true },
             )
             ReminderLine(
-                title = "Данные на сегодня",
+                title = "Взвеситься",
                 row = weighInReminder,
                 onToggle = { want ->
                     if (want) onRequestNotifications()
@@ -210,7 +210,7 @@ fun SettingsScreen(
             )
             // §C-3 мягкие ритуалы (тихий канал, без давления).
             ReminderLine(
-                title = "Напомнить про воду",
+                title = "Выпить воды",
                 row = waterReminder,
                 glyph = MfGlyph.drop,
                 onToggle = { want ->
@@ -220,7 +220,7 @@ fun SettingsScreen(
                 onTimeTap = { waterTimeDialog = true },
             )
             ReminderLine(
-                title = "Время подвигаться",
+                title = "Сделать перерыв на движение",
                 row = workoutReminder,
                 glyph = MfGlyph.run,
                 onToggle = { want ->
@@ -230,7 +230,7 @@ fun SettingsScreen(
                 onTimeTap = { workoutTimeDialog = true },
             )
             Text(
-                "Не требуют интернета. Формулировки уведомлений нейтральные.",
+                "Напоминания работают без интернета.",
                 style = MfText.bodySmall,
                 color = Color(palette.onSurfaceVariant),
             )
@@ -299,10 +299,10 @@ fun SettingsScreen(
             Text("ИИ-ассистент", style = MfText.titleMedium, modifier = Modifier.padding(bottom = MfSpace.s1))
             // M5-1 (ТЗ §9.1.5 п.5): CRUD эндпоинтов + probe — оверлей (:app).
             SettingsRow(
-                title = "LLM-эндпоинты",
+                title = "Модели ИИ",
                 subtitle = llmEndpointsSubtitle
                     ?: "Адрес, ключ и модель ассистента, проверка соединения",
-                glyph = MfGlyph.sparkles,
+                glyph = MfGlyph.chip,
                 onClick = onOpenLlmEndpoints,
             )
             // Бюджет токенов ИИ (research token-budget 13.12): оверлей «Бюджет ИИ» (:app).

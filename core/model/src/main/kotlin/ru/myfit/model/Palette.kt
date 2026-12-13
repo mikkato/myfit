@@ -92,9 +92,11 @@ private fun rgb(hex: Int): Int = (OPAQUE or hex.toLong()).toInt()
 
 object MyFitPalettes {
 
-    /** LIGHT — UI-DOC §1.1, таблица LIGHT (hex дословно). */
+    /** LIGHT — UI-DOC §1.1 (правка аудита 13.12: фон #F6F7F9 → #EDF0F4,
+     *  чтобы полупрозрачное стекло §1.8 читалось тоновым разрывом; контраст
+     *  onSurface к фону остаётся > 13:1). */
     val Light = MyFitPalette(
-        background = rgb(0xF6F7F9),
+        background = rgb(0xEDF0F4),
         surface = rgb(0xFFFFFF),
         surfaceContainerLowest = rgb(0xFFFFFF),
         surfaceContainerLow = rgb(0xF2F3F6),

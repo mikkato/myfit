@@ -689,13 +689,15 @@ private fun WaterCard(
             Text("Вода", style = MfText.titleMedium)
         }
         Row(verticalAlignment = Alignment.Bottom) {
+            // Единица одна — мл (аудит 13.12: «250 мл / 2 л» смешивало мл и л;
+            // formatMlRu округляет л до десятых и врал бы про 250 мл).
             Text(
-                waterMl?.let { DiaryScreenLogic.formatMlRu(it) } ?: "—",
+                waterMl?.let { "${DiaryScreenLogic.formatIntRu(it)}${DiaryScreenLogic.NBSP}мл" } ?: "—",
                 style = MfText.titleMedium,
             )
             Spacer(Modifier.size(MfSpace.s1))
             Text(
-                "/ ${DiaryScreenLogic.formatMlRu(target)}",
+                "из ${DiaryScreenLogic.formatIntRu(target)}${DiaryScreenLogic.NBSP}мл",
                 style = MfText.bodySmall,
                 color = Color(palette.onSurfaceVariant),
             )
@@ -868,7 +870,9 @@ fun MealSection(
                 Text(meal.labelRu, style = MfText.titleMedium)
                 if (isEmpty) {
                     Text(
-                        "Пусто",
+                        // Единое пустое состояние с сеткой «Приёмы пищи»
+                        // (аудит 13.12): не «Пусто» вразнобой с «—».
+                        "Пока не записано",
                         style = MfText.bodySmall,
                         color = Color(palette.onSurfaceVariant),
                     )

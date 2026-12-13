@@ -324,7 +324,8 @@ private fun LabelCameraBody(
         // Нижняя панель: состояние + действие (фаза-машина).
         Column(
             modifier = Modifier.align(Alignment.BottomCenter).safeDrawingPadding()
-                .padding(bottom = MfSpace.s4),
+                // Над нависающим FAB навбара (правка аудита 13.12, как в сканере).
+                .padding(bottom = MfSize.fabSize / 2 + MfSpace.s4),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             error?.let { message ->

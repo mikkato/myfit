@@ -310,7 +310,10 @@ private fun ScannerCamera(onClose: () -> Unit, onDecoded: (ScanHit) -> Unit) {
         }
         Column(
             modifier = Modifier.align(Alignment.BottomCenter).safeDrawingPadding()
-                .padding(bottom = MfSpace.s4),
+                // Подсказка не должна уходить под FAB навбара, нависающий над
+                // областью контента (правка аудита 13.12: fabSize/2 вылезает
+                // поверх экрана сканера).
+                .padding(bottom = MfSize.fabSize / 2 + MfSpace.s4),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(

@@ -77,6 +77,9 @@ fun MfEmptyState(
             text,
             style = MfText.bodyMedium,
             color = Color(palette.onSurfaceVariant),
+            //multiline-подпись центрируется целиком (аудит 13.12: вторая строка
+            // прижималась к левому краю широкого текстового бокса).
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
         )
     }
 }
