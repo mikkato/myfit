@@ -1,0 +1,169 @@
+package ru.myfit.data
+
+import ru.myfit.model.ActivityLevel
+import ru.myfit.model.BfSource
+import ru.myfit.model.Formula
+import ru.myfit.model.Goal
+import ru.myfit.model.Norms
+import ru.myfit.model.Profile
+import ru.myfit.model.Sex
+
+/**
+ * Узкая абстракция исполнения SQL (паттерн `:core:nutrition.SqlGateway`,
+ * продублирована сюда сознательно, как в :core:health: data не зависит от
+ * nutrition, а общие файлы трогать нельзя). Production-адаптер —
+ * AndroidSqlGateway поверх MyFitDb (есть в :core:nutrition/:core:health),
+ * host-тесты — sqlite-jdbc.
+ */
+interface SqlGateway {
+    fun exec(sql: String, args: List<Any?> = emptyList())
+
+    /** Строки результата как списки колонок в порядке SELECT. */
+    fun query(sql: String, args: List<Any?> = emptyList()): List<List<Any?>>
+}
+
+/**
+ * Профиль-синглтон (profiles, id = 1) и нормы на день (norms_daily), ТЗ §4.8.
+ * Колонок bf_source/goal_weight_kg/… в копии схемы V01 уже нет — профиль
+ * пишется/читается по ВСЕМ колонкам таблицы `profiles` (включая bf_source,
+ * goal_weight_kg, тренировочный блок), сверка колонок — ProfileRepositoryTest
+ * на реальном MyFitSchemaV01.
+ *
+ * Тренировочные поля схемы (train_experience/train_goal/equipment/
+ * train_days_pref/health_notes/problem_zones) в Profile-модель не мапятся
+ * (модель M1 их не содержит) — репозиторий сохраняет их AS IS при save
+ * (COALESCE по существующему значку), чтобы не затирать чужую территорию.
+ */
+class ProfileRepository(private val gateway: SqlGateway) {
+
+    /** Профиль-синглтон; null — профиль не заполнен (UI-DOC §3.2 empty state). */
+    fun load(): Profile? {
+        val rows = gateway.query(
+            """
+            SELECT sex, birth_date, height_cm, body_fat_pct, bf_source, activity,
+                   formula, goal, kcal_delta_pct, stride_cm, target_kcal_override,
+                   updated_at
+            FROM profiles WHERE id = 1
+            """.trimIndent(),
+        )
+        val r = rows.firstOrNull() ?: return null
+        // r: 0 sex,1 birth,2 height,3 bf,4 bf_source,5 activity,6 formula,
+        //    7 goal,8 delta,9 stride,10 override,11 updated_at
+        return Profile(
+            sex = Sex.fromKey(r[0] as String) ?: Sex.MALE,
+            birthDate = r[1] as String,
+            heightCm = (r[2] as Number).toDouble(),
+            activity = ActivityLevel.fromKey(r[5] as String) ?: ActivityLevel.LIGHT,
+            bodyFatPct = (r[3] as Number?)?.toDouble(),
+            bfSource = (r[4] as String?)?.let { BfSource.fromKey(it) } ?: BfSource.MANUAL,
+            formula = (r[6] as String?)?.let { Formula.fromKey(it) } ?: Formula.AUTO,
+            goal = (r[7] as String?)?.let { Goal.fromKey(it) } ?: Goal.MAINTAIN,
+            kcalDeltaPct = (r[8] as Number?)?.toInt() ?: 0,
+            strideCm = (r[9] as Number?)?.toDouble(),
+            targetKcalOverride = (r[10] as Number?)?.toInt(),
+            updatedAt = (r[11] as Number).toLong(),
+        )
+    }
+
+    /**
+     * Upsert профиля-синглтона (id=1). Тренировочные/целевые колонки вне
+     * Profile-модели (goal_weight_kg, neck/waist/hip, train_*, health_notes,
+     * problem_zones) в запросе не участвуют: ON CONFLICT DO UPDATE трогает
+     * только известные модели колонки, остальные SQLite сохраняет как есть.
+     */
+    fun save(profile: Profile) {
+        gateway.exec(
+            """
+            INSERT INTO profiles (
+                id, sex, birth_date, height_cm, body_fat_pct, bf_source,
+                activity, formula, goal, kcal_delta_pct, stride_cm,
+                target_kcal_override, updated_at
+            ) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(id) DO UPDATE SET
+                sex = excluded.sex,
+                birth_date = excluded.birth_date,
+                height_cm = excluded.height_cm,
+                body_fat_pct = excluded.body_fat_pct,
+                bf_source = excluded.bf_source,
+                activity = excluded.activity,
+                formula = excluded.formula,
+                goal = excluded.goal,
+                kcal_delta_pct = excluded.kcal_delta_pct,
+                stride_cm = excluded.stride_cm,
+                target_kcal_override = excluded.target_kcal_override,
+                updated_at = excluded.updated_at
+            """.trimIndent(),
+            listOf(
+                profile.sex.dbKey,
+                profile.birthDate,
+                profile.heightCm,
+                profile.bodyFatPct,
+                profile.bfSource.dbKey,
+                profile.activity.dbKey,
+                profile.formula.dbKey,
+                profile.goal.dbKey,
+                profile.kcalDeltaPct,
+                profile.strideCm,
+                profile.targetKcalOverride,
+                profile.updatedAt,
+            ),
+        )
+    }
+
+    /**
+     * Норма на день (norms_daily, ТЗ §4.8). Пересчёт при правках профиля —
+     * только с сегодня, прошедшие дни не переписываются (ТЗ §3.3 v1.1 A-MINOR),
+     * но вызывающий решает, за какой день писать upsert.
+     */
+    fun loadNorms(day: String): Norms? {
+        val r = gateway.query(
+            "SELECT bmr, kfa, target_kcal, protein_g, fat_g, carb_g " +
+                "FROM norms_daily WHERE day = ?",
+            listOf(day),
+        ).firstOrNull() ?: return null
+        return Norms(
+            bmr = (r[0] as Number).toDouble(),
+            kfa = (r[1] as Number).toDouble(),
+            targetKcal = (r[2] as Number).toDouble(),
+            proteinG = (r[3] as Number?)?.toDouble() ?: 0.0,
+            fatG = (r[4] as Number?)?.toDouble() ?: 0.0,
+            carbG = (r[5] as Number?)?.toDouble() ?: 0.0,
+        )
+    }
+
+    /** Upsert нормы на день (PK day). needsFloorWarning — производный флаг
+     *  модели, в norms_daily не хранится (схема §4.8 его не имеет). */
+    fun upsertNorms(day: String, norms: Norms) {
+        gateway.exec(
+            """
+            INSERT INTO norms_daily (day, bmr, kfa, target_kcal, protein_g, fat_g, carb_g)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(day) DO UPDATE SET
+                bmr = excluded.bmr,
+                kfa = excluded.kfa,
+                target_kcal = excluded.target_kcal,
+                protein_g = excluded.protein_g,
+                fat_g = excluded.fat_g,
+                carb_g = excluded.carb_g
+            """.trimIndent(),
+            listOf(
+                day, norms.bmr, norms.kfa, norms.targetKcal,
+                norms.proteinG, norms.fatG, norms.carbG,
+            ),
+        )
+    }
+
+    /** Все нормы (day → Norms) — для ленты/недели (v1.1); порядок не гарантирован. */
+    fun allNorms(): Map<String, Norms> =
+        gateway.query("SELECT day, bmr, kfa, target_kcal, protein_g, fat_g, carb_g FROM norms_daily")
+            .associate { r ->
+                r[0] as String to Norms(
+                    bmr = (r[1] as Number).toDouble(),
+                    kfa = (r[2] as Number).toDouble(),
+                    targetKcal = (r[3] as Number).toDouble(),
+                    proteinG = (r[4] as Number?)?.toDouble() ?: 0.0,
+                    fatG = (r[5] as Number?)?.toDouble() ?: 0.0,
+                    carbG = (r[6] as Number?)?.toDouble() ?: 0.0,
+                )
+            }
+}

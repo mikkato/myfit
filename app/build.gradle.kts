@@ -58,10 +58,14 @@ dependencies {
     implementation(project(":core:data"))
     implementation(project(":core:nutrition"))
     implementation(project(":core:ui"))
+    implementation(project(":core:catalog"))
     implementation(project(":feature:diary"))
     implementation(project(":feature:settings"))
-    // :core:catalog/:core:health/:core:mcp/:core:inference и :feature:scanner/:feature:ai-chat
-    // подключатся к app по мере наполнения (M2–M5, ТЗ §12).
+    implementation(project(":feature:scanner"))
+    // :core:health/:core:mcp/:core:inference и :feature:ai-chat
+    // подключатся к app по мере наполнения (M3–M5, ТЗ §12).
+
+    implementation(libs.kotlinx.coroutines.android)
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)

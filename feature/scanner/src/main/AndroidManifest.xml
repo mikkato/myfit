@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Порт feature/scanner донора (ADR-003): собственный сканер штрихкодов.
+         Обязательной камера не является — приложение полноценно работает и без
+         неё (ручной ввод кода — escape hatch, ТЗ §5.1). -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature
+        android:name="android.hardware.camera"
+        android:required="false" />
+</manifest>

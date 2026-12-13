@@ -25,10 +25,17 @@ kotlin {
 
 dependencies {
     api(project(":core:model"))
+    // SqlGateway (паттерн :core:nutrition) + SecretCipher (enc:v1:) из :core:data.
+    implementation(project(":core:nutrition"))
     implementation(project(":core:data"))
 
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.json)
 
     testImplementation(libs.junit)
+    // На JVM классы org.json из android.jar — заглушки; тесты работают с реальными.
+    testImplementation(libs.json)
+    // McpRepository гоняется на настоящем SQLite in-memory (паттерн DiaryRepoTest).
+    testImplementation(libs.sqlite.jdbc)
+    testImplementation(libs.kotlinx.coroutines.test)
 }

@@ -85,6 +85,8 @@ object MyFitSchemaV01 {
             nutrition_per   TEXT NOT NULL DEFAULT '100g',
             serving_g       REAL,
             off_push_status TEXT,
+            portion_unit    TEXT,
+            portion_g       REAL,
             created_at      INTEGER NOT NULL,
             updated_at      INTEGER NOT NULL
         )
@@ -131,11 +133,14 @@ object MyFitSchemaV01 {
             carb_g            REAL NOT NULL,
             per_100g_snapshot INTEGER NOT NULL,
             created_at        INTEGER NOT NULL,
-            deleted_at        INTEGER
+            deleted_at        INTEGER,
+            batch_id          TEXT
         )
         """.trimIndent(),
         "CREATE INDEX IF NOT EXISTS idx_entries_day ON food_entries(day, meal_type)",
         "CREATE INDEX IF NOT EXISTS idx_entries_product ON food_entries(product_ref)",
+        // §5.3.5: групповой undo («повторить вчерашний приём» — одна группа batch_id).
+        "CREATE INDEX IF NOT EXISTS idx_entries_batch ON food_entries(batch_id)",
 
         // ── §4.6 steps_daily ───────────────────────────────────────────────────
         """
@@ -161,22 +166,23 @@ object MyFitSchemaV01 {
         )
         """.trimIndent(),
 
-        // ── §4.7b body_photos — визуальная оценка (запрос владельца 13.12) ─────
+        // ── §4.7b body_photos — визуальная оценка (v1.1 cut-лист: face/окружности/сома-тип вырезаны)
+        // V01 финален (приложение не релизилось): финальный вариант CREATE прямо
+        // здесь, никаких DROP/migration в V01 нет.
         """
         CREATE TABLE IF NOT EXISTS body_photos (
-            id                    INTEGER PRIMARY KEY AUTOINCREMENT,
-            kind                  TEXT NOT NULL CHECK (kind IN ('face','front','back')),
-            photo_path            TEXT NOT NULL,
-            taken_at              INTEGER NOT NULL,
-            assess_json           TEXT,
-            assessed_model        TEXT,
-            est_body_fat_pct      REAL,
-            est_bmi_class         TEXT,
-            est_somatype          TEXT,
-            est_measurements_json TEXT,
-            confidence            REAL,
-            applied_at            INTEGER,
-            applied_fields        TEXT,
+            id               INTEGER PRIMARY KEY AUTOINCREMENT,
+            kind             TEXT NOT NULL CHECK (kind IN ('front','back')),
+            photo_path       TEXT NOT NULL,
+            taken_at         INTEGER NOT NULL,
+            assess_json      TEXT,
+            assessed_model   TEXT,
+            est_body_fat_pct REAL,
+            est_bmi_class    TEXT,
+            prompt_ver       TEXT,
+            confidence       REAL,
+            applied_at       INTEGER,
+            applied_fields   TEXT,
             UNIQUE(kind, taken_at)
         )
         """.trimIndent(),
@@ -189,6 +195,9 @@ object MyFitSchemaV01 {
             birth_date         TEXT NOT NULL,
             height_cm          REAL NOT NULL,
             body_fat_pct       REAL,
+            bf_source          TEXT NOT NULL DEFAULT 'manual'
+                               CHECK (bf_source IN ('manual','photo')),
+            goal_weight_kg     REAL,
             neck_cm            REAL,
             waist_cm           REAL,
             hip_cm             REAL,
@@ -294,6 +303,25 @@ object MyFitSchemaV01 {
             last_day        TEXT NOT NULL,
             last_day_total  INTEGER NOT NULL,
             updated_at      INTEGER NOT NULL
+        )
+        """.trimIndent(),
+
+        // ── §4.14 scan_miss_queue — очередь незаполненных кодов (v1.1, A-B2) ───
+        """
+        CREATE TABLE IF NOT EXISTS scan_miss_queue (
+            code        TEXT PRIMARY KEY,
+            gtin_norm   TEXT,
+            scanned_at  INTEGER NOT NULL,
+            filled      INTEGER DEFAULT 0
+        )
+        """.trimIndent(),
+
+        // ── §4.15 mf_reminders — напоминания (v1.1, A-M2; доставка — M4) ───────
+        """
+        CREATE TABLE IF NOT EXISTS mf_reminders (
+            kind        TEXT PRIMARY KEY,
+            enabled     INTEGER NOT NULL,
+            time_local  TEXT
         )
         """.trimIndent(),
     )

@@ -68,6 +68,15 @@ object MfIcons {
         moveTo(14.8f, 14.8f); lineTo(20f, 20f)
     }
 
+    /** «Сканер»: рамка видоискателя с угловыми засечками (порт scan=QrCodeScanner). */
+    val Scan: ImageVector = line("Scan") {
+        moveTo(4f, 8f); lineTo(4f, 4f); lineTo(8f, 4f)
+        moveTo(16f, 4f); lineTo(20f, 4f); lineTo(20f, 8f)
+        moveTo(20f, 16f); lineTo(20f, 20f); lineTo(16f, 20f)
+        moveTo(8f, 20f); lineTo(4f, 20f); lineTo(4f, 16f)
+        moveTo(7.5f, 12f); lineTo(16.5f, 12f)
+    }
+
     /** «Дневник»: столбики гистограммы (калории дня). */
     val Diary: ImageVector = line("Diary") {
         moveTo(4.5f, 20f); lineTo(19.5f, 20f)

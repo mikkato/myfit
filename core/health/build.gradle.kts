@@ -29,7 +29,17 @@ dependencies {
 
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.androidx.core.ktx)
+    // M4-подготовка: напоминания mf_reminders доставляются WorkManager (ТЗ §4.15).
+    implementation(libs.androidx.work.runtime)
+    // org.json — платформы Android в рантайме; compileOnly чтобы не дублировать
+    // в AAR (тот же паттерн, что :core:nutrition/:core:catalog).
+    compileOnly(libs.json)
     // Health Connect-артефакт подключается в M4 (ТЗ §12); версия заморожена в каталоге (M4: libs.health.connect).
 
     testImplementation(libs.junit)
+    testImplementation(libs.json)
+    // Host-тесты state-store/импортёра на реальном SQLite поверх MyFitSchemaV01
+    // (паттерн :core:data SchemaV01Test / :core:nutrition DiaryRepoTest).
+    testImplementation(libs.sqlite.jdbc)
 }

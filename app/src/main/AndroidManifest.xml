@@ -4,6 +4,7 @@
     <!-- M1 (ТЗ §15): CAMERA закладываем под сканер M2, ACTIVITY_RECOGNITION — под
          Tier-0 сенсор шагов M4 (runtime-запросы — в соответствующих вехах). -->
     <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
 
     <!-- Сканер обязателен быть не должен: приложение полнофункционально без камеры

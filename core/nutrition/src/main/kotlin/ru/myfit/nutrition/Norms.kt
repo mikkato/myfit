@@ -1,6 +1,7 @@
 package ru.myfit.nutrition
 
 import ru.myfit.model.ActivityLevel
+import ru.myfit.model.BfSource
 import ru.myfit.model.Formula
 import ru.myfit.model.Goal
 import ru.myfit.model.Norms
@@ -67,12 +68,24 @@ object MacroSplit {
     fun carbG(targetKcal: Double): Double = targetKcal * CARB_PCT / KCAL_PER_G_CARB
 }
 
+object NormsFloor {
+    /**
+     * Абсолютный пол целевой ккал по полу (ТЗ §3.3/§5.5 C-11, гейт РПП):
+     * Ж 1200 / М 1500 ккал. Computed-норма ниже пола не опускается; ниже —
+     * только ручной override с явным предупреждением (UI-DOC §8.7, плашка
+     * bannerErrBg в NormsCard).
+     */
+    fun floorKcal(sex: Sex): Double = if (sex == Sex.MALE) 1500.0 else 1200.0
+}
+
 class NormsCalculator {
 
     /**
      * ВОО по активной формуле (ТЗ §4.8 ред. 13.12):
-     * auto → Katch при известном BF, иначе MSJ; katch при BF==null деградирует в MSJ
-     * (Кэтч без композиции тела неопределим).
+     * auto → Katch при известном BF **и bf_source == MANUAL**, иначе MSJ;
+     * гейт ТЗ §5.5 C-1: BF «оценка по фото» (PHOTO) Кэтч не включает —
+     * ошибка оценки >10 п.п., Katch на ней необоснован;
+     * katch при BF==null деградирует в MSJ (Кэтч без композиции тела неопределим).
      */
     fun bmr(profile: Profile, weightKg: Double, ageYears: Int): Double =
         when (profile.formula) {
@@ -80,7 +93,12 @@ class NormsCalculator {
             Formula.HB -> HarrisBenedictRevised.bmr(profile.sex, weightKg, profile.heightCm, ageYears)
             Formula.KATCH -> profile.bodyFatPct?.let { KatchMcArdle.bmr(weightKg, it) }
                 ?: MifflinStJeor.bmr(profile.sex, weightKg, profile.heightCm, ageYears)
-            Formula.AUTO -> profile.bodyFatPct?.let { KatchMcArdle.bmr(weightKg, it) }
+            Formula.AUTO ->
+                if (profile.bfSource == BfSource.MANUAL) {
+                    profile.bodyFatPct?.let { KatchMcArdle.bmr(weightKg, it) }
+                } else {
+                    null
+                }
                 ?: MifflinStJeor.bmr(profile.sex, weightKg, profile.heightCm, ageYears)
         }
 
@@ -88,13 +106,27 @@ class NormsCalculator {
      * Целевые калории: ВОО × КФА с коррекцией цели из профиля
      * (kcal_delta_pct, диапазон −25..+20, ТЗ §4.8); target_kcal_override
      * перекрывает расчёт полностью.
+     *
+     * Гейт РПП (ТЗ §3.3/§5.5 C-11, v1.1):
+     * - computed-таргет ниже пола [NormsFloor] (Ж 1200 / М 1500) → поднимаем до
+     *   пола и ставим `needsFloorWarning = true`;
+     * - ручной override пола НЕ касается (значение владельца), но флаг
+     *   предупреждения ставится и на него — показ/блокировка решаются UI
+     *   (плашка bannerErrBg под итогом NormsCard, UI-DOC §8.7).
      */
     fun compute(profile: Profile, weightKg: Double, ageYears: Int): Norms {
         val bmr = bmr(profile, weightKg, ageYears)
         val kfa = KfaScale.factor(profile.activity)
         val maint = bmr * kfa
-        val target = profile.targetKcalOverride?.toDouble()
-            ?: maint * (1.0 + profile.kcalDeltaPct / 100.0)
+        val computed = maint * (1.0 + profile.kcalDeltaPct / 100.0)
+        val override = profile.targetKcalOverride
+        val floor = NormsFloor.floorKcal(profile.sex)
+        val belowFloor = (override?.toDouble() ?: computed) < floor
+        val target = when {
+            override != null -> override.toDouble() // override не клампим (решение за UI)
+            computed < floor -> floor               // computed — поднимаем до пола
+            else -> computed
+        }
         return Norms(
             bmr = bmr.round1(),
             kfa = kfa,
@@ -102,6 +134,7 @@ class NormsCalculator {
             proteinG = MacroSplit.proteinG(target).round1(),
             fatG = MacroSplit.fatG(target).round1(),
             carbG = MacroSplit.carbG(target).round1(),
+            needsFloorWarning = belowFloor,
         )
     }
 

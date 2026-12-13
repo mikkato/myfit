@@ -49,7 +49,7 @@ class NormsTest {
     }
 
     @Test
-    fun `harris-benedict revised table cases`() {
+    fun `harris_benedict revised table cases`() {
         // ♂: 864 + 1096 + 900.54 − 204 = 2656.54
         assertEquals(2656.54, HarrisBenedictRevised.bmr(Sex.MALE, 80.0, 180.0, 30), 1e-9)
         // ♀: 925 + 573.78 + 305.25 − 140.28 = 1663.75

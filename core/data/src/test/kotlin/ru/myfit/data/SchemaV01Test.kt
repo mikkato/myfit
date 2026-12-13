@@ -57,6 +57,7 @@ class SchemaV01Test {
                 "body_photos",
                 "profiles", "norms_daily", "mcp_servers", "llm_endpoints",
                 "write_queue", "ai_messages", "step_counter_state",
+                "scan_miss_queue", "mf_reminders",
             )
             val missing = expected - tables
             assertTrue("нет таблиц: $missing", missing.isEmpty())
@@ -72,6 +73,7 @@ class SchemaV01Test {
             assertTrue(indexes.contains("idx_user_products_gtin"))
             assertTrue(indexes.contains("idx_entries_day"))
             assertTrue(indexes.contains("idx_entries_product"))
+            assertTrue(indexes.contains("idx_entries_batch"))
             val triggers = objectNames(c, "trigger")
             assertEquals(
                 setOf("products_fts_ai", "products_fts_ad", "products_fts_au"),
@@ -81,14 +83,64 @@ class SchemaV01Test {
     }
 
     @Test
-    fun `schema re-run is idempotent`() {
+    fun `schema re_run is idempotent`() {
         open().use { c ->
             applyAll(c)
-            // Повторный прогон того же набора (эмуляция onUpgrade поверх V01)
-            // не должен бросать и не должен плодить сущности.
+            // Пользовательские данные до второго прогона (эмуляция onUpgrade
+            // поверх V01): строки обязаны выжить — DDL не destructive.
+            c.createStatement().use { s ->
+                s.execute(
+                    "INSERT INTO products(gtin, source, name, kcal_100g, fetched_at) " +
+                        "VALUES ('4600000000008','off','Сгущёнка',328,1)"
+                )
+                s.execute(
+                    "INSERT INTO scan_miss_queue(code, gtin_norm, scanned_at) VALUES ('4600000000009','4600000000009',1)"
+                )
+            }
             applyAll(c)
             val after = objectNames(c, "trigger")
             assertEquals(3, after.size)
+            val survivors = c.createStatement().use { s ->
+                s.executeQuery(
+                    "SELECT (SELECT COUNT(*) FROM products WHERE gtin='4600000000008') + " +
+                        "(SELECT COUNT(*) FROM scan_miss_queue WHERE code='4600000000009')"
+                ).let { it.next(); it.getInt(1) }
+            }
+            assertEquals("строки пропали при повторном прогоне DDL", 2, survivors)
+        }
+    }
+
+    @Test
+    fun `column sets stable after second full pass`() {
+        // Состав колонок всех таблиц после двойного прогона identical —
+        // доказательство, что второй прогон не пересоздаёт/не портит таблицы.
+        fun snapshot(conn: Connection): Map<String, List<String>> =
+            conn.createStatement().use { s ->
+                val tables = buildList {
+                    val rs = s.executeQuery(
+                        "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'"
+                    )
+                    while (rs.next()) add(rs.getString(1))
+                }
+                tables.associateWith { t ->
+                    s.executeQuery("PRAGMA table_info(\"$t\")").let { rs ->
+                        buildList { while (rs.next()) add(rs.getString("name")) }
+                    }
+                }
+            }
+        open().use { c ->
+            applyAll(c)
+            val first = snapshot(c)
+            applyAll(c)
+            val second = snapshot(c)
+            assertEquals(first.keys, second.keys)
+            first.forEach { (table, cols) ->
+                assertEquals("колонки $table поехали после 2-го прогона", cols, second[table])
+            }
+            // sanity: ожидаемые новые объекты на месте
+            assertTrue(first.containsKey("scan_miss_queue"))
+            assertTrue(first.containsKey("mf_reminders"))
+            assertTrue(first.getValue("body_photos").contains("prompt_ver"))
         }
     }
 
@@ -159,7 +211,7 @@ class SchemaV01Test {
     }
 
     @Test
-    fun `profiles has training and body-composition columns per spec 4_8 rev 13_12`() {
+    fun `profiles has training and body_composition columns per spec 4_8 rev 13_12`() {
         open().use { c ->
             applyAll(c)
             val cols = c.createStatement().use { s ->
@@ -207,7 +259,16 @@ class SchemaV01Test {
         open().use { c ->
             applyAll(c)
             assertTrue(tableNames(c).contains("body_photos"))
-            // kind CHECK + UNIQUE(kind, taken_at).
+            // v1.1 cut-лист: kind CHECK ('front','back'), est_* колонок больше нет,
+            // prompt_ver есть.
+            val cols = c.createStatement().use { s ->
+                s.executeQuery("PRAGMA table_info(body_photos)").let { rs ->
+                    buildSet { while (rs.next()) add(rs.getString("name")) }
+                }
+            }
+            assertTrue(cols.contains("prompt_ver"))
+            assertTrue(!cols.contains("est_somatype"))
+            assertTrue(!cols.contains("est_measurements_json"))
             c.createStatement().use { s ->
                 s.execute(
                     "INSERT INTO body_photos(kind, photo_path, taken_at) " +
@@ -226,20 +287,87 @@ class SchemaV01Test {
                 c.createStatement().use { s ->
                     s.execute(
                         "INSERT INTO body_photos(kind, photo_path, taken_at) " +
-                            "VALUES ('side','/f/side.jpg',200)"
+                            "VALUES ('face','/f/face.jpg',200)"
                     )
                 }
-            }.onSuccess { error("CHECK kind не сработал") }
-            // Идемпотентность: повтор DDL body_photos не бросает и не дублирует строки.
+            }.onSuccess { error("CHECK kind (face вырезан) не сработал") }
+            // Идемпотентность без destructive-пересоздания: повтор всего
+            // statements-листа не бросает, вставленная строка ВЫЖИВАЕТ.
             c.createStatement().use { s ->
-                MyFitSchemaV01.statements
-                    .filter { it.contains("body_photos") }
-                    .forEach { s.execute(it) }
+                MyFitSchemaV01.statements.forEach { s.execute(it) }
             }
             val n = c.createStatement().use { s ->
                 s.executeQuery("SELECT COUNT(*) FROM body_photos").let { it.next(); it.getInt(1) }
             }
             assertEquals(1, n)
+        }
+    }
+
+    @Test
+    fun `v1_1 columns per task 0`() {
+        open().use { c ->
+            applyAll(c)
+            fun cols(table: String): Set<String> = c.createStatement().use { s ->
+                s.executeQuery("PRAGMA table_info($table)").let { rs ->
+                    buildSet { while (rs.next()) add(rs.getString("name")) }
+                }
+            }
+            assertTrue("food_entries.batch_id", cols("food_entries").contains("batch_id"))
+            assertTrue("user_products.portion_unit", cols("user_products").contains("portion_unit"))
+            assertTrue("user_products.portion_g", cols("user_products").contains("portion_g"))
+            val p = cols("profiles")
+            assertTrue("profiles.bf_source", p.contains("bf_source"))
+            assertTrue("profiles.goal_weight_kg", p.contains("goal_weight_kg"))
+
+            // bf_source: DEFAULT 'manual', CHECK ('manual','photo')
+            c.createStatement().use { s ->
+                s.execute(
+                    "INSERT INTO profiles(id, sex, birth_date, height_cm, activity, updated_at) " +
+                        "VALUES (1,'m','1996-01-01',180,'a17',1)"
+                )
+            }
+            val bf = c.createStatement().use { s ->
+                s.executeQuery("SELECT bf_source, goal_weight_kg FROM profiles WHERE id=1").let {
+                    it.next(); it.getString(1) to it.getObject(2)
+                }
+            }
+            assertEquals("manual", bf.first)
+            assertEquals(null, bf.second)
+            runCatching {
+                c.createStatement().use { s -> s.execute("UPDATE profiles SET bf_source='llm' WHERE id=1") }
+            }.onSuccess { error("CHECK bf_source не сработал") }
+            c.createStatement().use { s ->
+                s.execute("UPDATE profiles SET bf_source='photo', goal_weight_kg=78.5 WHERE id=1")
+            }
+
+            // scan_miss_queue: PRIMARY KEY code, filled DEFAULT 0
+            c.createStatement().use { s ->
+                s.execute("INSERT INTO scan_miss_queue(code, gtin_norm, scanned_at) VALUES ('4600000000007','4600000000007',1)")
+            }
+            val filled = c.createStatement().use { s ->
+                s.executeQuery("SELECT filled FROM scan_miss_queue").let { it.next(); it.getInt(1) }
+            }
+            assertEquals(0, filled)
+            runCatching {
+                c.createStatement().use { s ->
+                    s.execute("INSERT INTO scan_miss_queue(code, scanned_at) VALUES ('4600000000007',2)")
+                }
+            }.onSuccess { error("PRIMARY KEY scan_miss_queue.code не сработал") }
+
+            // mf_reminders: PRIMARY KEY kind, enabled NOT NULL
+            c.createStatement().use { s ->
+                s.execute("INSERT INTO mf_reminders(kind, enabled, time_local) VALUES ('dinner_log',1,'21:30')")
+            }
+            runCatching {
+                c.createStatement().use { s ->
+                    s.execute("INSERT INTO mf_reminders(kind, enabled) VALUES ('dinner_log',0)")
+                }
+            }.onSuccess { error("PRIMARY KEY mf_reminders.kind не сработал") }
+            runCatching {
+                c.createStatement().use { s ->
+                    s.execute("INSERT INTO mf_reminders(kind) VALUES ('weigh_in')")
+                }
+            }.onSuccess { error("NOT NULL mf_reminders.enabled не сработал") }
         }
     }
 

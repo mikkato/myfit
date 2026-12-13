@@ -1,6 +1,9 @@
 package ru.myfit
 
 import android.app.Application
+import ru.myfit.catalog.CatalogRepository
+import ru.myfit.catalog.MissQueue
+import ru.myfit.catalog.UserProductsRepo
 import ru.myfit.data.MyFitDb
 import ru.myfit.data.SettingsKv
 import ru.myfit.nutrition.AndroidSqlGateway
@@ -23,4 +26,13 @@ class AppContainer(private val app: Application) {
     val diaryRepository: DiaryRepository by lazy {
         DiaryRepository(AndroidSqlGateway(db.writableDatabase))
     }
+
+    // M2: каталог (каскад user_products→products→off_cache→OFF) + MISS-очередь.
+    private val gateway by lazy { AndroidSqlGateway(db.writableDatabase) }
+
+    val catalogRepository: CatalogRepository by lazy { CatalogRepository(gateway) }
+
+    val missQueue: MissQueue by lazy { MissQueue(gateway) }
+
+    val userProducts: UserProductsRepo by lazy { UserProductsRepo(gateway) }
 }

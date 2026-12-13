@@ -1,0 +1,202 @@
+package ru.myfit.catalog.ui
+
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import ru.myfit.catalog.CatalogRepository
+import ru.myfit.catalog.GtinNormalizer
+import ru.myfit.catalog.MissQueue
+import ru.myfit.catalog.OffRateLimited
+import ru.myfit.catalog.UserProductsRepo
+import ru.myfit.model.MealType
+import ru.myfit.model.Product
+import ru.myfit.nutrition.DiaryRepository
+import java.io.IOException
+
+/**
+ * Состояние каскада подбора (ТЗ §5.3): держит выдачу, MISS-счётчик подряд и
+ * счётчик сессии «+N». Сетевые вызовы выполняет [scope]-коррутина вызывающего
+ * на IO-диспетчере; экран дергаетsuspend-методы и читает поля как snapshot-стейт.
+ */
+@Stable
+class CatalogViewModel(
+    private val catalog: CatalogRepository,
+    private val missQueue: MissQueue,
+    private val userProducts: UserProductsRepo,
+    private val diary: DiaryRepository,
+) {
+    var query by mutableStateOf("")
+        private set
+    var results by mutableStateOf<List<Product>>(emptyList())
+        private set
+    var busy by mutableStateOf(false)
+        private set
+    var missCode by mutableStateOf<String?>(null)
+        private set
+    var offline by mutableStateOf(false)
+        private set
+    var rateLimited by mutableStateOf(false)
+        private set
+    var consecutiveMisses by mutableIntStateOf(0)
+        private set
+    var sessionAdded by mutableIntStateOf(0)
+        private set
+    /** Товар, открытый в карточке граммовки (null — карточка закрыта). */
+    var cardProduct by mutableStateOf<Product?>(null)
+        private set
+
+    /** Ввод поля поиска (метод, не сеттер — JVM-коллизии с [query] нет). */
+    fun onQueryChange(q: String) {
+        query = q
+        // Ввод кода сбрасывает прежнюю MISS-плашку, выдача пересобирается на Искать.
+        missCode = null
+        rateLimited = false
+    }
+
+    /** Поиск: цифры → нормализация + каскад по коду; иначе локальный LIKE. */
+    suspend fun search() {
+        val q = query.trim()
+        if (q.isEmpty()) {
+            results = emptyList(); missCode = null
+            return
+        }
+        busy = true
+        offline = false
+        rateLimited = false
+        try {
+            val digits = q.filter { it.isDigit() }
+            val looksLikeCode = digits.length >= 8 && digits == q.replace(" ", "")
+            if (looksLikeCode) {
+                val norm = GtinNormalizer.normalize(digits)
+                if (norm == null) {
+                    missCode = digits
+                    consecutiveMisses++
+                    results = emptyList()
+                } else {
+                    val found = lookupQuiet(norm.code, digits)
+                    results = listOfNotNull(found)
+                    if (found == null) {
+                        missCode = norm.code
+                        consecutiveMisses++
+                    } else consecutiveMisses = 0
+                }
+            } else {
+                results = runCatching { catalog.searchLocal(q) }.getOrDefault(emptyList())
+                missCode = null
+            }
+        } finally {
+            busy = false
+        }
+    }
+
+    /** Декод со сканера: нормализация → каскад → карточка либо MISS. */
+    suspend fun onDecoded(raw: String): DecodedOutcome {
+        query = raw
+        val norm = GtinNormalizer.normalize(raw)
+        offline = false
+        rateLimited = false
+        if (norm == null) {
+            missCode = raw.filter { it.isDigit() }.ifBlank { raw }
+            consecutiveMisses++
+            return DecodedOutcome.Miss(missCode!!, checksumOk = false)
+        }
+        busy = true
+        try {
+            val found = lookupQuiet(norm.code, raw)
+            return if (found == null) {
+                missCode = norm.code
+                consecutiveMisses++
+                DecodedOutcome.Miss(norm.code, norm.checksumOk)
+            } else {
+                consecutiveMisses = 0
+                cardProduct = found
+                DecodedOutcome.Found(found)
+            }
+        } finally {
+            busy = false
+        }
+    }
+
+    fun openCard(p: Product) {
+        cardProduct = p
+        missCode = null
+    }
+
+    fun closeCard() { cardProduct = null }
+
+    /** Добавление в дневник (batch_id NULL — батч-отмена «Сессия: +N» сделана флагом NULL). */
+    fun addToDiary(p: Product, grams: Int, meal: MealType, day: String): Boolean {
+        if (grams <= 0) return false
+        val scaled = p.nutriments.forGrams(grams.toDouble())
+        diary.add(
+            ru.myfit.model.FoodEntry(
+                day = day,
+                mealType = meal,
+                productRef = catalog.refFor(p),
+                productName = p.name,
+                grams = grams.toDouble(),
+                kcal = scaled.kcal,
+                proteinG = scaled.proteinG,
+                fatG = scaled.fatG,
+                carbG = scaled.carbG,
+                createdAt = System.currentTimeMillis(),
+            )
+        )
+        sessionAdded++
+        cardProduct = null
+        return true
+    }
+
+    /** «Заполнить позже» после 3 MISS (ТЗ §4.14). */
+    fun fillLater() {
+        val code = missCode ?: return
+        missQueue.enqueue(code)
+        missCode = null
+        consecutiveMisses = 0
+    }
+
+    /** Ручная карточка «Вручную» из MISS-оффера. */
+    fun createManual(
+        name: String, kcal: Double, protein: Double, fat: Double, carb: Double,
+    ): Boolean {
+        if (name.isBlank() || kcal <= 0.0) return false
+        val id = userProducts.create(
+            name = name.trim(), kcal100g = kcal,
+            protein100g = protein, fat100g = fat, carb100g = carb,
+            gtin = digitsOrNull(query),
+        )
+        missCode = null
+        consecutiveMisses = 0
+        results = listOfNotNull(results.find { it.gtin == digitsOrNull(query) }) + results
+        // Перечитаем каскадом: usr-запись попадёт через user_products по коду.
+        if (digitsOrNull(query) != null) {
+            val p = catalog.searchLocal(name.trim()).firstOrNull { it.name == name.trim() }
+            if (p != null) cardProduct = p.copy(id = id)
+        }
+        return true
+    }
+
+    private fun digitsOrNull(s: String): String? =
+        s.trim().takeIf { it.isNotBlank() && it.all { ch -> ch.isDigit() } && it.length >= 8 }
+
+    private suspend fun lookupQuiet(code: String, raw: String): Product? =
+        try {
+            catalog.lookupCode(code, raw)
+        } catch (_: OffRateLimited) {
+            rateLimited = true
+            null
+        } catch (_: IOException) {
+            offline = true
+            null
+        } catch (_: Exception) {
+            offline = true
+            null
+        }
+
+    sealed interface DecodedOutcome {
+        data class Found(val product: Product) : DecodedOutcome
+        data class Miss(val code: String, val checksumOk: Boolean) : DecodedOutcome
+    }
+}

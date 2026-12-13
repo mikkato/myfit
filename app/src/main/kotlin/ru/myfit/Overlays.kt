@@ -18,6 +18,9 @@ class Overlays {
     var scannerOpen by mutableStateOf(false)
     var productSheet by mutableStateOf<String?>(null)
     var gramsSheet by mutableStateOf<String?>(null)
+    // M2: подбор товара (CatalogLookup-оверлей) и ручная карточка из MISS-оффера.
+    var lookupOpen by mutableStateOf(false)
+    var manualOpen by mutableStateOf(false)
 
     companion object {
         val Saver: Saver<Overlays, Any> = mapSaver(
@@ -26,6 +29,8 @@ class Overlays {
                     "scannerOpen" to it.scannerOpen,
                     "productSheet" to it.productSheet,
                     "gramsSheet" to it.gramsSheet,
+                    "lookupOpen" to it.lookupOpen,
+                    "manualOpen" to it.manualOpen,
                 )
             },
             restore = {
@@ -33,6 +38,8 @@ class Overlays {
                     scannerOpen = it["scannerOpen"] as? Boolean ?: false
                     productSheet = it["productSheet"] as? String
                     gramsSheet = it["gramsSheet"] as? String
+                    lookupOpen = it["lookupOpen"] as? Boolean ?: false
+                    manualOpen = it["manualOpen"] as? Boolean ?: false
                 }
             },
         )

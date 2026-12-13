@@ -7,7 +7,11 @@ package ru.myfit.model
 
 /** Формула ВОО (profiles.formula: 'auto' | 'msj' | 'hb' | 'katch', ТЗ §4.8 ред. 13.12). */
 enum class Formula(val dbKey: String) {
-    /** Katch-McArdle при наличии body_fat_pct, иначе MSJ (заморожено, требование владельца). */
+    /**
+     * Katch-McArdle при body_fat_pct != null **и bf_source == MANUAL**, иначе MSJ
+     * (заморожено, требование владельца + гейт ТЗ §5.5 C-1: оценка по фото
+     * Кэтч не включает). Явный выбор KATCH пользователем возможен всегда.
+     */
     AUTO("auto"),
     MSJ("msj"),
     HB("hb"),
@@ -16,6 +20,22 @@ enum class Formula(val dbKey: String) {
 
     companion object {
         fun fromKey(key: String): Formula? = entries.firstOrNull { it.dbKey == key }
+    }
+}
+
+/**
+ * Происхождение % жира (profiles.bf_source CHECK ('manual','photo'), ТЗ §5.5
+ * v1.1 C-1): 'manual' — ручной ввод/правка (включает Katch в режиме 'auto');
+ * 'photo' — применение визуальной оценки (в 'auto' Кэтч ЗАПРЕЩЁН, считаем MSJ —
+ * грубая оценка с ошибкой >10 п.п. не должна ускорять норму).
+ */
+enum class BfSource(val dbKey: String) {
+    MANUAL("manual"),
+    PHOTO("photo"),
+    ;
+
+    companion object {
+        fun fromKey(key: String): BfSource? = entries.firstOrNull { it.dbKey == key }
     }
 }
 
@@ -54,6 +74,8 @@ data class Profile(
     val heightCm: Double,
     val activity: ActivityLevel,
     val bodyFatPct: Double? = null, // опц.; при наличии включает Кэтч-Мак-Олди (ТЗ §3.3/§4.8)
+    /** Происхождение BF (ТЗ §5.5 C-1): PHOTO блокирует Katch в режиме AUTO. */
+    val bfSource: BfSource = BfSource.MANUAL,
     val formula: Formula = Formula.AUTO,
     val goal: Goal = Goal.MAINTAIN,
     val kcalDeltaPct: Int = 0, // диапазон −25..+20 (ТЗ §4.8)
@@ -70,6 +92,13 @@ data class Norms(
     val proteinG: Double,
     val fatG: Double,
     val carbG: Double,
+    /**
+     * Флаг гейта РПП (ТЗ §3.3/§5.5 C-11): итоговый targetKcal ниже пола
+     * 1200 ккал (Ж) / 1500 ккал (М) — UI обязан показать предупреждение
+     * (bannerErrBg в NormsCard). Ставится и на ручной override (пол не
+     * перекрывает, но предупреждение требуется); блокировка — решение UI.
+     */
+    val needsFloorWarning: Boolean = false,
 )
 
 /** Возраст по дате рождения (группировочный ключ — локальная дата). */

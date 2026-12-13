@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Служебные строки FGS-счётчика шагов (ТЗ §6.2 Tier 0). Нейтральные
+         формулировки, без трек-текста (правило ТЗ §4.15). -->
+    <string name="mf_health_channel_name">Счётчик активности</string>
+    <string name="mf_health_notification_title">Счётчик активности включён</string>
+</resources>

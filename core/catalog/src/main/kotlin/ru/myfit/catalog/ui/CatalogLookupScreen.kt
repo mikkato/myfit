@@ -1,0 +1,132 @@
+package ru.myfit.catalog.ui
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import ru.myfit.model.MealType
+import ru.myfit.model.Product
+import ru.myfit.ui.MfIcons
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import ru.myfit.ui.MfSize
+import ru.myfit.ui.MfSpace
+import ru.myfit.ui.MfText
+
+/**
+ * CatalogLookup-оверлей (ТЗ §5.1 п.1: onDecoded ведёт сюда; UI-док §2.4):
+ * поле поиска + кнопка «Сканировать ещё» + выдача (ProductImage слева,
+ * имя, ккал/100г). Каскад ищет вызывающий (app-wired callback [onSearch]):
+ * экран-хост держит нормализацию и репозитории, экран — только состояние
+ * ввода/выдачи. MISS (пустая выдача по коду) → [MissScreen] показывает хост
+ * через [missCode].
+ */
+@Composable
+fun CatalogLookupScreen(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    results: List<Product>,
+    missCode: String?,
+    isOffline: Boolean,
+    consecutiveMisses: Int,
+    sessionAdded: Int,
+    onScanMore: () -> Unit,
+    onSearch: () -> Unit,
+    onPick: (Product) -> Unit,
+    onManualCreate: () -> Unit,
+    onFillLater: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier.fillMaxWidth().padding(horizontal = MfSpace.s4)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            OutlinedTextField(
+                value = query,
+                onValueChange = onQueryChange,
+                label = { Text("Поиск товара или код") },
+                singleLine = true,
+                modifier = Modifier.weight(1f).heightIn(min = MfSize.inputHit),
+            )
+            // Сканировать ещё — хит ≥48 dp (MfSize.iconBtnHit).
+            IconButton(onClick = onScanMore, modifier = Modifier.heightIn(min = MfSize.hitMin)) {
+                Icon(MfIcons.Scan, contentDescription = "Сканировать ещё")
+            }
+        }
+        Spacer(Modifier.height(MfSpace.s2))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            TextButton(onClick = onSearch) { Text("Искать") }
+            if (sessionAdded > 0) {
+                Text(
+                    "Сессия: +$sessionAdded",
+                    style = MfText.labelLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+        }
+        if (missCode != null) {
+            MissScreen(
+                code = missCode,
+                consecutiveMisses = consecutiveMisses,
+                isOffline = isOffline,
+                onManual = onManualCreate,
+                onFillLater = if (consecutiveMisses >= 3) onFillLater else null,
+            )
+        } else {
+            LazyColumn(modifier = Modifier.fillMaxWidth()) {
+                items(results, key = { "${it.source}:${it.gtin ?: it.name}" }) { p ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = MfSize.rowEntryMin)
+                            .clickable { onPick(p) }
+                            .padding(vertical = MfSpace.s2),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        ProductImage(gtin = p.gtin, name = p.name, size = MfSize.avatarSize)
+                        Spacer(Modifier.width(MfSpace.s3))
+                        Column(Modifier.weight(1f)) {
+                            Text(p.name, style = MfText.titleSmall)
+                            Text(
+                                "${p.nutriments.kcal100g.toInt()} ккал/100 г",
+                                style = MfText.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+            }
+            if (results.isEmpty() && query.isNotBlank()) {
+                Text(
+                    if (isOffline) "В офлайн-срезе не найдено — включите сеть"
+                    else "Ничего не найдено. Отсканируйте код или создайте товар вручную.",
+                    style = MfText.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = MfSpace.s3),
+                )
+            }
+        }
+    }
+}
