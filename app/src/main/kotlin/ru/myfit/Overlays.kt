@@ -42,6 +42,8 @@ class Overlays {
     var trendsOpen by mutableStateOf(false)
     /** Оверлей «Отчёты» (REPORTS-DESIGN §5.4; генеративные отчёты, волна 2). */
     var reportsOpen by mutableStateOf(false)
+    /** Оверлей «Синхронизация» (SYNC-DESIGN S-12; Yandex.Disk, волна 1). */
+    var syncOpen by mutableStateOf(false)
     // М4.7 «Обзор прошлых дней»: календарь выбора дня Дневника (диалог —
     // собственный back, в цепочке closeTopmost не участвует).
     var datePickerOpen by mutableStateOf(false)
@@ -69,6 +71,7 @@ class Overlays {
         if (huaweiImportOpen) { huaweiImportOpen = false; return true }
         if (trendsOpen) { trendsOpen = false; return true }
         if (reportsOpen) { reportsOpen = false; return true }
+        if (syncOpen) { syncOpen = false; return true }
         if (weightOpen) { weightOpen = false; return true }
         if (backupOpen) { backupOpen = false; return true }
         if (myProductsOpen) { myProductsOpen = false; return true }
@@ -96,6 +99,7 @@ class Overlays {
                     "huaweiImportOpen" to it.huaweiImportOpen,
                     "trendsOpen" to it.trendsOpen,
                     "reportsOpen" to it.reportsOpen,
+                    "syncOpen" to it.syncOpen,
                     "datePickerOpen" to it.datePickerOpen,
                 )
             },
@@ -118,6 +122,7 @@ class Overlays {
                     huaweiImportOpen = it["huaweiImportOpen"] as? Boolean ?: false
                     trendsOpen = it["trendsOpen"] as? Boolean ?: false
                     reportsOpen = it["reportsOpen"] as? Boolean ?: false
+                    syncOpen = it["syncOpen"] as? Boolean ?: false
                     datePickerOpen = it["datePickerOpen"] as? Boolean ?: false
                 }
             },

@@ -14,6 +14,8 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         val container = (application as MyFitApp).container
+        // OAuth-редирект, пришедший холодной строкой (myfit://oauth, SYNC-DESIGN §5.2).
+        intent?.dataString?.let { container.offerOAuthRedirect(it) }
         setContent {
             MyFitTheme {
                 MainScreen(
@@ -38,8 +40,12 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        // OAuth-редирект живой активности (SYNC-DESIGN §5.2): не recreate — state Compose жив.
+        intent.dataString?.let { container?.offerOAuthRedirect(it) }
         if (intent.hasExtra(EXTRA_OPEN_DIARY) || intent.hasExtra(EXTRA_OPEN_WEIGH_IN)) recreate()
     }
+
+    private val container get() = (application as? MyFitApp)?.container
 
     companion object {
         /** Экстра «открыть Дневник» — цель тапа по уведомлению напоминания. */

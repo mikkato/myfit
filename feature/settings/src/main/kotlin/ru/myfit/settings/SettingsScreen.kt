@@ -61,6 +61,7 @@ fun SettingsScreen(
     onOpenHuaweiImport: () -> Unit = {},
     onOpenTrends: () -> Unit = {},
     onOpenReports: () -> Unit = {},
+    onOpenSync: () -> Unit = {},
     // A-M4 «Напоминания» (ТЗ §4.15, UI-DOC §8.6): состояние строк поставляет
     // :app (ReminderStore), тумблер/время — обратно колбэками (там же
     // ReminderStore.set + ReminderScheduler.schedule). feature:settings не
@@ -204,6 +205,13 @@ fun SettingsScreen(
                 subtitle = "Недельные и месячные отчёты с ИИ-анализом",
                 glyph = MfGlyph.sparkles,
                 onClick = onOpenReports,
+            )
+            // Синхронизация Yandex.Disk (SYNC-DESIGN S-12): оверлей «Синхронизация» (:app).
+            SettingsRow(
+                title = "Синхронизация",
+                subtitle = "Резервные копии на Яндекс Диске, вход через Yandex ID",
+                glyph = MfGlyph.cloudsync,
+                onClick = onOpenSync,
             )
         }
 

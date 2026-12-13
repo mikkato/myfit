@@ -66,6 +66,9 @@ import ru.myfit.diary.DiaryScreen
 import ru.myfit.diary.WeighInDialog
 import ru.myfit.health.ReminderKind
 import ru.myfit.inference.LlmEndpointRepository
+import ru.myfit.settings.SyncAuthState
+import ru.myfit.settings.SyncPullPlanUi
+import ru.myfit.settings.SyncScreen
 import ru.myfit.reports.ReportSpec
 import ru.myfit.reports.ReportSummary
 import ru.myfit.reports.SavedReport
@@ -435,6 +438,31 @@ fun MainScreen(
     var reportsError by remember { mutableStateOf<String?>(null) }
     // Открытый отчёт переживает поворот: в Saver — только id, md перечитаем.
     val reportPreviewId = rememberSaveable { mutableStateOf<Long?>(null) }
+
+    // ── Синхронизация Yandex.Disk (SYNC-DESIGN §5/§8): оверлей «Синхронизация»,
+    // панель :feature:settings безContext-чистая, сеть — здесь на IO. ─────────
+    var syncBusy by remember { mutableStateOf(false) }
+    var syncStatus by remember { mutableStateOf<String?>(null) }
+    var syncError by remember { mutableStateOf<String?>(null) }
+    var syncAuthorized by remember { mutableStateOf(false) }
+    var syncWaiting by remember { mutableStateOf(false) }
+    var syncLastSyncAt by remember { mutableStateOf<String?>(null) }
+    // План pull: UI-модель панели + скачанный json (подтверждение применяет его).
+    var syncPullPlan by remember { mutableStateOf<SyncPullPlanUi?>(null) }
+    var syncPullJson by remember { mutableStateOf<String?>(null) }
+
+    fun syncRefreshState() {
+        syncAuthorized = container.syncTokens.isAuthorized()
+        syncWaiting = container.syncTokens.pkcePending() != null
+        val lastMs = container.syncKv.getLong("yd_last_sync_at", 0L)
+        syncLastSyncAt = if (lastMs > 0L) {
+            java.text.SimpleDateFormat("dd.MM.yyyy HH:mm", java.util.Locale.forLanguageTag("ru"))
+                .format(java.util.Date(lastMs))
+        } else null
+    }
+    LaunchedEffect(overlays.syncOpen) {
+        if (overlays.syncOpen) syncRefreshState()
+    }
     LaunchedEffect(overlays.reportsOpen) {
         if (!overlays.reportsOpen) return@LaunchedEffect
         reportsSummaries = withContext(Dispatchers.IO) {
@@ -445,6 +473,164 @@ fun MainScreen(
                 runCatching { container.reportsRepository.get(id) }.getOrNull()
             }
             if (loaded != null) reportsStage = ReportsStage.Preview(loaded)
+        }
+    }
+
+    // Возврат OAuth-редиректа (myfit://oauth?code&state, §5.2): обмен кода на токены.
+    LaunchedEffect(Unit) {
+        container.oauthRedirectUri.collect { uriStr ->
+            if (uriStr == null) return@collect
+            container.oauthRedirectUri.value = null
+            val pending = container.syncTokens.pkcePending()
+            val uri = android.net.Uri.parse(uriStr)
+            val code = uri.getQueryParameter("code")
+            val state = uri.getQueryParameter("state")
+            val error = uri.getQueryParameter("error")
+            syncBusy = true
+            syncError = null
+            val outcome = withContext(Dispatchers.IO) {
+                runCatching {
+                    require(code != null && pending != null && state == pending.state) {
+                        if (error != null) "Яндекс отклонил вход. Попробуйте ещё раз."
+                        else "Ссылка входа устарела. Начните вход заново."
+                    }
+                    val bundle = container.syncOAuth.exchangeCode(code, pending.codeVerifier)
+                    container.syncTokens.saveTokens(bundle)
+                    container.syncTokens.clearPkcePending()
+                }
+            }
+            syncBusy = false
+            if (outcome.isFailure) {
+                syncError = outcome.exceptionOrNull()?.message
+                    ?: "Не удалось завершить вход. Попробуйте ещё раз."
+            }
+            syncRefreshState()
+        }
+    }
+
+    fun syncLogin() {
+        val pending = ru.myfit.sync.PkcePending(
+            codeVerifier = ru.myfit.sync.Pkce.newCodeVerifier(),
+            state = ru.myfit.sync.Pkce.newState(),
+            startedAtMs = System.currentTimeMillis(),
+        )
+        container.syncTokens.savePkcePending(pending)
+        val url = container.syncOAuth.buildAuthUrl(
+            pending, container.syncTokens.deviceId().orEmpty(),
+            container.syncTokens.deviceName(),
+        )
+        runCatching {
+            context.startActivity(
+                android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url)),
+            )
+        }.onFailure { syncError = "Не удалось открыть браузер для входа." }
+        syncRefreshState()
+    }
+
+    fun syncManualCode(code: String) {
+        val pending = container.syncTokens.pkcePending()
+        if (pending == null || code.isBlank()) return
+        syncBusy = true
+        syncError = null
+        scope.launch {
+            val outcome = withContext(Dispatchers.IO) {
+                runCatching {
+                    val bundle = container.syncOAuth.exchangeCode(code, pending.codeVerifier)
+                    container.syncTokens.saveTokens(bundle)
+                    container.syncTokens.clearPkcePending()
+                }
+            }
+            syncBusy = false
+            if (outcome.isFailure) {
+                syncError = outcome.exceptionOrNull()?.message
+                    ?: "Код не подошёл. Проверьте и повторите."
+            }
+            syncRefreshState()
+        }
+    }
+
+    fun syncPush() {
+        syncBusy = true
+        syncError = null
+        syncStatus = null
+        scope.launch {
+            val outcome = withContext(Dispatchers.IO) {
+                runCatching {
+                    val json = BackupExportImport.exportJson(container.dataSqlGateway())
+                    container.syncEngine.push(json)
+                }
+            }
+            syncBusy = false
+            when {
+                outcome.isFailure -> syncError = "Не удалось выгрузить на Диск. Попробуйте ещё раз."
+                outcome.getOrNull() is ru.myfit.sync.PushOutcome.Conflict ->
+                    syncError = "На Диске есть более свежая копия другого устройства. " +
+                        "Загрузите её или выгрузите повторно с перезаписью."
+                else -> syncStatus = "Копия выгружена на Диск."
+            }
+            syncRefreshState()
+        }
+    }
+
+    fun syncPlanPull() {
+        syncBusy = true
+        syncError = null
+        scope.launch {
+            val outcome = withContext(Dispatchers.IO) { runCatching { container.syncEngine.planPull() } }
+            syncBusy = false
+            val plan = outcome.getOrNull()
+            if (plan == null) {
+                syncError = "Не удалось получить копию с Диска. Попробуйте ещё раз."
+            } else {
+                val fmt = java.text.SimpleDateFormat("dd.MM.yyyy HH:mm", java.util.Locale.forLanguageTag("ru"))
+                val local = container.syncEngine.lastLocalSnapshot()
+                syncPullJson = plan.remoteJson
+                syncPullPlan = SyncPullPlanUi(
+                    remoteExportedAtLabel = fmt.format(java.util.Date(plan.remoteExportedAtMs)),
+                    localLabel = if (local.second != null && local.first > 0L) fmt.format(java.util.Date(local.first)) else null,
+                    newerRemote = plan.remoteNewerThanLocal,
+                )
+            }
+        }
+    }
+
+    fun syncApplyPull() {
+        val json = syncPullJson ?: return
+        syncBusy = true
+        syncError = null
+        scope.launch {
+            val outcome = withContext(Dispatchers.IO) {
+                runCatching {
+                    BackupExportImport.import(container.dataSqlGateway(), json)
+                    container.syncEngine.recordPulled(json)
+                }
+            }
+            syncBusy = false
+            syncPullPlan = null
+            syncPullJson = null
+            if (outcome.isFailure) {
+                syncError = "Копия с Диска не применилась. Данные на устройстве не изменены."
+            } else {
+                syncStatus = "Копия с Диска загружена и слита."
+            }
+            syncRefreshState()
+        }
+    }
+
+    fun syncLogout() {
+        syncBusy = true
+        scope.launch {
+            val token = withContext(Dispatchers.IO) {
+                runCatching { container.syncTokens.ensureFreshToken() }.getOrNull()
+            }
+            if (token != null) {
+                withContext(Dispatchers.IO) { runCatching { container.syncOAuth.revoke(token) } }
+            }
+            container.syncTokens.logout()
+            syncBusy = false
+            syncStatus = null
+            syncError = null
+            syncRefreshState()
         }
     }
 
@@ -632,6 +818,7 @@ fun MainScreen(
                 onOpenHuaweiImport = { overlays.huaweiImportOpen = true },
                 onOpenTrends = { overlays.trendsOpen = true },
                 onOpenReports = { overlays.reportsOpen = true },
+                onOpenSync = { overlays.syncOpen = true },
                 hcAvailable = hcAvailable,
                 hcGranted = hcGranted,
                 onRequestHcPermissions = {
@@ -1054,6 +1241,36 @@ fun MainScreen(
                     bodyFatPctDelta90 = deltaOf { it.bodyFatPct },
                     vo2Max = latestVitals?.vo2Max,
                     vo2MaxDelta90 = deltaOf { it.vo2Max },
+                )
+            }
+        }
+
+        // ── Синхронизация Yandex.Disk (SYNC-DESIGN §5): оверлей «Синхронизация». ─
+        if (overlays.syncOpen) {
+            MfOverlayScreen(onClose = { overlays.syncOpen = false }, title = "Синхронизация") {
+                SyncScreen(
+                    onLogin = { syncLogin() },
+                    onCancelLogin = {
+                        container.syncTokens.clearPkcePending()
+                        syncRefreshState()
+                    },
+                    onPush = { syncPush() },
+                    onConfirmPull = { syncPlanPull() },
+                    onPullConfirmed = { syncApplyPull() },
+                    onManualCode = { syncManualCode(it) },
+                    onLogout = { syncLogout() },
+                    onDismissPull = { syncPullPlan = null },
+                    authState = when {
+                        BuildConfig.YANDEX_CLIENT_ID.isBlank() -> SyncAuthState.NotConfigured
+                        syncAuthorized -> SyncAuthState.LoggedIn("Яндекс Диск")
+                        syncWaiting -> SyncAuthState.WaitingCode
+                        else -> SyncAuthState.NotLoggedIn
+                    },
+                    busy = syncBusy,
+                    statusMessage = syncStatus,
+                    lastSyncAt = syncLastSyncAt,
+                    pullPlan = syncPullPlan,
+                    errorLine = syncError,
                 )
             }
         }

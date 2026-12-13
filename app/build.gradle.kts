@@ -26,6 +26,16 @@ android {
         versionName = "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk { abiFilters += requestedAbis ?: listOf("arm64-v8a") }
+        // OAuth-клиент Yandex.Disk (SYNC-DESIGN S-4/S-14): id из local.properties,
+        // в репозиторий не попадает; "" = «клиент не настроен» (панель блокирует вход).
+        buildConfigField(
+            "String", "YANDEX_CLIENT_ID",
+            "\"" + (project.findProperty("myfit.yandex.clientId") as String? ?: "") + "\"",
+        )
+        buildConfigField(
+            "String", "YANDEX_MANUAL_CODE",
+            "\"" + (project.findProperty("myfit.yandex.manualCode") as String? ?: "false") + "\"",
+        )
     }
 
     buildTypes {
@@ -59,6 +69,7 @@ dependencies {
     implementation(project(":core:nutrition"))
     implementation(project(":core:charts"))
     implementation(project(":core:reports"))
+    implementation(project(":core:sync"))
     implementation(project(":core:ui"))
     implementation(project(":core:catalog"))
     implementation(project(":core:health"))

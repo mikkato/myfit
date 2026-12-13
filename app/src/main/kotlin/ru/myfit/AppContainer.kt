@@ -182,6 +182,61 @@ class AppContainer(private val app: Application) {
         ru.myfit.reports.ReportGenerator(engineProvider = { reportsEngine() })
     }
 
+    // ── Синхронизация Yandex.Disk (SYNC-DESIGN §8-Р7): sync-граф ────────────
+    /** OAuth-редирект myfit://oauth: MainActivity кладёт URI, панель забирает one-shot. */
+    val oauthRedirectUri = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
+
+    fun offerOAuthRedirect(uri: String) {
+        if (uri.startsWith("myfit://oauth")) oauthRedirectUri.value = uri
+    }
+
+    /** KV панели синхронизации (yd_* ключи) — открыт для :app-проводки состояния. */
+    val syncKv: ru.myfit.sync.SyncKv by lazy {
+        object : ru.myfit.sync.SyncKv {
+            override fun getString(key: String, default: String?): String? =
+                settings.getString(key, default)
+
+            override fun putString(key: String, value: String?) = settings.putString(key, value)
+            override fun getLong(key: String, default: Long): Long = settings.getLong(key, default)
+            override fun putLong(key: String, value: Long) = settings.putLong(key, value)
+            override fun remove(key: String) = settings.remove(key)
+        }
+    }
+
+    /** Тот же SecretCipher/Keystore, что LLM-ключи (урок P1-2 — не SharedPreferences). */
+    private val syncSecrets: ru.myfit.sync.SyncSecretStore by lazy {
+        object : ru.myfit.sync.SyncSecretStore {
+            override fun encode(plaintext: String): String? = ru.myfit.data.SecretCipher.encode(plaintext)
+            override fun decode(stored: String): String? = ru.myfit.data.SecretCipher.decode(stored)
+            override fun mask(plaintext: String): String = ru.myfit.data.SecretCipher.mask(plaintext)
+        }
+    }
+
+    val syncTransport: ru.myfit.sync.DiskTransport by lazy { ru.myfit.sync.HttpsDiskTransport() }
+
+    val syncOAuth: ru.myfit.sync.YandexOAuthClient by lazy {
+        ru.myfit.sync.YandexOAuthClient(syncTransport, BuildConfig.YANDEX_CLIENT_ID)
+    }
+
+    val syncTokens: ru.myfit.sync.TokenRepository by lazy {
+        ru.myfit.sync.TokenRepository(syncKv, syncSecrets, syncOAuth).also {
+            it.ensureDevice()
+            if (it.deviceName().isBlank()) it.setDeviceName(android.os.Build.MODEL)
+        }
+    }
+
+    val syncDisk: ru.myfit.sync.DiskApi by lazy {
+        ru.myfit.sync.DiskApi(
+            transport = syncTransport,
+            tokenProvider = { syncTokens.ensureFreshToken() },
+            onUnauthorized = { syncTokens.forceRefresh() },
+        )
+    }
+
+    val syncEngine: ru.myfit.sync.SyncEngine by lazy {
+        ru.myfit.sync.SyncEngine(syncDisk, syncTokens, syncKv)
+    }
+
     /**
      * Движок для отчётов: первый включённый LLM-эндпоинт (ТЗ §7.1); null —
      * эндпоинтов нет → генератор уходит в сухой режим (§7.1 dry).

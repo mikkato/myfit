@@ -32,6 +32,7 @@ object MfGlyph {
     val scale: Int = UiR.drawable.ui3_scale
     val chip: Int = UiR.drawable.ui3_chip
     val sparkles: Int = UiR.drawable.ui3_sparkles
+    val cloudsync: Int = UiR.drawable.ui3_cloudsync
     val moon: Int = UiR.drawable.ui3_moon
     val glass: Int = UiR.drawable.ui3_glass
     val flame: Int = UiR.drawable.ui3_flame
