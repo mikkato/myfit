@@ -5,10 +5,16 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
 import ru.myfit.model.ActivityLevel
+import ru.myfit.model.ActivityType
+import ru.myfit.model.Alcohol
 import ru.myfit.model.BfSource
+import ru.myfit.model.CookingStyle
+import ru.myfit.model.DietStyle
 import ru.myfit.model.Formula
 import ru.myfit.model.Goal
 import ru.myfit.model.Profile
+import ru.myfit.model.SnackHabit
+import ru.myfit.model.Smoking
 import ru.myfit.model.Sex
 
 /**
@@ -99,5 +105,80 @@ class ProfileFormLogicTest {
         assertEquals(-15, ProfileFormLogic.defaultDeltaPct(Goal.LOSS))
         assertEquals(0, ProfileFormLogic.defaultDeltaPct(Goal.MAINTAIN))
         assertEquals(10, ProfileFormLogic.defaultDeltaPct(Goal.GAIN))
+    }
+
+    // ── Анкета (ТЗ §4.8 v1.2, 13.12) ─────────────────────────────────────────
+
+    @Test
+    fun `anketa fields flow into built profile`() {
+        val p = ProfileFormLogic.buildProfile(
+            sex = Sex.FEMALE, birthDate = "1990-05-04", heightCmText = "170",
+            activity = ActivityLevel.MODERATE, goal = Goal.LOSS, deltaPctText = "-15",
+            initial = null, nowMs = 42L,
+            activityType = ActivityType.OFFICE,
+            typicalMeals = listOf("Овсянка", "Курица-гриль"),
+            mealFreq = 4,
+            snackHabit = SnackHabit.SWEET,
+            waterCups = 5,
+            sleepHours = 7,
+            alcohol = Alcohol.OCCASIONAL,
+            smoking = Smoking.NO,
+            dietStyle = DietStyle.KETO,
+            foodDislikes = "  грибы, манка  ",
+            cookingStyle = CookingStyle.HOME,
+        )!!
+        assertEquals(ActivityType.OFFICE, p.activityType)
+        assertEquals(listOf("Овсянка", "Курица-гриль"), p.typicalMeals)
+        assertEquals(4, p.mealFreq)
+        assertEquals(SnackHabit.SWEET, p.snackHabit)
+        assertEquals(5, p.waterCups)
+        assertEquals(7, p.sleepHours)
+        assertEquals(Alcohol.OCCASIONAL, p.alcohol)
+        assertEquals(Smoking.NO, p.smoking)
+        assertEquals(DietStyle.KETO, p.dietStyle)
+        assertEquals("грибы, манка", p.foodDislikes) // trim
+        assertEquals(CookingStyle.HOME, p.cookingStyle)
+    }
+
+    @Test
+    fun `empty anketa stores nulls and never blocks save`() {
+        val p = build()!!
+        assertNull(p.activityType)
+        assertNull(p.typicalMeals) // пустой список → null
+        assertNull(p.mealFreq)
+        assertNull(p.snackHabit)
+        assertNull(p.waterCups)
+        assertNull(p.sleepHours)
+        assertNull(p.alcohol)
+        assertNull(p.smoking)
+        assertNull(p.dietStyle)
+        assertNull(p.foodDislikes) // пустая строка → null
+        assertNull(p.cookingStyle)
+    }
+
+    @Test
+    fun `blank foodDislikes trimmed to null`() {
+        val p = ProfileFormLogic.buildProfile(
+            sex = Sex.FEMALE, birthDate = "1990-05-04", heightCmText = "170",
+            activity = ActivityLevel.MODERATE, goal = Goal.LOSS, deltaPctText = "-15",
+            initial = null, nowMs = 42L, foodDislikes = "   ",
+        )!!
+        assertNull(p.foodDislikes)
+    }
+
+    @Test
+    fun `parseMealInput splits csv trims and dedupes`() {
+        assertEquals(
+            listOf("Овсянка", "Курица-гриль"),
+            ProfileFormLogic.parseMealInput("  Овсянка, Курица-гриль,Овсянка, , "),
+        )
+        assertEquals(emptyList<String>(), ProfileFormLogic.parseMealInput(" , , "))
+    }
+
+    @Test
+    fun `mealsToJsonOrNull empty is null and json is array`() {
+        assertNull(ProfileFormLogic.mealsToJsonOrNull(emptyList()))
+        val json = ProfileFormLogic.mealsToJsonOrNull(listOf("Борщ", "Плов"))
+        assertEquals("""["Борщ","Плов"]""", json)
     }
 }

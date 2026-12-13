@@ -141,6 +141,12 @@ class SchemaV01Test {
             assertTrue(first.containsKey("scan_miss_queue"))
             assertTrue(first.containsKey("mf_reminders"))
             assertTrue(first.getValue("body_photos").contains("prompt_ver"))
+            // анкета владельца (v1.2, 13.12) — колонки profiles на месте
+            assertTrue(first.getValue("profiles").containsAll(listOf(
+                "activity_type", "typical_meals", "meal_freq", "snack_habit",
+                "water_cups", "sleep_hours", "alcohol", "smoking", "diet_style",
+                "food_dislikes", "cooking_style",
+            )))
         }
     }
 

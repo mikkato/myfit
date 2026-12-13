@@ -33,4 +33,9 @@ dependencies {
     testImplementation(libs.junit)
     // Хост-тесты схемы на реальном SQLite (ТЗ §11.1: sqlite-jdbc — только тесты).
     testImplementation(libs.sqlite.jdbc)
+    // org.json — платформы Android в рантайме (анкета typical_meals, §4.8 v1.2);
+    // compileOnly чтобы не дублировать классы (паттерн :core:catalog),
+    // testImplementation — хост-тестам.
+    compileOnly(libs.json)
+    testImplementation(libs.json)
 }

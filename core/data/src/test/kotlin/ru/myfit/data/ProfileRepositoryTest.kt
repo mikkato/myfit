@@ -5,11 +5,17 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import ru.myfit.model.ActivityLevel
+import ru.myfit.model.ActivityType
+import ru.myfit.model.Alcohol
 import ru.myfit.model.BfSource
+import ru.myfit.model.CookingStyle
+import ru.myfit.model.DietStyle
 import ru.myfit.model.Formula
 import ru.myfit.model.Goal
 import ru.myfit.model.Norms
 import ru.myfit.model.Profile
+import ru.myfit.model.SnackHabit
+import ru.myfit.model.Smoking
 import ru.myfit.model.Sex
 import java.sql.Connection
 import java.sql.DriverManager
@@ -169,5 +175,78 @@ class ProfileRepositoryTest {
         assertEquals(setOf("2026-12-12", "2026-12-13"), all.keys)
         assertEquals(2240.0, all.getValue("2026-12-12").targetKcal, 1e-9)
         assertTrue(all.getValue("2026-12-13").targetKcal > all.getValue("2026-12-12").targetKcal)
+    }
+
+    // ── Анкета владельца (ТЗ §4.8 v1.2, 13.12) ───────────────────────────────
+
+    @Test
+    fun `anketa round_trip preserves all questionnaire fields`() {
+        val f = Fixture()
+        val p = profile().copy(
+            activityType = ActivityType.ON_FOOT,
+            typicalMeals = listOf("Овсянка", "Курица-гриль", "Борщ"),
+            mealFreq = 4,
+            snackHabit = SnackHabit.SWEET,
+            waterCups = 5,
+            sleepHours = 7,
+            alcohol = Alcohol.OCCASIONAL,
+            smoking = Smoking.QUIT,
+            dietStyle = DietStyle.HALAL,
+            foodDislikes = "грибы, манка",
+            cookingStyle = CookingStyle.MIXED,
+        )
+        f.repo.save(p)
+        assertEquals(p, f.repo.load())
+    }
+
+    @Test
+    fun `empty anketa round_trips as nulls`() {
+        val f = Fixture()
+        f.repo.save(profile())
+        val loaded = f.repo.load()!!
+        assertNull(loaded.activityType)
+        assertNull(loaded.typicalMeals)
+        assertNull(loaded.mealFreq)
+        assertNull(loaded.snackHabit)
+        assertNull(loaded.waterCups)
+        assertNull(loaded.sleepHours)
+        assertNull(loaded.alcohol)
+        assertNull(loaded.smoking)
+        assertNull(loaded.dietStyle)
+        assertNull(loaded.foodDislikes)
+        assertNull(loaded.cookingStyle)
+    }
+
+    @Test
+    fun `meals json helper round trip and broken json tolerated`() {
+        val json = ProfileRepository.mealsToJson(listOf("Овсянка", "Курица-гриль"))
+        assertEquals(listOf("Овсянка", "Курица-гриль"), ProfileRepository.parseMealsJson(json))
+        assertNull(ProfileRepository.parseMealsJson("{не json"))
+        assertNull(ProfileRepository.parseMealsJson("{\"a\":1}"))
+        // пустые/пробельные элементы вычищаются
+        assertEquals(
+            listOf("Каша"),
+            ProfileRepository.parseMealsJson("""["Каша","  ",""]"""),
+        )
+    }
+
+    @Test
+    fun `check constraints reject bad anketa values`() {
+        val f = Fixture()
+        f.repo.save(profile())
+        for (bad in listOf(
+            "UPDATE profiles SET meal_freq=7 WHERE id=1",
+            "UPDATE profiles SET water_cups=16 WHERE id=1",
+            "UPDATE profiles SET sleep_hours=15 WHERE id=1",
+            "UPDATE profiles SET smoking='sometimes' WHERE id=1",
+            "UPDATE profiles SET diet_style='carnivore' WHERE id=1",
+        )) {
+            runCatching {
+                f.conn.createStatement().use { s -> s.execute(bad) }
+            }.onSuccess { error("CHECK не сработал: $bad") }
+        }
+        // smoking NULL допустим
+        f.conn.createStatement().use { s -> s.execute("UPDATE profiles SET smoking=NULL WHERE id=1") }
+        assertNull(f.repo.load()!!.smoking)
     }
 }

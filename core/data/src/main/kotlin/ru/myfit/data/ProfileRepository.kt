@@ -1,11 +1,19 @@
 package ru.myfit.data
 
+import org.json.JSONArray
+import org.json.JSONException
 import ru.myfit.model.ActivityLevel
+import ru.myfit.model.ActivityType
+import ru.myfit.model.Alcohol
 import ru.myfit.model.BfSource
+import ru.myfit.model.CookingStyle
+import ru.myfit.model.DietStyle
 import ru.myfit.model.Formula
 import ru.myfit.model.Goal
 import ru.myfit.model.Norms
 import ru.myfit.model.Profile
+import ru.myfit.model.SnackHabit
+import ru.myfit.model.Smoking
 import ru.myfit.model.Sex
 
 /**
@@ -42,13 +50,17 @@ class ProfileRepository(private val gateway: SqlGateway) {
             """
             SELECT sex, birth_date, height_cm, body_fat_pct, bf_source, activity,
                    formula, goal, kcal_delta_pct, stride_cm, target_kcal_override,
-                   updated_at
+                   activity_type, typical_meals, meal_freq, snack_habit, water_cups,
+                   sleep_hours, alcohol, smoking, diet_style, food_dislikes,
+                   cooking_style, updated_at
             FROM profiles WHERE id = 1
             """.trimIndent(),
         )
         val r = rows.firstOrNull() ?: return null
         // r: 0 sex,1 birth,2 height,3 bf,4 bf_source,5 activity,6 formula,
-        //    7 goal,8 delta,9 stride,10 override,11 updated_at
+        //    7 goal,8 delta,9 stride,10 override,11 activity_type,12 typical_meals,
+        //    13 meal_freq,14 snack_habit,15 water_cups,16 sleep_hours,17 alcohol,
+        //    18 smoking,19 diet_style,20 food_dislikes,21 cooking_style,22 updated_at
         return Profile(
             sex = Sex.fromKey(r[0] as String) ?: Sex.MALE,
             birthDate = r[1] as String,
@@ -61,7 +73,18 @@ class ProfileRepository(private val gateway: SqlGateway) {
             kcalDeltaPct = (r[8] as Number?)?.toInt() ?: 0,
             strideCm = (r[9] as Number?)?.toDouble(),
             targetKcalOverride = (r[10] as Number?)?.toInt(),
-            updatedAt = (r[11] as Number).toLong(),
+            activityType = (r[11] as String?)?.let { ActivityType.fromKey(it) },
+            typicalMeals = (r[12] as String?)?.let { parseMealsJson(it) },
+            mealFreq = (r[13] as Number?)?.toInt(),
+            snackHabit = (r[14] as String?)?.let { SnackHabit.fromKey(it) },
+            waterCups = (r[15] as Number?)?.toInt(),
+            sleepHours = (r[16] as Number?)?.toInt(),
+            alcohol = (r[17] as String?)?.let { Alcohol.fromKey(it) },
+            smoking = (r[18] as String?)?.let { Smoking.fromKey(it) },
+            dietStyle = (r[19] as String?)?.let { DietStyle.fromKey(it) },
+            foodDislikes = (r[20] as String?)?.ifBlank { null },
+            cookingStyle = (r[21] as String?)?.let { CookingStyle.fromKey(it) },
+            updatedAt = (r[22] as Number).toLong(),
         )
     }
 
@@ -70,6 +93,7 @@ class ProfileRepository(private val gateway: SqlGateway) {
      * Profile-модели (goal_weight_kg, neck/waist/hip, train_*, health_notes,
      * problem_zones) в запросе не участвуют: ON CONFLICT DO UPDATE трогает
      * только известные модели колонки, остальные SQLite сохраняет как есть.
+     * Колонки анкеты (v1.2) модель знает — пишутся как есть (null → NULL).
      */
     fun save(profile: Profile) {
         gateway.exec(
@@ -77,8 +101,11 @@ class ProfileRepository(private val gateway: SqlGateway) {
             INSERT INTO profiles (
                 id, sex, birth_date, height_cm, body_fat_pct, bf_source,
                 activity, formula, goal, kcal_delta_pct, stride_cm,
-                target_kcal_override, updated_at
-            ) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                target_kcal_override,
+                activity_type, typical_meals, meal_freq, snack_habit, water_cups,
+                sleep_hours, alcohol, smoking, diet_style, food_dislikes,
+                cooking_style, updated_at
+            ) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(id) DO UPDATE SET
                 sex = excluded.sex,
                 birth_date = excluded.birth_date,
@@ -91,6 +118,17 @@ class ProfileRepository(private val gateway: SqlGateway) {
                 kcal_delta_pct = excluded.kcal_delta_pct,
                 stride_cm = excluded.stride_cm,
                 target_kcal_override = excluded.target_kcal_override,
+                activity_type = excluded.activity_type,
+                typical_meals = excluded.typical_meals,
+                meal_freq = excluded.meal_freq,
+                snack_habit = excluded.snack_habit,
+                water_cups = excluded.water_cups,
+                sleep_hours = excluded.sleep_hours,
+                alcohol = excluded.alcohol,
+                smoking = excluded.smoking,
+                diet_style = excluded.diet_style,
+                food_dislikes = excluded.food_dislikes,
+                cooking_style = excluded.cooking_style,
                 updated_at = excluded.updated_at
             """.trimIndent(),
             listOf(
@@ -105,6 +143,17 @@ class ProfileRepository(private val gateway: SqlGateway) {
                 profile.kcalDeltaPct,
                 profile.strideCm,
                 profile.targetKcalOverride,
+                profile.activityType?.dbKey,
+                profile.typicalMeals?.let { mealsToJson(it) },
+                profile.mealFreq,
+                profile.snackHabit?.dbKey,
+                profile.waterCups,
+                profile.sleepHours,
+                profile.alcohol?.dbKey,
+                profile.smoking?.dbKey,
+                profile.dietStyle?.dbKey,
+                profile.foodDislikes,
+                profile.cookingStyle?.dbKey,
                 profile.updatedAt,
             ),
         )
@@ -166,4 +215,25 @@ class ProfileRepository(private val gateway: SqlGateway) {
                     carbG = (r[6] as Number?)?.toDouble() ?: 0.0,
                 )
             }
+
+    companion object {
+        /** Список типичных блюд → JSON-массив (profiles.typical_meals, §4.8 v1.2). */
+        fun mealsToJson(meals: List<String>): String {
+            val arr = JSONArray()
+            meals.forEach { arr.put(it) }
+            return arr.toString()
+        }
+
+        /** JSON-массив → список блюд; битый JSON/не массив → null (анкета не блокит профиль). */
+        fun parseMealsJson(json: String): List<String>? = runCatching {
+            val arr = JSONArray(json)
+            buildList {
+                for (i in 0 until arr.length()) {
+                    arr.optString(i).trim().let { if (it.isNotEmpty()) add(it) }
+                }
+            }
+        }.getOrElse {
+            if (it is JSONException) null else throw it
+        }
+    }
 }

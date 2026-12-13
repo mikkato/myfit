@@ -214,6 +214,24 @@ object MyFitSchemaV01 {
             train_days_pref    INTEGER,
             health_notes       TEXT,
             problem_zones      TEXT,
+            -- анкета владельца (v1.2, 13.12): все nullable, заполняется пошагово
+            activity_type      TEXT
+                               CHECK (activity_type IN ('office','on_foot','physical','shift')),
+            typical_meals      TEXT,   -- JSON-массив строк
+            meal_freq          INTEGER CHECK (meal_freq BETWEEN 2 AND 6),
+            snack_habit        TEXT
+                               CHECK (snack_habit IN ('none','sweet','salty','mixed')),
+            water_cups         INTEGER CHECK (water_cups BETWEEN 0 AND 15),
+            sleep_hours        INTEGER CHECK (sleep_hours BETWEEN 0 AND 14),
+            alcohol            TEXT
+                               CHECK (alcohol IN ('none','occasional','weekly')),
+            smoking            TEXT
+                               CHECK (smoking IN ('no','yes','quit')),
+            diet_style         TEXT
+                               CHECK (diet_style IN ('none','vegetarian','vegan','halal','keto','paleo','intermittent_fasting')),
+            food_dislikes      TEXT,   -- CSV через запятую
+            cooking_style      TEXT
+                               CHECK (cooking_style IN ('home','canteen','delivery','mixed')),
             updated_at         INTEGER NOT NULL
         )
         """.trimIndent(),

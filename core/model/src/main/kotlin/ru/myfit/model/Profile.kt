@@ -68,6 +68,89 @@ enum class ActivityLevel(val dbKey: String, val factor: Double) {
     }
 }
 
+/**
+ * Тип дневной активности из анкеты (profiles.activity_type, ТЗ §4.8 v1.2 —
+ * анкета владельца 13.12). Отличается от шкалы КФА [ActivityLevel]: это
+ * качественный портрет для LLM-профилирования, а не множитель нормы.
+ */
+enum class ActivityType(val dbKey: String, val labelRu: String) {
+    OFFICE("office", "Офисная"),
+    ON_FOOT("on_foot", "На ногах"),
+    PHYSICAL("physical", "Физическая"),
+    SHIFT("shift", "Сменная"),
+    ;
+
+    companion object {
+        fun fromKey(key: String): ActivityType? = entries.firstOrNull { it.dbKey == key }
+    }
+}
+
+/** Привычка перекусов (profiles.snack_habit, ТЗ §4.8 v1.2). */
+enum class SnackHabit(val dbKey: String, val labelRu: String) {
+    NONE("none", "Нет"),
+    SWEET("sweet", "Сладкое"),
+    SALTY("salty", "Солёное"),
+    MIXED("mixed", "Разное"),
+    ;
+
+    companion object {
+        fun fromKey(key: String): SnackHabit? = entries.firstOrNull { it.dbKey == key }
+    }
+}
+
+/** Употребление алкоголя (profiles.alcohol, ТЗ §4.8 v1.2). */
+enum class Alcohol(val dbKey: String, val labelRu: String) {
+    NONE("none", "Нет"),
+    OCCASIONAL("occasional", "Редко"),
+    WEEKLY("weekly", "Еженедельно"),
+    ;
+
+    companion object {
+        fun fromKey(key: String): Alcohol? = entries.firstOrNull { it.dbKey == key }
+    }
+}
+
+/** Курение (profiles.smoking, ТЗ §4.8 v1.2). */
+enum class Smoking(val dbKey: String, val labelRu: String) {
+    NO("no", "Не курю"),
+    YES("yes", "Курю"),
+    QUIT("quit", "Бросил"),
+    ;
+
+    companion object {
+        fun fromKey(key: String): Smoking? = entries.firstOrNull { it.dbKey == key }
+    }
+}
+
+/** Диетический стиль (profiles.diet_style, ТЗ §4.8 v1.2). */
+enum class DietStyle(val dbKey: String, val labelRu: String) {
+    NONE("none", "Без особенностей"),
+    VEGETARIAN("vegetarian", "Вегетарианец"),
+    VEGAN("vegan", "Веган"),
+    HALAL("halal", "Халяль"),
+    KETO("keto", "Кето"),
+    PALEO("paleo", "Палео"),
+    INTERMITTENT_FASTING("intermittent_fasting", "Интерв. питание"),
+    ;
+
+    companion object {
+        fun fromKey(key: String): DietStyle? = entries.firstOrNull { it.dbKey == key }
+    }
+}
+
+/** Стиль приготовления еды (profiles.cooking_style, ТЗ §4.8 v1.2). */
+enum class CookingStyle(val dbKey: String, val labelRu: String) {
+    HOME("home", "Дома"),
+    CANTEEN("canteen", "Столовая"),
+    DELIVERY("delivery", "Доставка"),
+    MIXED("mixed", "Смешанно"),
+    ;
+
+    companion object {
+        fun fromKey(key: String): CookingStyle? = entries.firstOrNull { it.dbKey == key }
+    }
+}
+
 data class Profile(
     val sex: Sex,
     val birthDate: String, // 'YYYY-MM-DD'; возраст derived
@@ -81,6 +164,18 @@ data class Profile(
     val kcalDeltaPct: Int = 0, // диапазон −25..+20 (ТЗ §4.8)
     val strideCm: Double? = null, // дефолт stride = рост × 0.415 (заморожено)
     val targetKcalOverride: Int? = null,
+    // ── Анкета владельца (ТЗ §4.8 v1.2, 13.12): всё nullable, необязательно ──
+    val activityType: ActivityType? = null,
+    val typicalMeals: List<String>? = null, // JSON-массив в БД (profiles.typical_meals)
+    val mealFreq: Int? = null, // приёмов пищи в день 2..6
+    val snackHabit: SnackHabit? = null,
+    val waterCups: Int? = null, // стаканов воды в день 0..15
+    val sleepHours: Int? = null, // часов сна 0..14
+    val alcohol: Alcohol? = null,
+    val smoking: Smoking? = null,
+    val dietStyle: DietStyle? = null,
+    val foodDislikes: String? = null, // CSV через запятую
+    val cookingStyle: CookingStyle? = null,
     val updatedAt: Long,
 )
 

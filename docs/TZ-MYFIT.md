@@ -269,6 +269,18 @@ profiles:
   train_days_pref INTEGER                          -- желаемых тренировок/нед 1..6
   health_notes  TEXT                              -- свободный текст: ограничения, травмы, хронические (только на устройстве; в LLM-запрос уходит только если пользователь включил тумблер «учитывать в ассистенте», §10)
   problem_zones TEXT                              -- CSV «zone:severity,…» по §5.6 (zone из фиксированного списка 10 зон, severity low|medium); в v1 источник — только ручной выбор (AI-предложения ≤3 без high — v1.1); источник AI-значений в истории — body_photos.assess_json
+  -- анкета для точного AI-профилирования (v1.2, анкета владельца 13.12; все колонки nullable, заполнение пошагами, не блокер):
+  activity_type TEXT                              -- (v1.2, анкета владельца 13.12) тип дневной активности: 'office' | 'on_foot' | 'physical' | 'shift'
+  typical_meals TEXT                              -- (v1.2, анкета владельца 13.12) JSON-массив строк — типичные блюда
+  meal_freq INTEGER                               -- (v1.2, анкета владельца 13.12) приёмов пищи в день 2..6
+  snack_habit TEXT                                -- (v1.2, анкета владельца 13.12) 'none' | 'sweet' | 'salty' | 'mixed'
+  water_cups INTEGER                              -- (v1.2, анкета владельца 13.12) стаканов воды в день 0..15
+  sleep_hours INTEGER                             -- (v1.2, анкета владельца 13.12) часов сна 0..14
+  alcohol TEXT                                    -- (v1.2, анкета владельца 13.12) 'none' | 'occasional' | 'weekly'
+  smoking TEXT                                    -- (v1.2, анкета владельца 13.12) 'no' | 'yes' | 'quit'
+  diet_style TEXT                                 -- (v1.2, анкета владельца 13.12) 'none' | 'vegetarian' | 'vegan' | 'halal' | 'keto' | 'paleo' | 'intermittent_fasting'
+  food_dislikes TEXT                              -- (v1.2, анкета владельца 13.12) CSV через запятую — нелюбимые продукты
+  cooking_style TEXT                              -- (v1.2, анкета владельца 13.12) 'home' | 'canteen' | 'delivery' | 'mixed'
   updated_at    INTEGER NOT NULL
 
 norms_daily:   -- расчёт на каждый день (для графика «норма vs факт»)
@@ -533,7 +545,7 @@ OFF MCP-обёртки (JagjeevanAK/OpenFoodFacts-MCP и др.) — self-hosted 
 
 ### 7.3 Ассистент = чат + tools (OpenAI function-calling)
 Локальные tools (спеки в `MyFitToolRegistry`, диспетчер по имени):
-- `myfit_profile_get()` — анкетные данные: пол/возраст/рост/текущий вес/КФА/цель + всё из блока AI-параметров `profiles` (§4.8: BF%, опыт, оборудование, дни/нед, train_goal, health_notes — последнее только при включённом тумблере §10);
+- `myfit_profile_get()` — анкетные данные: пол/возраст/рост/текущий вес/КФА/цель + всё из блока AI-параметров `profiles` (§4.8: BF%, опыт, оборудование, дни/нед, train_goal, health_notes — последнее только при включённом тумблере §10); **с 13.12 ответ включает компактную русскую сводку анкеты (`ProfileInsights.summaryForLlm`, §4.8 v1.2: тип активности, типичные блюда, приёмы пищи, вода, сон, алкоголь, стиль, нелюбимые продукты — только заполненные поля)**;
 - `myfit_body_metrics()` — расчётное: BMR по активной формуле (MSJ/HB/Katch-auto) с указанием, какая формула и из каких входных; LBM/BF; TDEE; цель ккал; сплит Б/Ж/У; дефицит/профицит факт-за-неделю (вес-тренд × ккал-баланс);
 - `myfit_diary_get(day)` — записи+итоги дня из БД;
 - `myfit_diary_add(day, meal_type, product_ref, grams)` / по названию — **только с карточкой подтверждения в UI** (LLM никогда не пишет в дневник без тапа «Подтвердить»);
