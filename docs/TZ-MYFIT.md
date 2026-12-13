@@ -220,6 +220,22 @@ source     TEXT NOT NULL CHECK (source IN ('manual','hc','zip'))
 created_at INTEGER NOT NULL, UNIQUE(day, source)
 ```
 
+### 4.7b `body_photos` (визуальная оценка, §5.5; добавлено по запросу владельца 13.12.2026)
+```
+id            INTEGER PRIMARY KEY AUTOINCREMENT
+kind          TEXT NOT NULL CHECK (kind IN ('face','front','back'))  -- лицо / тело в профиль / тело в фас
+photo_path    TEXT NOT NULL            -- files/body_photos/<id>_<kind>.jpg (сжатое, ориентация исправлена)
+taken_at      INTEGER NOT NULL
+assess_json   TEXT                     -- сырой JSON LLM-оценки (аудит/повторный пересчёт без запроса)
+assessed_model TEXT                    -- model@endpoint на момент оценки
+est_body_fat_pct REAL, est_bmi_class TEXT, est_somatype TEXT,          -- извлечённые оценки (могут быть NULL)
+est_measurements_json TEXT              -- {"neck_cm":..,"waist_cm":..,"hip_cm":..,"shoulder_cm":..} — оценки с пометкой
+confidence    REAL                     -- 0..1 сводная
+applied_at    INTEGER                  -- когда пользователь подтвердил и значения легли в profiles
+applied_fields TEXT                    -- CSV какие поля profiles обновлены
+UNIQUE(kind, taken_at)
+```
+
 ### 4.8 `profiles` (синглтон) и `norms_daily`
 ```
 profiles:
@@ -361,6 +377,22 @@ updated_at     INTEGER NOT NULL
 7. Кэширование: повторный скан того же GTIN с распознанным товаром попадает в обычный каскад (user_products уровень 1) — LLM повторно не вызывается.
 Тесты (host): парсер JSON-ответа LLM (полный/пустой/мусор/лишние поля), валидатор согласованности КБЖУ, нормализация `per: "serving"→"100g"` при известной порции.
 
+### 5.5 Визуальная оценка физических параметров по фото (AI, добавлено по запросу владельца 13.12.2026)
+Триггер: раздел «Визуальная оценка» в Профиле (между %жира и блоком «Для точных советов»), доступна только при подтверждённой `capabilities.vision` (как §5.4).
+
+**Что снимаем (набор из 3 кадров, каждый опционален, порядок заморожен):**
+1. `face` — лицо анфас, нейтральное освещение; 2. `front` — тело в фас; 3. `back` — тело в профиль. Съёмка — `LabelCameraScreen`-оверлей с контуром-гайдом силуэта (голова/тело), галерея — фолбэк. Предупреждение перед съёмкой (рус., обязательный первый запуск): «Оценка приблизительная и не является медицинской; фото уходят вашему LLM-провайдеру».
+
+**Конвейер:** один запрос к vision-эндпоинту со всеми сделанными кадрами (несколько image_url в одном messages[0].content) + json_mode-промпт: `{face:{jawline, facial_fat_hint}, body:{bmi_class: 'under|normal|over|obese', body_fat_pct_est:{value, range_low, range_high}, somatype:'ecto|meso|endo|уточнить', posture:{anterior_tilt?, lumbar_sway?, shoulders:'sym|asym'}, est_measurements:{neck_cm, waist_cm, hip_cm, shoulder_cm — только если известен рост, scale по нему}, confidence}}`. Модель обязана вернуть диапазоны, а не точку; ничего не видно — null (не додумывать).
+
+**Честные рамки метода (заморожено в UI):** визуальная оценка % жира — ориентировочная (ошибка ±5–7 п.п. [MED]); оценки окружностей по фото — только «прикинуть» для подсказки US Navy, никогда не являются измерением. Промо-текст раздела: «Оценка по фото — грубая подсказка. Точные цифры — весы, сантиметр и штангенциркуль; AI помогает на старте».
+
+**Экран коррекции (паттерн §5.4):** карточки по кадрам + извлечённые значения с ползунком диапазона для `%жира` (значение по midpoint), чипы posture, кнопка «Применить к профилю» — пишет в `profiles.body_fat_pct/neck_cm/waist_cm/hip_cm` только поля, которые пользователь не заполнял руками (ручное > оценка; повторное применение — с подтверждением «перезаписать»), помечает источник «оценка по фото» (бейдж у поля). До «Применить» в БД ничего не попадает, кроме `body_photos` (§4.7b).
+**Серия/динамика:** повторные наборы хранятся как история (`body_photos`), в Профиле — лента «было/стало» (last vs previous по подтверждённым оценкам) без облачной синхронизации.
+**Приватность (§10):** раздел работает только при включённом тумблере передачи тела LLM (по умолчанию ВЫКЛ, отдельный от §5.4); удаление кадра = физическое удаление файла + чистка `assess_json`; авто purge-настройка «держать N дней».
+**Этика/безопасность:** жёсткий дисклеймер; при признаках класса `under` в промпт-ответе добавляется мягкая плашка «нижняя граница ИМТ — обратитесь к специалисту»; приложение не diagnose-ит расстройства поведения (никаких текстов про «толстый/поправиться» — только нейтральные классы); возраст-гейт: раздел скрыт, если в профиле возраст < 16.
+Тесты (host): парсер assess-JSON (полный/частичный/мусор), дельта-логика применения (ручное не перезаписывается), purge-политика файлов, возраст-гейт.
+
 ---
 
 ## 6. Интеграции
@@ -500,7 +532,7 @@ outputBudget = (contextLimit / 4).coerceIn(1024, 16384)
 ## 10. Безопасность и приватность
 - Все секреты (LLM api key, OFF password, MCP tokens) — `SecretCipher` (Android Keystore), ciphertext с префиксом `enc:v1:`; расшифровка in-memory per-request; маскирование в UI/логах (первые 4 символа + «…»); неудачное декодирование не затирает значение.
 - Запрет cleartext в сетевой конфигурации; исключение http:// — только localhost/127.0.0.1/10.0.2.2/192.168.*/10.* (вторая линия — `EndpointUrl.isPlainHttpAllowed`); редиректы без передачи `Authorization` на чужой хост; TLS-обходных флагов нет.
-- Данные о здоровье: всё остаётся на устройстве (SQLite); экспорт — только явный пользовательский; нет аналитики, нет third-party SDK сверх библиотек каталога; camera-кадр не сохраняется и не уходит (декларация в UI сканера). **Исключение — фото этикетки (§5.4) и анкетные данные, явно переданные выбранному LLM: `health_notes` и блок тренировок уходят в системный промпт только при включённом тумблере «учитывать в ассистенте» (по умолчанию ВЫКЛ); на экране тумблера — прямая строка «данные уйдут вашему LLM-провайдеру».**
+- Данные о здоровье: всё остаётся на устройстве (SQLite); экспорт — только явный пользовательский; нет аналитики, нет third-party SDK сверх библиотек каталога; camera-кадр не сохраняется и не уходит (декларация в UI сканера). **Исключение — фото этикетки (§5.4), фото тела/лица (§5.5) и анкетные данные, явно переданные выбранному LLM: `health_notes` и блок тренировок уходят в системный промпт только при включённом тумблере «учитывать в ассистенте» (по умолчанию ВЫКЛ); для §5.5 — отдельный тумблер передачи фото тела (по умолчанию ВЫКЛ); на экране тумблера — прямая строка «данные уйдут вашему LLM-провайдеру»; удаление фото физическое.**
 - Crypto-хвосты «Честного ЗНАКА» не сохраняются/не пересылаются (правило GIS MT).
 - Play: Health Connect data-type access request + Data safety form (health data — device-only, не shared); declared permissions минимальны (CAMERA, ACTIVITY_RECOGNITION, health.*).
 - Резервное копирование: Android auto-backup своих таблиц (не OFF-дампа — перескачивается) + экспорт-файл пользователю.
@@ -535,7 +567,7 @@ Gradle **9.8.2** · AGP **9.5.1** · Kotlin **2.4.21** · Compose BOM **2026.09.
 | **M2 Сканер + OFF** | порт feature/scanner (4 файла + 2 теста), GTIN-нормализация, OffRepository v2 read + fields=, off_cache TTL, каскад 1→2→5, карточка товара+граммовка, user_products, write-queue + v3 write (стенд), онбординг дампа + GitHub Release артефакт, make_ru_dump.py | `feature/scanner/*`, `core/catalog/{OffRepository,OffCache,GtinNormalizer,WriteQueue,DumpImporter}.kt` |
 | **M3 ВкусВилл MCP + агрегация** | порт core/mcp (McpClient/Models/ChatTools + SSE-парсер), mcp_servers UI «Проверить», VkusvillMcpSource + product_barcode + properties-парсер + token-bucket 60/мин, product_sources, FTS4 поиск, DaData-карточка (выкл.) | `core/mcp/*`, `core/catalog/{VkusvillSource,PropertiesParser,RateLimiter}.kt`, `feature/settings/McpCards.kt` |
 | **M4 Здоровье** | StepSource + HealthConnectSource (aggregate COUNT_TOTAL, permissions-флоу, rationale), HuaweiSensorSource FGS + step_counter_state + battery-онбординг, GdprZipImporter, ManualSource, steps_daily/weight_log вес-график, вес→HC write | `core/health/*`, `app/StepCounterService.kt` |
-| **M5 ИИ-ассистент + релиз** | порт core/inference целиком, экран настроек эндпоинта с probe-UX, ChatContext порт, MyFitToolRegistry (diary/catalog/norms + McpChatTools), ассистент-чат, **§5.4 фото этикетки: LabelCameraScreen (порт каркаса DocScannerScreen) + LabelVisionClient + экран коррекции**, vision probe (capabilities.vision), Play declarations, data safety, about/лицензии, экспорт | `core/inference/*`, `feature/ai-chat/*`, `feature/settings/EndpointSetup.kt`, `app/MyFitToolRegistry.kt`, `feature/scanner/LabelCameraScreen.kt`, `core/catalog/LabelVision.kt`, `feature/diary/LabelCorrectionSheet.kt` |
+| **M5 ИИ-ассистент + релиз** | порт core/inference целиком, экран настроек эндпоинта с probe-UX, ChatContext порт, MyFitToolRegistry (diary/catalog/norms + McpChatTools), ассистент-чат, **§5.4 фото этикетки: LabelCameraScreen (порт каркаса DocScannerScreen) + LabelVisionClient + экран коррекции**, **§5.5 визуальная оценка тела/лица: BodyAssessClient + экран коррекции/применения + лента было/стало**, vision probe (capabilities.vision), Play declarations, data safety, about/лицензии, экспорт | `core/inference/*`, `feature/ai-chat/*`, `feature/settings/EndpointSetup.kt`, `app/MyFitToolRegistry.kt`, `feature/scanner/LabelCameraScreen.kt`, `core/catalog/LabelVision.kt`, `feature/diary/LabelCorrectionSheet.kt`, `core/nutrition/BodyAssess.kt`, `feature/settings/BodyAssessSection.kt` |
 
 Порядок фиксирован: M2 до M3 (каскад работает без ВВ), M4 параллелимо с M3, M5 последний (LLM — надстройка над дневником/каталогом/нормами).
 
