@@ -5,10 +5,16 @@ import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
@@ -350,10 +356,16 @@ fun MainScreen(
 @Composable
 private fun DiaryTopBar(onOpenProfile: () -> Unit) {
     val palette = LocalMfPalette.current
-    Surface(color = Color(palette.surface)) {
+    // edge-to-edge: статус-бар прозрачный (enableEdgeToEdge), контент — ПОД ним:
+    // отступ по statusBars inset, ниже — строка TopAppBar height topBarH (§3.1).
+    Surface(
+        color = Color(palette.surface),
+        modifier = Modifier.windowInsetsPadding(WindowInsets.statusBars),
+    ) {
         androidx.compose.foundation.layout.Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .height(MfSize.topBarH)
                 .padding(horizontal = MfSpace.s4),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -398,11 +410,16 @@ private fun ScanFabNavigationBar(
     onScan: () -> Unit,
 ) {
     val palette = LocalMfPalette.current
-    val barHeight = MfSize.navBarH
     Box(modifier = Modifier.fillMaxWidth()) {
         NavigationBar(
             containerColor = Color(palette.surface),
-            modifier = Modifier.align(Alignment.BottomCenter),
+            // home-indicator жёст-бара — ПОД панелью (80 + inset), не по FAB (§3.0).
+            windowInsets = WindowInsets.navigationBars,
+            // Резерв сверху fabSize/2: FAB «парит» над панелью (центр круга на
+            // верхней границе панели) целиком внутри слота bottomBar.
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(top = MfSize.fabSize / 2),
         ) {
             Tab.entries.forEachIndexed { index, item ->
                 NavigationBarItem(
@@ -411,8 +428,19 @@ private fun ScanFabNavigationBar(
                     icon = { Icon(item.icon, contentDescription = item.label) },
                     label = { Text(item.label) },
                 )
+                // §3.0 FROZEN: порядок «Дневник | Ассистент | [скан-FAB] |
+                // Настройки» — FAB отдельный центральный слот bar: пустой
+                // weight-слот шириной 2 шага (бар = 5 шагов, центр 2.5 шага —
+                // ровно под FAB; край слота в 41dp от центра > радиуса 28dp),
+                // чтобы круг 56 не закрывал подпись «Ассистент» и pill таба.
+                if (index == Tab.ASSISTANT.ordinal) {
+                    Spacer(Modifier.weight(2f))
+                }
             }
         }
+        // §3.0 FROZEN: FAB 56 по центру bar: без смещения круг стоит центром на
+        // верхней границе панели (верхняя половина — над баром, нижняя — в
+        // зарезервированной полосе), подпись «Ассистент» читается целиком.
         FloatingActionButton(
             onClick = onScan,
             shape = CircleShape,
@@ -420,7 +448,6 @@ private fun ScanFabNavigationBar(
             contentColor = Color(palette.onPrimaryContainer),
             modifier = Modifier
                 .align(Alignment.TopCenter)
-                .padding(top = barHeight - MfSize.fabSize / 2)
                 .size(MfSize.fabSize),
         ) {
             Icon(MfIcons.Scan, contentDescription = "Сканировать штрихкод")

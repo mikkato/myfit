@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -73,6 +72,9 @@ fun DiaryScreen(
         MealSection(MealType.LUNCH, kcal = 0.0, isEmpty = true, onAdd = { onAddMeal(MealType.LUNCH) })
         MealSection(MealType.DINNER, kcal = 0.0, isEmpty = true, onAdd = { onAddMeal(MealType.DINNER) })
         MealSection(MealType.SNACK, kcal = 0.0, isEmpty = true, onAdd = { onAddMeal(MealType.SNACK) })
+        // §3.1: нижний spacer 32 над панелью навигации (Scaffold-паддинг уже
+        // учитывает панель + navigationBars inset — это дыхалка над ней).
+        Spacer(Modifier.height(MfSpace.s8))
     }
 }
 
@@ -104,8 +106,13 @@ fun KcalRing(
     val label = "Съедено ${consumedKcal.toInt()} ккал из ${targetKcal.toInt()}, " +
         (if (consumedKcal > targetKcal) "перерасход ${(consumedKcal - targetKcal).toInt()}"
         else "остаток ${(targetKcal - consumedKcal).toInt()}")
+    // §2.1: кольцо 168 + под ним полоса Б/Ж/У (тот же блок, отступ s4 по §3.1).
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
     Box(
-        modifier = modifier
+        modifier = Modifier
             .size(MfSize.ringD)
             .clearAndSetSemantics { contentDescription = label },
         contentAlignment = Alignment.Center,
@@ -152,7 +159,11 @@ fun KcalRing(
                 )
             }
         }
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            // Внутренний отступ центра кольца: текст не впритык к дуге (§2.1).
+            modifier = Modifier.padding(horizontal = MfSpace.s4),
+        ) {
             Text("${consumedKcal.toInt()}", style = MfText.displayNumber)
             Text("из ${targetKcal.toInt()} ккал", style = MfText.bodySmall)
             Spacer(Modifier.height(MfSpace.s1))
@@ -180,15 +191,16 @@ fun KcalRing(
                         .padding(horizontal = MfSpace.s2),
                 )
             }
-            Spacer(Modifier.height(MfSpace.s1))
-            Row {
-                MacroLabel("Б", proteinG)
-                Spacer(Modifier.width(MfSpace.s2))
-                MacroLabel("Ж", fatG)
-                Spacer(Modifier.width(MfSpace.s2))
-                MacroLabel("У", carbG)
-            }
         }
+    }
+    // Б/Ж/У — полоса под кольцом (§2.1), а не в центре: в центре строка
+    // пересекала дугу (дефект живого скриншота).
+    Spacer(Modifier.height(MfSpace.s4))
+    Row(horizontalArrangement = Arrangement.spacedBy(MfSpace.s2)) {
+        MacroLabel("Б", proteinG)
+        MacroLabel("Ж", fatG)
+        MacroLabel("У", carbG)
+    }
     }
 }
 
