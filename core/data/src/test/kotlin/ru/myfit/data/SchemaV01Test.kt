@@ -59,6 +59,7 @@ class SchemaV01Test {
                 "write_queue", "ai_messages", "step_counter_state",
                 "scan_miss_queue", "mf_reminders",
                 "sleep_daily", "vitals_daily", // M4.5 (DATA-SOURCES §4.2)
+                "water_log", // V3 (13.12): вода за сутки (Дашборд Дневника)
             )
             val missing = expected - tables
             assertTrue("нет таблиц: $missing", missing.isEmpty())

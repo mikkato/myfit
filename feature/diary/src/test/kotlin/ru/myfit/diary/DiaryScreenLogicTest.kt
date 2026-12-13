@@ -1,6 +1,7 @@
 package ru.myfit.diary
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
@@ -69,5 +70,66 @@ class DiaryScreenLogicTest {
         assertEquals("Добрый день", DiaryScreenLogic.greetingForHour(12, null))
         assertEquals("Добрый день", DiaryScreenLogic.greetingForHour(12, "   "))
         assertEquals("Доброе утро, А", DiaryScreenLogic.greetingForHour(7, " А "))
+    }
+
+    // ── Форматтеры дашборда (правка владельца 13.12) ─────────────────────────
+
+    private val nbsp = "\u00A0"
+
+    @Test
+    fun `formatIntRu — неразрывный разделитель тысяч, 999 без разделителя`() {
+        assertEquals("999", DiaryScreenLogic.formatIntRu(999))
+        assertEquals("1${nbsp}000", DiaryScreenLogic.formatIntRu(1000))
+        assertEquals("11${nbsp}482", DiaryScreenLogic.formatIntRu(11482))
+        assertEquals("1${nbsp}000${nbsp}000", DiaryScreenLogic.formatIntRu(1000000))
+        assertEquals("0", DiaryScreenLogic.formatIntRu(0))
+        assertEquals("-1${nbsp}234", DiaryScreenLogic.formatIntRu(-1234))
+        // разделитель именно неразрывный U+00A0, не обычный пробел
+        assertTrue(DiaryScreenLogic.formatIntRu(1000).contains('\u00A0'))
+        assertTrue(!DiaryScreenLogic.formatIntRu(1000).contains(' '))
+    }
+
+    @Test
+    fun `formatKmRu — null прочерк, 8400 это 8,4 км, целый км без дроби`() {
+        assertEquals("—", DiaryScreenLogic.formatKmRu(null))
+        assertEquals("8,4${nbsp}км", DiaryScreenLogic.formatKmRu(8400))
+        assertEquals("1${nbsp}км", DiaryScreenLogic.formatKmRu(1000))
+        assertEquals("0${nbsp}км", DiaryScreenLogic.formatKmRu(0))
+        assertEquals("0,5${nbsp}км", DiaryScreenLogic.formatKmRu(500))
+        assertEquals("12,3${nbsp}км", DiaryScreenLogic.formatKmRu(12345))
+    }
+
+    @Test
+    fun `formatMlRu — 250 мл, 1500 это 1,5 л, 2000 это 2 л без дроби`() {
+        assertEquals("250${nbsp}мл", DiaryScreenLogic.formatMlRu(250))
+        assertEquals("0${nbsp}мл", DiaryScreenLogic.formatMlRu(0))
+        assertEquals("999${nbsp}мл", DiaryScreenLogic.formatMlRu(999))
+        assertEquals("1,5${nbsp}л", DiaryScreenLogic.formatMlRu(1500))
+        assertEquals("2${nbsp}л", DiaryScreenLogic.formatMlRu(2000))
+        assertEquals("1${nbsp}л", DiaryScreenLogic.formatMlRu(1000))
+    }
+
+    @Test
+    fun `цель воды заморожена 2000 мл`() {
+        assertEquals(2000, DiaryScreenLogic.WATER_TARGET_ML)
+    }
+
+    @Test
+    fun `formatWeekdayRu — 2026-12-07 это Пн, полный круг Пн-Вс`() {
+        assertEquals("Пн", DiaryScreenLogic.formatWeekdayRu("2026-12-07"))
+        assertEquals("Вт", DiaryScreenLogic.formatWeekdayRu("2026-12-08"))
+        assertEquals("Ср", DiaryScreenLogic.formatWeekdayRu("2026-12-09"))
+        assertEquals("Чт", DiaryScreenLogic.formatWeekdayRu("2026-12-10"))
+        assertEquals("Пт", DiaryScreenLogic.formatWeekdayRu("2026-12-11"))
+        assertEquals("Сб", DiaryScreenLogic.formatWeekdayRu("2026-12-12"))
+        assertEquals("Вс", DiaryScreenLogic.formatWeekdayRu("2026-12-13"))
+        assertEquals("—", DiaryScreenLogic.formatWeekdayRu("не дата"))
+    }
+
+    @Test
+    fun `mealKcalLabel — число с ккал, null прочерк`() {
+        assertEquals("420${nbsp}ккал", DiaryScreenLogic.mealKcalLabel(420.0))
+        assertEquals("420${nbsp}ккал", DiaryScreenLogic.mealKcalLabel(420.9)) // дробная часть отброшена
+        assertEquals("—", DiaryScreenLogic.mealKcalLabel(null))
     }
 }

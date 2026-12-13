@@ -14,8 +14,15 @@ package ru.myfit.data
 class TrendRepository(private val gateway: SqlGateway) {
 
     /** Суточный шаг (steps_daily). Отсутствующая строка — дыра (C-4),
-     *  строка steps = 0 — реальный ноль. */
-    data class StepsDay(val day: String, val steps: Int, val source: String)
+     *  строка steps = 0 — реальный ноль. distance_m/active_kcal почти всегда
+     *  NULL в источниках (честный null, дашборд 13.12). */
+    data class StepsDay(
+        val day: String,
+        val steps: Int,
+        val source: String,
+        val distanceM: Int? = null,
+        val activeKcal: Int? = null,
+    )
 
     /** Суточный итог дневника (food_entries, soft-delete исключён).
      *  Отсутствующий день — дыра, а не ноль (в отличие от dayTotals
@@ -36,7 +43,7 @@ class TrendRepository(private val gateway: SqlGateway) {
     fun stepsRange(fromDay: String, toDay: String): List<StepsDay> =
         gateway.query(
             """
-            SELECT day, steps, source
+            SELECT day, steps, source, distance_m, active_kcal
             FROM steps_daily
             WHERE day >= ? AND day <= ?
             ORDER BY day ASC
@@ -47,6 +54,8 @@ class TrendRepository(private val gateway: SqlGateway) {
                 day = r[0] as String,
                 steps = (r[1] as Number).toInt(),
                 source = r[2] as String,
+                distanceM = (r[3] as Number?)?.toInt(),
+                activeKcal = (r[4] as Number?)?.toInt(),
             )
         }
 

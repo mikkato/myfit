@@ -386,5 +386,16 @@ object MyFitSchemaV01 {
             source        TEXT NOT NULL
         )
         """.trimIndent(),
+
+        // ── V3 (13.12) water_log — вода за сутки (Дашборд Дневника) ──────────────
+        // КОНТРАКТ КОЛОНОК: day (PK 'YYYY-MM-DD'), ml — суммарно миллилитров за
+        // сутки (INTEGER >= 0, накопление кнопкой «+250 мл»), updated_at — epoch ms.
+        """
+        CREATE TABLE IF NOT EXISTS water_log (
+            day        TEXT PRIMARY KEY,
+            ml         INTEGER NOT NULL DEFAULT 0 CHECK (ml >= 0),
+            updated_at INTEGER NOT NULL
+        )
+        """.trimIndent(),
     )
 }

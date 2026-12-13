@@ -110,6 +110,9 @@ class AppContainer(private val app: Application) {
     // Графики динамики (CHARTS-DESIGN §4): read-only ranged-читатель.
     val trendRepository: ru.myfit.data.TrendRepository by lazy { ru.myfit.data.TrendRepository(dataGateway) }
 
+    // Дашборд Дневника 13.12: вода за сутки (water_log).
+    val waterRepository: ru.myfit.data.WaterRepository by lazy { ru.myfit.data.WaterRepository(dataGateway) }
+
     private val hcM45Refresher by lazy {
         ru.myfit.health.HcDailyMetricsRefresher(hcGateway, sleepRepository, vitalsRepository)
     }

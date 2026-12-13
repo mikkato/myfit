@@ -25,11 +25,11 @@ class MyFitDb(context: Context) :
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        // V01 — базовая схема: прогон того же идемпотентного набора достраивает
-        // таблицы, созданные более ранней V01 без destructive fallback.
-        if (oldVersion < 1) {
-            MyFitSchemaV01.statements.forEach { db.execSQL(it) }
-        }
+        // Идемпотентный прогон ВСЕГО набора statements при любом апгрейде:
+        // таблицы, добавленные в MyFitSchemaV01 после релиза (sleep_daily,
+        // vitals_daily, water_log…), достраиваются у всех существующих БД
+        // (CREATE IF NOT EXISTS; раньше ветка oldVersion<1 их пропускала).
+        MyFitSchemaV01.statements.forEach { db.execSQL(it) }
         // V2 (13.12): profiles.name для приветствия/отчётов. SQLite не знает
         // ADD COLUMN IF NOT EXISTS — повторяемая попытка ловится Duplicate column.
         if (oldVersion < 2) {
@@ -39,10 +39,24 @@ class MyFitDb(context: Context) :
                 // колонка уже есть (например, свежая V01-таблица V2-приложения)
             }
         }
+        // V3 (13.12): water_log — вода за сутки (Дашборд Дневника). Таблица новая,
+        // CREATE IF NOT EXISTS идемпотентен — try/catch не нужен (в отличие от
+        // ALTER-колонки V2). DDL дублирует MyFitSchemaV01 (прецедент V2-профиля).
+        if (oldVersion < 3) {
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS water_log (
+                    day        TEXT PRIMARY KEY,
+                    ml         INTEGER NOT NULL DEFAULT 0 CHECK (ml >= 0),
+                    updated_at INTEGER NOT NULL
+                )
+                """.trimIndent(),
+            )
+        }
     }
 
     companion object {
         const val DATABASE_NAME = "myfit.db"
-        const val VERSION = 2
+        const val VERSION = 3
     }
 }

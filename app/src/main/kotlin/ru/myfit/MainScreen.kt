@@ -219,6 +219,40 @@ fun MainScreen(
             }.getOrNull()
         }
     }
+    // Дашборд Дневника 13.12 (образец владельца): неделя шагов, вода, ккал по
+    // приёмам пищи, пульс покоя — одним днём/неделей, тем же ключом дня.
+    var dashWeekSteps by remember { mutableStateOf<List<Pair<String, Int?>>>(emptyList()) }
+    var dashWaterMl by remember { mutableStateOf<Int?>(null) }
+    var dashMealTotals by remember {
+        mutableStateOf<Map<ru.myfit.model.MealType, Double>>(emptyMap())
+    }
+    var dashRestingHr by remember { mutableStateOf<Int?>(null) }
+    var dashRev by rememberSaveable { mutableIntStateOf(0) }
+    LaunchedEffect(todayKey, dashRev) {
+        val loaded = withContext(Dispatchers.IO) {
+            runCatching {
+                val from = java.time.LocalDate.parse(todayKey).minusDays(6).toString()
+                val byDay = container.trendRepository.stepsRange(from, todayKey)
+                    .associate { it.day to it.steps }
+                val week = (0L..6L).map { off ->
+                    val d = java.time.LocalDate.parse(todayKey).minusDays(6 - off).toString()
+                    d to byDay[d]
+                }
+                DashboardDayData(
+                    weekSteps = week,
+                    waterMl = container.waterRepository.mlFor(todayKey),
+                    mealTotals = container.diaryRepository.mealTotalsByType(todayKey),
+                    restingHr = container.vitalsRepository.forDay(todayKey)?.restingHr,
+                )
+            }.getOrNull()
+        }
+        if (loaded != null) {
+            dashWeekSteps = loaded.weekSteps
+            dashWaterMl = loaded.waterMl
+            dashMealTotals = loaded.mealTotals
+            dashRestingHr = loaded.restingHr
+        }
+    }
     LaunchedEffect(openDiaryOnStart) {
         if (openDiaryOnStart) {
             tab = Tab.DIARY.ordinal
@@ -868,6 +902,20 @@ fun MainScreen(
                 totals = totals,
                 targetKcal = norms?.targetKcal ?: 0.0,
                 displayName = profile?.name,
+                distanceM = stepsOfDay?.distanceM,
+                activeKcal = stepsOfDay?.activeKcal,
+                restingHr = dashRestingHr,
+                weekSteps = dashWeekSteps,
+                waterMl = dashWaterMl,
+                onAddWater = {
+                    scope.launch {
+                        withContext(Dispatchers.IO) {
+                            runCatching { container.waterRepository.addMl(todayKey, 250) }
+                        }
+                        dashWaterMl = (dashWaterMl ?: 0) + 250
+                    }
+                },
+                mealTotals = dashMealTotals,
                 modifier = content,
                 onAddMeal = {
                     overlays.lookupOpen = true
@@ -1769,3 +1817,11 @@ private fun ScanFabNavigationBar(
         }
     }
 }
+
+/** Снимок данных дашборда Дневника за день (одна IO-загрузка на смену дня). */
+private data class DashboardDayData(
+    val weekSteps: List<Pair<String, Int?>>,
+    val waterMl: Int,
+    val mealTotals: Map<ru.myfit.model.MealType, Double>,
+    val restingHr: Int?,
+)

@@ -135,6 +135,27 @@ class DiaryRepoTest {
     }
 
     @Test
+    fun `meal totals by type sums kcal, empty type absent, soft-deleted excluded`() {
+        val f = Fixture()
+        f.repo.add(entry(kcal = 300.0))                       // завтрак
+        f.repo.add(entry(kcal = 120.0, name = "Кофе"))        // завтрак — второй
+        val lunch = f.repo.add(entry(kcal = 200.0, meal = MealType.LUNCH))
+        f.repo.add(entry(kcal = 500.0, meal = MealType.DINNER, name = "Торт"))
+        f.repo.softDelete(lunch, nowMs = 1L)                  // обед удалён мягко
+        f.repo.add(entry(day = "2026-12-12", kcal = 999.0))   // чужой день
+
+        val byType = f.repo.mealTotalsByType("2026-12-13")
+        assertEquals(420.0, byType.getValue(MealType.BREAKFAST), 1e-9)
+        assertEquals(500.0, byType.getValue(MealType.DINNER), 1e-9)
+        // Мягко удалённый тип: строки SUM нет -> типа нет в карте (не 0.0).
+        assertTrue("удалённый приём отсутствует", MealType.LUNCH !in byType)
+        assertTrue("пустой тип отсутствует", MealType.SNACK !in byType)
+        assertEquals(setOf(MealType.BREAKFAST, MealType.DINNER), byType.keys)
+        // Пустой день — пустая карта.
+        assertEquals(emptyMap<MealType, Double>(), f.repo.mealTotalsByType("2026-12-31"))
+    }
+
+    @Test
     fun `grams must be positive`() {
         val f = Fixture()
         runCatching { f.repo.add(entry(grams = 0.0)) }

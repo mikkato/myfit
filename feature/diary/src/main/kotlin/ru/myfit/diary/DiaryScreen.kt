@@ -2,26 +2,32 @@ package ru.myfit.diary
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -29,29 +35,40 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.dp
 import ru.myfit.model.MealType
 import ru.myfit.nutrition.DayTotals
 import ru.myfit.ui.LocalMfPalette
-import ru.myfit.ui.MfDonutChip
 import ru.myfit.ui.MfGlyph
 import ru.myfit.ui.MfIcon
 import ru.myfit.ui.MfRadius
 import ru.myfit.ui.MfSize
 import ru.myfit.ui.MfSpace
 import ru.myfit.ui.MfText
-import ru.myfit.ui.MfType
 import ru.myfit.ui.glassCard
-import ru.myfit.ui.glassIconPlaque
 
 /**
- * Экран дневника (ТЗ §9.1.1, UI-DOC §3.1): шапка-дашборд AMENDMENTS-V1.3 A
- * (приветствие по wall-clock, кольцо ккал (факт/норма), ряд чипов-пончиков
- * ккал/Б/Ж/У «потреблено/осталось» + чип «нагрузка» шаги/цель с источником,
- * ряд плашек Скан/Подбор/Взвеситься/Динамика), секции приёмов пищи.
+ * Экран дневника (ТЗ §9.1.1, UI-DOC §3.1): шапка-дашборд — приветствие с
+ * именем акцентом, кольцо ккал (факт/норма, KcalRing сохранён), макросы тремя
+ * цветными линейными барами (правка владельца 13.12), четыре плитки активности
+ * (шаги/дистанция/активные ккал/пульс покоя), карточка «Шаги за неделю» со
+ * столбчатой диаграммой 7 дней, нижний ряд «Вода» (water_log, «+250 мл») и
+ * «Приёмы пищи» сеткой 2x2 с ккал по типам. Ниже — строка веса, «Динамика»
+ * и секции приёмов пищи (не тронуты).
  * Ключ дня («сегодня», сутки 04:00) вычисляет вызывающий через DayBoundary и
  * передаёт итоги — экран не знает про часы; приветствие — по wall-clock-часу
- * (два разных часа, research §7).
+ * (два разных часа, research §7). Дату не рисуем — её показывает топ-бар
+ * родителя (MainScreen), дублирование запрещено правкой 13.12.
+ *
+ * Ряд чипов-пончиков MfDonutChip и плашки Скан/Подбор/Взвеситься/Динамика из
+ * шапки убраны (дубли входов: FAB скана, «Взвеситься» в строке веса,
+ * «Динамика» карточкой ниже). onScan/onLookup оставлены с дефолтами — сигнатура
+ * вызова из MainScreen не должна ломаться.
  */
 
 @Composable
@@ -71,40 +88,83 @@ fun DiaryScreen(
     // Ярлык «Динамика» (CHARTS-DESIGN §5): тап ведёт в оверлей графиков (:app).
     onOpenTrends: () -> Unit = {},
     // ── AMENDMENTS-V1.3 A (шапка-дашборд): нормы Б/Ж/У целиком (раньше в
-    // экран обрезалось только targetKcal; <= 0 — норма не загружена, чип
-    // честно показывает факт без «остатка»). ────────────────────────────────
+    // экран обрезалось только targetKcal; <= 0 — норма не загружена, бар
+    // честно показывает факт без доли от нормы). ─────────────────────────────
     targetProteinG: Double = 0.0,
     targetFatG: Double = 0.0,
     targetCarbG: Double = 0.0,
     // Шаги просматриваемого дня (steps_daily одним днём, TrendRepository):
-    // null — строки нет в БД/репозиторий не поднял — чип «нагрузка» не
-    // показывается (врать про ноль нельзя, research §3 «дыра C-4»).
+    // null — строки нет в БД/репозиторий не поднял — плитка рисует «—»
+    // (врать про ноль нельзя, research §3 «дыра C-4»).
     stepsOfDay: Int? = null,
+    // Источник шагов дня подписью под плиткой не дублируем (данные «дыр»
+    // остаётся доступным вызывающему); параметр сохранён для совместимости.
     stepsSource: String? = null,
     stepGoal: Int = DiaryScreenLogic.STEP_GOAL,
-    // Карточки доступа A-4: Скан/Подбор (Взвеситься/Динамика — существующие
-    // onWeighIn/onOpenTrends).
+    // Карточки доступа (Скан/Подбор) из шапки убраны правкой 13.12 — колбэки
+    // сохранены с дефолтами, вызов MainScreen компилируется без изменений.
     onScan: () -> Unit = {},
     onLookup: () -> Unit = {},
+    // ── Дашборд 13.12 (новые параметры, все с дефолтами) ─────────────────────
+    // Дистанция/активные ккал дня (steps_daily.distance_m / active_kcal —
+    // REAL, почти всегда NULL): null → «—», никогда не 0.
+    distanceM: Int? = null,
+    activeKcal: Int? = null,
+    // Пульс ПОКОЯ дня (vitals_daily.resting_hr): null → «—».
+    restingHr: Int? = null,
+    // 7 дней от просматриваемого дня включительно (шаги|null — null = дыра,
+    // рисуется заглушкой, не нулём).
+    weekSteps: List<Pair<String, Int?>> = emptyList(),
+    // Вода дня, мл (WaterRepository.mlFor): null — данные не подняты → «—».
+    waterMl: Int? = null,
+    onAddWater: () -> Unit = {},
+    // Ккал по типам приёмов пищи дня (DiaryRepository.mealTotalsByType):
+    // отсутствующий тип рисуется «—».
+    mealTotals: Map<MealType, Double> = emptyMap(),
 ) {
     val palette = LocalMfPalette.current
     Column(
         modifier = modifier
             .fillMaxSize()
-            .padding(MfSpace.s4),
+            // Родитель (MainScreen) контент Scaffold'а в скролл не оборачивает —
+            // экран скроллится сам (дашборд 13.12 стал выше экрана).
+            .verticalScroll(rememberScrollState())
+            .padding(MfSpace.s4)
+            // Под плавающим FAB/навбаром — пустой слот, чтобы последний
+            // блок не прятался под ними (дашборд скроллится целиком).
+            .padding(bottom = 88.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text("Дневник", style = MfText.headline)
-        Spacer(Modifier.height(MfSpace.s1))
-        // A-2: приветствие по wall-clock-часу (не по ключу дня DayBoundary);
-        // имя из профиля — персонализация (правка владельца 13.12).
-        Text(
-            DiaryScreenLogic.greetingForHour(java.time.LocalTime.now().hour, displayName),
-            style = MfText.bodyMedium,
-            color = Color(palette.onSurfaceVariant),
-        )
+        // a) Приветствие: имя акцентом (первичный, жирный) в AnnotatedString;
+        // без имени — прежнее greetingForHour по wall-clock-часу (не по ключу
+        // дня DayBoundary); дату не дублируем — её рисует топ-бар родителя.
+        val name = displayName?.trim()?.takeIf { it.isNotEmpty() }
+        if (name != null) {
+            Text(
+                text = buildAnnotatedString {
+                    withStyle(SpanStyle(color = Color(palette.onSurface))) {
+                        append("Привет, ")
+                    }
+                    withStyle(
+                        SpanStyle(color = Color(palette.primary), fontWeight = FontWeight.Bold),
+                    ) {
+                        append(name)
+                    }
+                },
+                style = MfText.headline,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        } else {
+            Text(
+                DiaryScreenLogic.greetingForHour(java.time.LocalTime.now().hour),
+                style = MfText.headline,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
         Spacer(Modifier.height(MfSpace.s4))
-        // §1.8 «стекло»: кольцо + Б/Ж/У — единый стеклянный блок.
+        // b) Герой-кольцо ккал — KcalRing без изменений (§2.1, «осталось» уже
+        // показывается в центре, перерасход — внешней дугой и чипом).
+        // §1.8 «стекло»: кольцо — отдельный стеклянный блок.
         KcalRing(
             consumedKcal = totals.kcal,
             targetKcal = targetKcal,
@@ -115,88 +175,84 @@ fun DiaryScreen(
                 .glassCard()
                 .padding(MfSpace.s5),
         )
-        // A-3: ряд чипов-пончиков «потреблено/осталось» (ккал — компактное
-        // отражение числа кольца, не новый факт; FD-5 кольцо остаётся).
-        // horizontalScroll — FD-20: при fontScale 200 чипы не обрезаются.
-        Row(
+        // c) Макросы — три цветных линейных бара в одной стеклянной карточке
+        // (вместо прежнего ряда чипов-пончиков Б/Ж/У).
+        MacroBarRow(
+            totals = totals,
+            targetProteinG = targetProteinG,
+            targetFatG = targetFatG,
+            targetCarbG = targetCarbG,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = MfSpace.s3)
-                .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(MfSpace.s3),
-        ) {
-            val kcalRatio = if (targetKcal > 0) totals.kcal / targetKcal else 0.0
-            val kcalArc = when {
-                kcalRatio <= 0.8 -> Color(palette.kcalGood)
-                kcalRatio <= 1.0 -> Color(palette.kcalWarning)
-                else -> Color(palette.kcalOver)
-            }
-            MfDonutChip(
-                label = "ккал",
-                consumed = totals.kcal,
-                target = targetKcal,
-                arcColor = kcalArc,
-                overColor = Color(palette.kcalOver),
-                a11yLabel = "Калории: съедено ${totals.kcal.toInt()}, " +
-                    "норма ${targetKcal.toInt()}",
-            )
-            MfDonutChip(
-                label = "Б",
-                consumed = totals.proteinG,
-                target = targetProteinG,
-                arcColor = Color(palette.protein),
-                overColor = Color(palette.kcalOver),
-                a11yLabel = "Белки: съедено ${totals.proteinG.toInt()} г, " +
-                    "норма ${targetProteinG.toInt()} г",
-            )
-            MfDonutChip(
-                label = "Ж",
-                consumed = totals.fatG,
-                target = targetFatG,
-                arcColor = Color(palette.fat),
-                overColor = Color(palette.kcalOver),
-                a11yLabel = "Жиры: съедено ${totals.fatG.toInt()} г, " +
-                    "норма ${targetFatG.toInt()} г",
-            )
-            MfDonutChip(
-                label = "У",
-                consumed = totals.carbG,
-                target = targetCarbG,
-                arcColor = Color(palette.carbs),
-                overColor = Color(palette.kcalOver),
-                a11yLabel = "Углеводы: съедено ${totals.carbG.toInt()} г, " +
-                    "норма ${targetCarbG.toInt()} г",
-            )
-            // A-3/A-5 «нагрузка» v1 = шаги/цель (данные есть; тренировок нет —
-            // A-5). Дня нет в steps_daily — чип не показываем (не вралём).
-            if (stepsOfDay != null) {
-                MfDonutChip(
-                    label = "Нагрузка",
-                    consumed = stepsOfDay.toDouble(),
-                    target = stepGoal.toDouble(),
-                    arcColor = Color(palette.stepsAccent),
-                    overColor = Color(palette.kcalOver),
-                    subLabel = stepsSource?.let {
-                        DiaryScreenLogic.sourceLabelRu(it)
-                    },
-                    a11yLabel = "Шаги: $stepsOfDay из $stepGoal",
-                )
-            }
-        }
-        // A-4: карточки доступа — один ряд плашек glassIconPlaque (частотные
-        // входы; Сон/Вода/Тренировки не показываем — функциональности нет).
+                .glassCard()
+                .padding(MfSpace.s4),
+        )
+        // d) Плитки активности — четыре равных glassCard-плитки
+        // (IntrinsicSize.Min + fillMaxHeight: перенос подписи «Активные ккал»
+        //  не делал ряд ступенькой — выравнивание по самой высокой плитке).
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = MfSpace.s4),
+                .height(IntrinsicSize.Min)
+                .padding(top = MfSpace.s3),
             horizontalArrangement = Arrangement.spacedBy(MfSpace.s2),
         ) {
-            AccessPlaque("Скан", MfGlyph.barcode, onClick = onScan, modifier = Modifier.weight(1f))
-            AccessPlaque("Подбор", MfGlyph.chat, onClick = onLookup, modifier = Modifier.weight(1f))
-            AccessPlaque("Взвеситься", MfGlyph.scale, onClick = onWeighIn, modifier = Modifier.weight(1f))
-            AccessPlaque("Динамика", MfGlyph.linechart, onClick = onOpenTrends, modifier = Modifier.weight(1f))
+            ActivityTile(
+                label = "Шаги",
+                glyph = MfGlyph.steps,
+                value = stepsOfDay?.let { DiaryScreenLogic.formatIntRu(it) } ?: "—",
+                modifier = Modifier.weight(1f),
+            )
+            ActivityTile(
+                label = "Дистанция",
+                glyph = MfGlyph.mappin,
+                value = DiaryScreenLogic.formatKmRu(distanceM),
+                modifier = Modifier.weight(1f),
+            )
+            ActivityTile(
+                label = "Активные ккал",
+                glyph = MfGlyph.flame,
+                value = activeKcal?.let { DiaryScreenLogic.formatIntRu(it) } ?: "—",
+                modifier = Modifier.weight(1f),
+            )
+            // resting_hr — пульс ПОКОЯ, так и подписываем (честно).
+            ActivityTile(
+                label = "Пульс покоя",
+                glyph = MfGlyph.heartEcg,
+                value = restingHr?.let { DiaryScreenLogic.formatIntRu(it) } ?: "—",
+                modifier = Modifier.weight(1f),
+            )
         }
-        // A-M4: строка веса под кольцом (тап уведомления weigh_in ведёт в
+        // e) «Шаги за неделю» — столбчатая диаграмма 7 дней (пустой список —
+        // карточки нет: врать про пустую неделю нельзя).
+        if (weekSteps.isNotEmpty()) {
+            WeekStepsCard(
+                weekSteps = weekSteps,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = MfSpace.s3),
+            )
+        }
+        // f/g) Нижний ряд: Вода (узкая) + Приёмы пищи 2x2 (широкая).
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = MfSpace.s3),
+            horizontalArrangement = Arrangement.spacedBy(MfSpace.s2),
+        ) {
+            WaterCard(
+                waterMl = waterMl,
+                onAddWater = onAddWater,
+                modifier = Modifier.weight(1.2f),
+            )
+            MealsGridCard(
+                mealTotals = mealTotals,
+                onAddMeal = onAddMeal,
+                modifier = Modifier.weight(2f),
+            )
+        }
+        // A-M4: строка веса под дашбордом (тап уведомления weigh_in ведёт в
         // Дневник — кнопка «Взвеситься» достижима одним касанием).
         WeightDayRow(
             lastWeightKg = lastWeightKg,
@@ -357,68 +413,400 @@ fun KcalRing(
             }
         }
     }
-    // Б/Ж/У — полоса под кольцом (§2.1), а не в центре: в центре строка
-    // пересекала дугу (дефект живого скриншота).
-    Spacer(Modifier.height(MfSpace.s4))
-    Row(horizontalArrangement = Arrangement.spacedBy(MfSpace.s2)) {
-        MacroLabel("Б", proteinG)
-        MacroLabel("Ж", fatG)
-        MacroLabel("У", carbG)
+    // Б/Ж/У под кольцом убраны (правка владельца 13.12 по макету): макросы —
+    // отдельная карточка трёх линейных баров ниже, дубль в hero не нужен.
     }
-    }
-}
-
-@Composable
-private fun MacroLabel(letter: String, grams: Double) {
-    Text(
-        text = "$letter ${grams.toInt()} г",
-        style = MfText.labelInline,
-        color = Color(LocalMfPalette.current.onSurfaceVariant),
-    )
 }
 
 /**
- * Плашка доступа шапки-дашборда (AMENDMENTS-V1.3 A-4): глиф ui3_* на
- * glassIconPlaque + русская подпись, вся карточка — clickable (хит ≥ hitMin,
- * §5.2). Четыре частотных входа ряда: Скан/Подбор/Взвеситься/Динамика.
+ * Макросы — три строки-бара (правка владельца 13.12 вместо чипов-пончиков):
+ * глиф в скруглённом квадрате surfaceContainer + подпись «факт / норма г» +
+ * линейный бар. Триада цветов — роли палитры макросов §1.1 (FD-4:
+ * Б-синий/Ж-янтарь/У-фиолетовый). Перерасход: бар целиком + число акцентом
+ * kcalOver. target <= 0 (норма не загружена) — доля не рисуется, факт честно.
  */
 @Composable
-private fun AccessPlaque(
-    label: String,
-    glyph: Int,
-    onClick: () -> Unit,
+private fun MacroBarRow(
+    totals: DayTotals,
+    targetProteinG: Double,
+    targetFatG: Double,
+    targetCarbG: Double,
     modifier: Modifier = Modifier,
 ) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(MfSpace.s3)) {
+        MacroBar("Белки", MfGlyph.egg, totals.proteinG, targetProteinG,
+            barColor = Color(LocalMfPalette.current.protein))
+        MacroBar("Жиры", MfGlyph.flame, totals.fatG, targetFatG,
+            barColor = Color(LocalMfPalette.current.fat))
+        MacroBar("Углеводы", MfGlyph.bread, totals.carbG, targetCarbG,
+            barColor = Color(LocalMfPalette.current.carbs))
+    }
+}
+
+@Composable
+private fun MacroBar(
+    label: String,
+    glyph: Int,
+    actualG: Double,
+    targetG: Double,
+    barColor: Color,
+) {
     val palette = LocalMfPalette.current
-    Column(
-        modifier = modifier
-            .heightIn(min = MfSize.hitMin)
-            .glassCard()
-            .clickable(onClick = onClick)
-            .padding(vertical = MfSpace.s2, horizontal = MfSpace.s1),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(MfSpace.s1),
+    val over = targetG > 0.0 && actualG > targetG
+    val fraction = if (targetG > 0.0) (actualG / targetG).toFloat().coerceIn(0f, 1f) else 0f
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(MfSpace.s3),
     ) {
         Box(
             modifier = Modifier
-                .size(MfSize.btnVisual)
-                .glassIconPlaque(plaque = MfSize.btnVisual),
+                .size(MfSize.tabIcon + 8.dp)
+                .clip(MfRadius.shapeSm)
+                .background(Color(palette.surfaceContainer)),
             contentAlignment = Alignment.Center,
         ) {
             MfGlyph(
                 glyph = glyph,
                 desc = label,
-                size = MfIcon.bar,
-                tint = Color(palette.primary),
+                size = MfIcon.inline,
+                tint = barColor,
             )
         }
+        Column(Modifier.weight(1f)) {
+            Row(modifier = Modifier.fillMaxWidth()) {
+                Text(
+                    label,
+                    style = MfText.bodySmall,
+                    color = Color(palette.onSurfaceVariant),
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    text = if (targetG > 0.0) {
+                        "${actualG.toInt()} / ${targetG.toInt()} г"
+                    } else {
+                        "${actualG.toInt()} г"
+                    },
+                    style = MfText.bodyMedium,
+                    color = if (over) Color(palette.kcalOver) else Color(palette.onSurface),
+                )
+            }
+            Spacer(Modifier.height(MfSpace.s1))
+            // Линейный бар 6dp: трек surfaceContainer, заполнение — роль макроса.
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(6.dp)
+                    .clip(RoundedCornerShape(3.dp))
+                    .background(Color(palette.surfaceContainer)),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxHeight()
+                        .fillMaxWidth(fraction)
+                        .background(barColor),
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Плитка активности дашборда: глиф сверху, подпись снизу, число titleMedium.
+ * null-данные рисует вызывающий как «—» (дыра ≠ ноль, research §3 «дыра C-4»).
+ */
+@Composable
+private fun ActivityTile(
+    label: String,
+    glyph: Int,
+    value: String,
+    modifier: Modifier = Modifier,
+) {
+    val palette = LocalMfPalette.current
+    Column(
+        modifier = modifier
+            .fillMaxHeight()
+            .heightIn(min = MfSize.hitMin)
+            .glassCard()
+            .padding(vertical = MfSpace.s2, horizontal = MfSpace.s1),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(MfSpace.s1),
+    ) {
+        MfGlyph(
+            glyph = glyph,
+            desc = label,
+            size = MfIcon.bar,
+            tint = Color(palette.primary),
+        )
+        Text(
+            text = value,
+            style = MfText.titleMedium,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+        )
         Text(
             text = label,
-            style = MfType.labelInline,
+            style = MfText.bodySmall,
             color = Color(palette.onSurfaceVariant),
             textAlign = TextAlign.Center,
             maxLines = 2,
         )
+    }
+}
+
+/**
+ * «Шаги за неделю» (13.12): столбчатая диаграмма 7 дней. Высота столбца —
+ * доля от максимума недели; отсутствующий/нулевой день — заглушка 4dp
+ * surfaceContainer (дыра, не ноль). Итог недели справа в заголовке.
+ */
+@Composable
+private fun WeekStepsCard(
+    weekSteps: List<Pair<String, Int?>>,
+    modifier: Modifier = Modifier,
+) {
+    val palette = LocalMfPalette.current
+    val maxSteps = weekSteps.mapNotNull { it.second }.maxOrNull() ?: 0
+    val sum = weekSteps.mapNotNull { it.second }.sum()
+    Column(
+        modifier = modifier
+            .glassCard()
+            .padding(MfSpace.s4),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            MfGlyph(
+                glyph = MfGlyph.barchart,
+                desc = "Шаги за неделю",
+                size = MfIcon.bar,
+                tint = Color(palette.onSurfaceVariant),
+            )
+            Spacer(Modifier.size(MfSpace.s2))
+            Text(
+                "Шаги за неделю",
+                style = MfText.titleMedium,
+                modifier = Modifier.weight(1f),
+            )
+            Text(
+                DiaryScreenLogic.formatIntRu(sum),
+                style = MfText.bodyMedium,
+                color = Color(palette.onSurfaceVariant),
+            )
+        }
+        Spacer(Modifier.height(MfSpace.s3))
+        Row(modifier = Modifier.fillMaxWidth()) {
+            weekSteps.forEach { (day, steps) ->
+                Column(
+                    modifier = Modifier.weight(1f),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(72.dp),
+                        contentAlignment = Alignment.BottomCenter,
+                    ) {
+                        val fraction =
+                            if (maxSteps > 0 && steps != null) {
+                                (steps.toFloat() / maxSteps).coerceIn(0f, 1f)
+                            } else {
+                                0f
+                            }
+                        if (steps != null && steps > 0) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = MfSpace.s1)
+                                    .fillMaxHeight(fraction)
+                                    .clip(RoundedCornerShape(topStart = MfRadius.xs, topEnd = MfRadius.xs))
+                                    .background(Color(palette.primary)),
+                            )
+                        } else {
+                            // Дыра (нет строки дня) или реальный ноль — заглушка.
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = MfSpace.s1)
+                                    .height(4.dp)
+                                    .clip(RoundedCornerShape(topStart = MfRadius.xs, topEnd = MfRadius.xs))
+                                    .background(Color(palette.surfaceContainer)),
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(MfSpace.s1))
+                    Text(
+                        DiaryScreenLogic.formatWeekdayRu(day),
+                        style = MfText.bodySmall,
+                        color = Color(palette.onSurfaceVariant),
+                        textAlign = TextAlign.Center,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Карточка «Вода» (13.12): факт/цель (waterTargetMl = 2 л константой, анкетные
+ * water_cups — не суточная цель, игнорируются), линейный бар primary и чип
+ * «+250 мл» (хит ≥ hitMin). waterMl null — «—» (данные не подняты, не врём).
+ */
+@Composable
+private fun WaterCard(
+    waterMl: Int?,
+    onAddWater: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val palette = LocalMfPalette.current
+    val target = DiaryScreenLogic.WATER_TARGET_ML
+    val fraction = if (waterMl != null && target > 0) {
+        (waterMl.toFloat() / target).coerceIn(0f, 1f)
+    } else {
+        0f
+    }
+    Column(
+        modifier = modifier
+            .glassCard()
+            .padding(MfSpace.s4),
+        verticalArrangement = Arrangement.spacedBy(MfSpace.s2),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            MfGlyph(
+                glyph = MfGlyph.drop,
+                desc = "Вода",
+                size = MfIcon.bar,
+                tint = Color(palette.primary),
+            )
+            Spacer(Modifier.size(MfSpace.s2))
+            Text("Вода", style = MfText.titleMedium)
+        }
+        Row(verticalAlignment = Alignment.Bottom) {
+            Text(
+                waterMl?.let { DiaryScreenLogic.formatMlRu(it) } ?: "—",
+                style = MfText.titleMedium,
+            )
+            Spacer(Modifier.size(MfSpace.s1))
+            Text(
+                "/ ${DiaryScreenLogic.formatMlRu(target)}",
+                style = MfText.bodySmall,
+                color = Color(palette.onSurfaceVariant),
+            )
+        }
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(6.dp)
+                .clip(RoundedCornerShape(3.dp))
+                .background(Color(palette.surfaceContainer)),
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxHeight()
+                    .fillMaxWidth(fraction)
+                    .background(Color(palette.primary)),
+            )
+        }
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = MfSize.hitMin)
+                .clip(MfRadius.pill)
+                .background(Color(palette.primaryContainer))
+                .clickable(onClick = onAddWater),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                "+250 мл",
+                style = MfText.labelLarge,
+                color = Color(palette.onPrimaryContainer),
+            )
+        }
+    }
+}
+
+/**
+ * «Приёмы пищи» сеткой 2x2 (13.12): глиф + подпись + ккал типа (нет типа в
+ * карте — «—») и круглая кнопка «+» (визуал 32dp, хит ≥ hitMin через
+ * minimumInteractiveComponentSize).
+ */
+@Composable
+private fun MealsGridCard(
+    mealTotals: Map<MealType, Double>,
+    onAddMeal: (MealType) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier
+            .glassCard()
+            .padding(MfSpace.s4),
+        verticalArrangement = Arrangement.spacedBy(MfSpace.s2),
+    ) {
+        Text("Приёмы пищи", style = MfText.titleMedium)
+        Row(modifier = Modifier.fillMaxWidth()) {
+            MealGridCell(MealType.BREAKFAST, MfGlyph.egg, mealTotals, onAddMeal,
+                modifier = Modifier.weight(1f))
+            MealGridCell(MealType.LUNCH, MfGlyph.plate, mealTotals, onAddMeal,
+                modifier = Modifier.weight(1f))
+        }
+        Row(modifier = Modifier.fillMaxWidth()) {
+            MealGridCell(MealType.DINNER, MfGlyph.salad, mealTotals, onAddMeal,
+                modifier = Modifier.weight(1f))
+            MealGridCell(MealType.SNACK, MfGlyph.apple, mealTotals, onAddMeal,
+                modifier = Modifier.weight(1f))
+        }
+    }
+}
+
+@Composable
+private fun MealGridCell(
+    meal: MealType,
+    glyph: Int,
+    mealTotals: Map<MealType, Double>,
+    onAddMeal: (MealType) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val palette = LocalMfPalette.current
+    Row(
+        modifier = modifier.heightIn(min = MfSize.hitMin),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            MfGlyph(
+                glyph = glyph,
+                desc = meal.labelRu,
+                size = MfIcon.bar,
+                tint = Color(palette.onSurfaceVariant),
+            )
+            Text(
+                meal.labelRu,
+                style = MfText.bodySmall,
+                maxLines = 1,
+            )
+            Text(
+                DiaryScreenLogic.mealKcalLabel(mealTotals[meal]),
+                style = MfText.bodySmall,
+                color = Color(palette.onSurfaceVariant),
+            )
+        }
+        // Круглая «+»: визуал 32dp, слот min 48dp (§5.2 — хит ≥ hitMin).
+        Box(
+            modifier = Modifier.minimumInteractiveComponentSize(),
+            contentAlignment = Alignment.Center,
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(32.dp)
+                    .clip(CircleShape)
+                    .background(Color(palette.primaryContainer))
+                    .clickable(onClick = { onAddMeal(meal) }),
+                contentAlignment = Alignment.Center,
+            ) {
+                MfGlyph(
+                    glyph = MfGlyph.plus,
+                    desc = "Добавить в «${meal.labelRu}»",
+                    size = MfIcon.inline,
+                    tint = Color(palette.onPrimaryContainer),
+                )
+            }
+        }
     }
 }
 
@@ -452,7 +840,7 @@ fun MealSection(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(MfSpace.s3),
         ) {
-            // Ведущий глиф приёма пищи (ui2_*): 24dp, tint onSurfaceVariant.
+            // Ведущий глиф приёма пищи (ui3_*): 24dp, tint onSurfaceVariant.
             MfGlyph(
                 glyph = MealGlyphs.of(meal),
                 desc = meal.labelRu,
@@ -482,7 +870,7 @@ fun MealSection(
     }
 }
 
-/** Ведущие глифы секций приёмов пищи (пак ui2_*): по смыслу блюда. */
+/** Ведущие глифы секций приёмов пищи (пак ui3_*): по смыслу блюда. */
 private object MealGlyphs {
     fun of(meal: MealType): Int = when (meal) {
         MealType.BREAKFAST -> MfGlyph.egg

@@ -126,4 +126,22 @@ class DiaryRepository(private val gateway: SqlGateway) {
                 carbG = (row[4] as Number).toDouble(),
             )
         }
+
+    /**
+     * Ккал по типам приёмов пищи за день (сетка 2x2 шапки-дашборда, 13.12):
+     * SUM(kcal) GROUP BY meal_type, канон soft-delete (deleted_at IS NULL).
+     * Пустой тип в карте ОТСУТСТВУЕТ (не 0.0) — экран рисует «—» честно.
+     */
+    fun mealTotalsByType(day: String): Map<MealType, Double> =
+        gateway.query(
+            """
+            SELECT meal_type, SUM(kcal)
+            FROM food_entries WHERE day=? AND deleted_at IS NULL
+            GROUP BY meal_type
+            """.trimIndent(),
+            listOf(day),
+        ).mapNotNull { row ->
+            (MealType.fromKey(row[0] as String) ?: return@mapNotNull null) to
+                (row[1] as Number).toDouble()
+        }.toMap()
 }
