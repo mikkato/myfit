@@ -27,6 +27,12 @@ class Overlays {
     var missQueueOpen by mutableStateOf(false)
     /** Код из MISS-очереди, для которого открыта ручная форма (markFilled после сохранения). */
     var missFillCode by mutableStateOf<String?>(null)
+    // M3 «Данные» (ТЗ §9.1.5): «Мои товары» и «Резервная копия» — оверлеи из
+    // Настроек; myProductsFormOpen/editProductId — форма создания/правки из «Мои товары».
+    var myProductsOpen by mutableStateOf(false)
+    var myProductsFormOpen by mutableStateOf(false)
+    var editProductId by mutableStateOf<Long?>(null)
+    var backupOpen by mutableStateOf(false)
 
     companion object {
         val Saver: Saver<Overlays, Any> = mapSaver(
@@ -40,6 +46,10 @@ class Overlays {
                     "profileOpen" to it.profileOpen,
                     "missQueueOpen" to it.missQueueOpen,
                     "missFillCode" to it.missFillCode,
+                    "myProductsOpen" to it.myProductsOpen,
+                    "myProductsFormOpen" to it.myProductsFormOpen,
+                    "editProductId" to it.editProductId,
+                    "backupOpen" to it.backupOpen,
                 )
             },
             restore = {
@@ -52,6 +62,10 @@ class Overlays {
                     profileOpen = it["profileOpen"] as? Boolean ?: false
                     missQueueOpen = it["missQueueOpen"] as? Boolean ?: false
                     missFillCode = it["missFillCode"] as? String
+                    myProductsOpen = it["myProductsOpen"] as? Boolean ?: false
+                    myProductsFormOpen = it["myProductsFormOpen"] as? Boolean ?: false
+                    editProductId = (it["editProductId"] as? Number)?.toLong()
+                    backupOpen = it["backupOpen"] as? Boolean ?: false
                 }
             },
         )

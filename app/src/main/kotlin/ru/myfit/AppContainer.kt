@@ -6,19 +6,27 @@ import android.database.sqlite.SQLiteDatabase
 import ru.myfit.catalog.CatalogRepository
 import ru.myfit.catalog.MissQueue
 import ru.myfit.catalog.UserProductsRepo
+import ru.myfit.catalog.vv.VvCatalog
+import ru.myfit.catalog.vv.VvToolCall
+import ru.myfit.data.MissQueueRepository
 import ru.myfit.data.MyFitDb
 import ru.myfit.data.ProfileRepository
 import ru.myfit.data.SettingsKv
+import ru.myfit.data.UserProductsRepository
 import ru.myfit.health.AndroidSqlGateway as HealthSqlGateway
 import ru.myfit.health.sensor.StepCounterSensorSource
 import ru.myfit.health.sensor.StepCounterService
+import ru.myfit.mcp.McpClient
 import ru.myfit.mcp.McpRepository
+import ru.myfit.mcp.TokenBucketRateLimiter
 import ru.myfit.model.DayBoundary
 import ru.myfit.model.Norms
 import ru.myfit.model.ageYears
 import ru.myfit.nutrition.AndroidSqlGateway
 import ru.myfit.nutrition.DiaryRepository
 import ru.myfit.nutrition.NormsCalculator
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.time.LocalDateTime
 
 /**
@@ -59,6 +67,39 @@ class AppContainer(private val app: Application) {
     }
 
     val profileRepository: ProfileRepository by lazy { ProfileRepository(dataGateway) }
+
+    // M3 «Данные» (ТЗ §9.1.5/§8.2): CRUD «Мои товаров» и MISS-очередь поверх
+    // :core:data (дубль MissQueue см. KDoc MissQueueRepository — TODO родителю
+    // там же: свести на один репозиторий).
+    val userProductsRepository: UserProductsRepository by lazy { UserProductsRepository(dataGateway) }
+
+    val missQueueRepository: MissQueueRepository by lazy { MissQueueRepository(dataGateway) }
+
+    // M3 ВкусВилл-слой (ТЗ §6.3): VvToolCall поверх McpClient.callTool с
+    // токен-бакетом 0.9 rps (закрыт TODO в KDoc VvCatalog). Сервер — включённый
+    // пресет ВкусВилла из mcp_servers; сеть/разбор — только через VvCatalog
+    // (ошибки наружу не дают русских текстов — VvResult.Fail).
+    val vvCatalog: VvCatalog by lazy {
+        VvCatalog(
+            VvToolCall { tool, args ->
+                withContext(Dispatchers.IO) {
+                    vvRateLimiter.acquire()
+                    val server = mcpRepository.servers()
+                        .firstOrNull { it.url == McpRepository.VKUSVILL_URL && it.enabled }
+                        ?: error("Сервер ВкусВилл выключен или не настроен")
+                    val client = McpClient(server)
+                    client.initialize().getOrThrow()
+                    client.callTool(tool, args).getOrThrow()
+                }
+            },
+        )
+    }
+
+    /** Токен-бакет ВкусВилла (ТЗ §6.3: 60/мин → 0.9 rps), общий для всех vv-вызовов. */
+    private val vvRateLimiter = TokenBucketRateLimiter(permitsPerSecond = 0.9)
+
+    /** data-SqlGateway контейнера (BackupExportImport из :app, ТЗ §9.1.5). */
+    fun dataSqlGateway(): ru.myfit.data.SqlGateway = dataGateway
 
     // M3: health-лестница (Tier 0 сенсор + напоминания WorkManager, ТЗ §6.2/§4.15).
     private val healthGateway: ru.myfit.health.SqlGateway by lazy {

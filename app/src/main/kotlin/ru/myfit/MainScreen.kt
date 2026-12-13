@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Spacer
@@ -24,6 +25,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -49,6 +51,11 @@ import ru.myfit.catalog.ui.CatalogLookupScreen
 import ru.myfit.catalog.ui.CatalogViewModel
 import ru.myfit.catalog.ui.ManualProductForm
 import ru.myfit.catalog.ui.ProductCardSheet
+import ru.myfit.catalog.vv.errorOrNull
+import ru.myfit.catalog.vv.valueOrNull
+import ru.myfit.data.BackupExportImport
+import ru.myfit.diary.AnalogItem
+import ru.myfit.diary.AnalogsSheet
 import ru.myfit.diary.DiaryScreen
 import ru.myfit.inference.LlmEndpointRepository
 import ru.myfit.health.sensor.StepCounterService
@@ -56,9 +63,14 @@ import ru.myfit.model.DayBoundary
 import ru.myfit.model.MealType
 import ru.myfit.model.MyFitFlags
 import ru.myfit.model.Norms
+import ru.myfit.model.Nutriments
+import ru.myfit.model.Product
 import ru.myfit.model.Profile
 import ru.myfit.nutrition.DayTotals
 import ru.myfit.scanner.ScannerScreen
+import ru.myfit.settings.BackupScreen
+import ru.myfit.settings.MyProductRowUi
+import ru.myfit.settings.MyProductsScreen
 import ru.myfit.settings.ProfileFormScreen
 import ru.myfit.settings.NormsCard
 import ru.myfit.settings.SettingsScreen
@@ -115,6 +127,13 @@ fun MainScreen(
         )
     }
     var grams by rememberSaveable { mutableStateOf(100) }
+
+    // M3 «Аналог по КБЖУ» (ТЗ §6.3 VK-2): состояние загрузки/выдачи для
+    // карточки дня (только vv-товары; чистые — analogDelta/AnalogsSheet).
+    var analogItems by remember { mutableStateOf<List<AnalogItem>>(emptyList()) }
+    var analogsBusy by remember { mutableStateOf(false) }
+    var analogsShown by remember { mutableStateOf(false) }
+    var analogsError by remember { mutableStateOf<String?>(null) }
 
     // ── Данные дня: ключ «сегодня» от DayBoundary (сутки 04:00, ТЗ §5.1 п.0) ──
     val todayKey = remember { DiaryDayKey.keyAt(LocalDateTime.now()) }
@@ -173,6 +192,47 @@ fun MainScreen(
         }.getOrDefault(false)
     }
 
+    // ── M3 «Мои товары» (Настройки → Данные, ТЗ §9.1.5/§8.2) ─────────────────
+    var myProductsQuery by rememberSaveable { mutableStateOf("") }
+    var myProductsRows by remember { mutableStateOf<List<MyProductRowUi>>(emptyList()) }
+    var myProductsRev by rememberSaveable { mutableIntStateOf(0) }
+    LaunchedEffect(overlays.myProductsOpen, myProductsQuery, myProductsRev) {
+        if (overlays.myProductsOpen) {
+            myProductsRows = withContext(Dispatchers.IO) {
+                runCatching {
+                    container.userProductsRepository.list(myProductsQuery).map { p ->
+                        // override-правило §8.2: свой товар с gtin перекрывает справочный.
+                        val overridesCatalog = p.gtin != null && runCatching {
+                            container.nutritionSqlGateway()
+                                .query("SELECT 1 FROM products WHERE gtin=? LIMIT 1", listOf(p.gtin))
+                                .isNotEmpty()
+                        }.getOrDefault(false)
+                        MyProductRowUi(
+                            id = p.id,
+                            name = p.name,
+                            kcal100g = p.kcal100g,
+                            brand = p.brand,
+                            hasOverride = overridesCatalog,
+                            pushPending = p.offPushStatus == "pending",
+                        )
+                    }
+                }.getOrDefault(emptyList())
+            }
+        }
+    }
+
+    // ── M3 «Резервная копия» (Настройки → Данные, ТЗ §9.1.5/A-M1) ────────────
+    var backupStatus by remember { mutableStateOf<String?>(null) }
+    var backupImportCounts by remember { mutableStateOf<Map<String, Int>?>(null) }
+    var backupProfileExists by remember { mutableStateOf(false) }
+    LaunchedEffect(overlays.backupOpen) {
+        if (overlays.backupOpen) {
+            backupProfileExists = withContext(Dispatchers.IO) {
+                runCatching { container.profileRepository.load() != null }.getOrDefault(false)
+            }
+        }
+    }
+
     Scaffold(
         topBar = {
             if (Tab.entries[tab] == Tab.DIARY && !overlays.profileOpen) {
@@ -228,6 +288,8 @@ fun MainScreen(
                 onOpenMissQueue = { overlays.missQueueOpen = true },
                 missQueueCount = missItems?.size ?: 0,
                 onOpenProfile = { overlays.profileOpen = true },
+                onOpenMyProducts = { overlays.myProductsOpen = true },
+                onOpenBackup = { overlays.backupOpen = true },
                 modifier = content,
             )
         }
@@ -306,7 +368,11 @@ fun MainScreen(
             }
         }
         catalogVm.cardProduct?.let { product ->
-            MfOverlayScreen(onClose = catalogVm::closeCard, title = "Граммовка") {
+            MfOverlayScreen(onClose = {
+                catalogVm.closeCard()
+                analogItems = emptyList()
+                analogsError = null
+            }, title = "Граммовка") {
                 ProductCardSheet(
                     name = product.name,
                     brand = product.brand,
@@ -328,6 +394,78 @@ fun MainScreen(
                         overlays.scannerOpen = MyFitFlags.SCANNER_ENABLED
                     },
                 )
+                // M3 «Аналог по КБЖУ» (ТЗ §6.3 VK-2): только для vv-товаров
+                // (product_ref «vv:…»); лист «Аналогов не нашлось»/ошибку
+                // печатает сам AnalogsSheet/VvResult (русские тексты).
+                val vvRef = runCatching { container.catalogRepository.refFor(product) }
+                    .getOrDefault("")
+                if (vvRef.startsWith("vv:")) {
+                    TextButton(
+                        onClick = {
+                            val vvId = product.externalId?.toIntOrNull()
+                            if (vvId == null || analogsBusy) return@TextButton
+                            analogsBusy = true
+                            analogsError = null
+                            scope.launch(Dispatchers.IO) {
+                                val res = container.vvCatalog.analogs(vvId)
+                                withContext(Dispatchers.Main) {
+                                    analogsBusy = false
+                                    analogItems = res.valueOrNull().orEmpty().map { p ->
+                                        AnalogItem(
+                                            id = p.id,
+                                            name = p.name,
+                                            kcal100g = p.kcal100g,
+                                            protein100g = p.protein100g,
+                                            priceRub = p.priceRub,
+                                        )
+                                    }
+                                    analogsError = res.errorOrNull()?.message
+                                    analogsShown = true
+                                }
+                            }
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = MfSize.btnHit),
+                    ) {
+                        Text(if (analogsBusy) "Ищем аналоги…" else "Аналог по КБЖУ")
+                    }
+                }
+                if (analogsError != null) {
+                    Text(
+                        analogsError ?: "",
+                        style = MfText.bodySmall,
+                        color = Color(LocalMfPalette.current.onSurfaceVariant),
+                    )
+                }
+                if (analogsShown && analogsError == null && !analogsBusy) {
+                    AnalogsSheet(
+                        currentName = product.name,
+                        currentKcal = product.nutriments.kcal100g,
+                        currentProtein = product.nutriments.protein100g,
+                        candidates = analogItems,
+                        onPick = { item ->
+                            // Тап аналога = замена товара на том же пути ручного
+                            // выбора: карточка открывается заново на аналоге
+                            // (добавление — существующий onAdd/addToDiary).
+                            analogItems = emptyList()
+                            analogsShown = false
+                            catalogVm.openCard(
+                                Product(
+                                    gtin = null,
+                                    source = "vv",
+                                    externalId = item.id.toString(),
+                                    name = item.name,
+                                    nutriments = Nutriments(
+                                        kcal100g = item.kcal100g ?: 0.0,
+                                        protein100g = item.protein100g ?: 0.0,
+                                    ),
+                                    fetchedAt = System.currentTimeMillis(),
+                                ),
+                            )
+                        },
+                    )
+                }
             }
         }
         if (overlays.manualOpen) {
@@ -347,6 +485,131 @@ fun MainScreen(
                     }
                     ok
                 })
+            }
+        }
+
+        // ── M3 «Мои товары» (Настройки → Данные, ТЗ §9.1.5): список + «+» →
+        // ManualProductForm; тап — правка той же формой; копирование/удаление
+        // и создание/правка идут через UserProductsRepository (:core:data). ──
+        if (overlays.myProductsOpen) {
+            MfOverlayScreen(onClose = {
+                overlays.myProductsOpen = false
+                overlays.myProductsFormOpen = false
+                overlays.editProductId = null
+            }, title = "Мои товары") {
+                MyProductsScreen(
+                    items = myProductsRows,
+                    query = myProductsQuery,
+                    onQueryChange = { myProductsQuery = it },
+                    // weight(1f) — список занимает остаток колонки оверлея,
+                    // форма создания/правки влезает ниже (иначе fillMaxSize выталкивает её).
+                    modifier = Modifier.weight(1f, fill = false),
+                    onAdd = {
+                        overlays.editProductId = null
+                        overlays.myProductsFormOpen = true
+                    },
+                    onEdit = { row ->
+                        overlays.editProductId = row.id
+                        overlays.myProductsFormOpen = true
+                    },
+                    onCopy = { row ->
+                        scope.launch(Dispatchers.IO) {
+                            runCatching { container.userProductsRepository.duplicate(row.id) }
+                            withContext(Dispatchers.Main) { myProductsRev++ }
+                        }
+                    },
+                    onDelete = { row ->
+                        scope.launch(Dispatchers.IO) {
+                            runCatching { container.userProductsRepository.delete(row.id) }
+                            withContext(Dispatchers.Main) { myProductsRev++ }
+                        }
+                    },
+                )
+                if (overlays.myProductsFormOpen) {
+                    ManualProductForm(onSave = { name, kcal, p, f, u ->
+                        if (name.isBlank() || kcal <= 0.0) return@ManualProductForm false
+                        val editId = overlays.editProductId
+                        // Тот же путь, что catalogVm.createManual: быстрый SQLite
+                        // write на main (прецедент MISS-формы в этом экране).
+                        val ok = runCatching {
+                            if (editId != null) {
+                                val prev = container.userProductsRepository.get(editId)
+                                    ?: error("Товар не найден")
+                                // Правка ручной формой меняет только КБЖУ/имя —
+                                // gtin/бренд/порция остаются как были.
+                                container.userProductsRepository.update(
+                                    id = editId, name = name, kcal100g = kcal,
+                                    protein100g = p, fat100g = f, carb100g = u,
+                                    gtin = prev.gtin, brand = prev.brand,
+                                    servingG = prev.servingG,
+                                    portionUnit = prev.portionUnit,
+                                    portionG = prev.portionG,
+                                )
+                            } else {
+                                container.userProductsRepository.create(
+                                    name = name, kcal100g = kcal,
+                                    protein100g = p, fat100g = f, carb100g = u,
+                                )
+                                Unit
+                            }
+                        }.isSuccess
+                        if (ok) {
+                            overlays.myProductsFormOpen = false
+                            overlays.editProductId = null
+                            myProductsRev++
+                        }
+                        ok
+                    })
+                }
+            }
+        }
+
+        // ── M3 «Резервная копия» (Настройки → Данные, ТЗ §9.1.5/A-M1): SAF-URI
+        // выбирает BackupScreen; чтение/запись и BackupExportImport — здесь. ──
+        if (overlays.backupOpen) {
+            MfOverlayScreen(onClose = { overlays.backupOpen = false }, title = "Резервная копия") {
+                BackupScreen(
+                    onExportTo = { uri ->
+                        scope.launch(Dispatchers.IO) {
+                            val msg = runCatching {
+                                val json = BackupExportImport.exportJson(container.dataSqlGateway())
+                                context.contentResolver.openOutputStream(uri)?.use { out ->
+                                    out.write(json.toByteArray(Charsets.UTF_8))
+                                } ?: error("Не удалось открыть файл для записи")
+                                "Копия сохранена в файл."
+                            }.getOrElse { "Не удалось сохранить копию: ${it.message}" }
+                            withContext(Dispatchers.Main) {
+                                backupImportCounts = null
+                                backupStatus = msg
+                            }
+                        }
+                    },
+                    onImportFrom = { uri ->
+                        scope.launch(Dispatchers.IO) {
+                            val result = runCatching {
+                                val json = context.contentResolver.openInputStream(uri)
+                                    ?.use { it.readBytes().decodeToString() }
+                                    ?: error("Не удалось открыть файл")
+                                BackupExportImport.import(container.dataSqlGateway(), json).perTable
+                            }
+                            withContext(Dispatchers.Main) {
+                                result.fold(
+                                    onSuccess = { counts ->
+                                        backupImportCounts = counts
+                                        backupStatus = "Импорт завершён."
+                                    },
+                                    onFailure = {
+                                        backupImportCounts = null
+                                        backupStatus = "Импорт не получился: ${it.message}"
+                                    },
+                                )
+                            }
+                        }
+                    },
+                    statusMessage = backupStatus,
+                    importCounts = backupImportCounts,
+                    profileExists = backupProfileExists,
+                )
             }
         }
     }

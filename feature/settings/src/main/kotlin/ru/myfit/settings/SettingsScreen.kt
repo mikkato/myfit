@@ -39,6 +39,8 @@ fun SettingsScreen(
     onOpenMissQueue: () -> Unit,
     missQueueCount: Int,
     onOpenProfile: () -> Unit,
+    onOpenMyProducts: () -> Unit = {},
+    onOpenBackup: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val palette = LocalMfPalette.current
@@ -84,6 +86,17 @@ fun SettingsScreen(
             title = "Незаполненные коды",
             subtitle = if (missQueueCount > 0) "В очереди: $missQueueCount" else "Очередь пуста",
             onClick = onOpenMissQueue,
+        )
+        // M3 «Данные» (ТЗ §9.1.5): свои товары и резервная копия — оверлеи (:app).
+        SettingsRow(
+            title = "Мои товары",
+            subtitle = "Свои карточки и переопределения справочных данных",
+            onClick = onOpenMyProducts,
+        )
+        SettingsRow(
+            title = "Резервная копия",
+            subtitle = "Экспорт и импорт данных в JSON-файл",
+            onClick = onOpenBackup,
         )
 
         Spacer(Modifier.height(MfSpace.s4))
