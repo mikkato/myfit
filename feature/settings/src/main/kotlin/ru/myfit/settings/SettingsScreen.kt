@@ -109,7 +109,9 @@ fun SettingsScreen(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = MfSpace.s4),
+            .padding(horizontal = MfSpace.s4)
+            // Под плавающим FAB/навбаром (та же норма, что DiaryScreen).
+            .padding(bottom = MfSize.scrollBottomFab),
         verticalArrangement = Arrangement.spacedBy(MfSpace.s2),
     ) {
         Text("Настройки", style = MfText.titleLarge, modifier = Modifier.padding(vertical = MfSpace.s4))
@@ -427,7 +429,7 @@ fun ReminderTimeDialog(
                     Text(
                         "Часы 0–23, минуты 0–59",
                         style = MfText.bodySmall,
-                        color = Color(palette.kcalOver),
+                        color = Color(palette.bannerErrText),
                     )
                 }
             }

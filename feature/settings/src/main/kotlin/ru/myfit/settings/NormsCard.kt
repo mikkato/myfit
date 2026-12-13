@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -23,51 +22,14 @@ import ru.myfit.ui.MfSpace
 import ru.myfit.ui.MfType
 
 /**
- * Экран профиля (ТЗ §9.1.2, M1 — placeholder): показывает профиль и карточку
- * нормы ВОО×КФА. Формы редактирования (пол/дата/рост/активность/формула/цель),
- * вес-график и импорт данных — далее по M1/M4.
- */
-@Composable
-fun ProfileScreen(
-    profile: Profile?,
-    norms: Norms?,
-    modifier: Modifier = Modifier,
-) {
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(MfSpace.s4),
-        verticalArrangement = Arrangement.spacedBy(MfSpace.s3),
-    ) {
-        Text("Профиль", style = MfType.titleLarge)
-        if (profile == null) {
-            Text(
-                "Профиль не заполнен — укажите пол, дату рождения и рост.",
-                style = MfType.bodyMedium,
-            )
-        } else {
-            Text(
-                "Пол: ${if (profile.sex == ru.myfit.model.Sex.MALE) "мужской" else "женский"} · " +
-                    "Рост: ${profile.heightCm.toInt()} см · " +
-                    "Активность: ${profile.activity.factor}",
-                style = MfType.bodyLarge,
-            )
-        }
-        NormsCard(norms, profile)
-        Spacer(Modifier.height(MfSpace.s2))
-        Text(
-            "Формы редактирования и вес-график появятся в следующих сборках M1.",
-            style = MfType.bodySmall,
-        )
-    }
-}
-
-/**
  * Карточка «ВОО × КФА = норма» с расшифровкой (UI-DOC §2.7, ТЗ §9.1.2).
  * Итог берётся из [norms] (результат NormsCalculator по профилю — не константа);
  * при ручном переопределении ([Profile.targetKcalOverride]) строка итога
  * помечается «вручную»; при needsFloorWarning (пол РПП 1200/1500, ТЗ §5.5
  * C-11) — плашка bannerErrBg под итогом, не блокирует (UI-DOC §8.7).
+ *
+ * Перенесено из удалённого легаси ProfileScreen.kt (волна унификации 13.12):
+ * экран-заглушка ProfileScreen больше нигде не вызывается, карточка нормы — живая (MainScreen).
  */
 @Composable
 fun NormsCard(norms: Norms?, profile: Profile? = null) {

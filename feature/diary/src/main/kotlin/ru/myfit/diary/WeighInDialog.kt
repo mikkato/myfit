@@ -69,7 +69,7 @@ fun WeighInDialog(
                         if (saveError) "Не удалось сохранить запись веса"
                         else "Введите вес числом от 0,1 до 300 кг",
                         style = MfText.bodySmall,
-                        color = Color(palette.kcalOver),
+                        color = Color(palette.bannerErrText),
                         modifier = Modifier.padding(top = MfSpace.s1),
                     )
                 }

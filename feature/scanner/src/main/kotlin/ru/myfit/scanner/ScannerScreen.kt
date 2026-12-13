@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -36,7 +37,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -68,6 +68,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import ru.myfit.ui.MfGlyph
 import ru.myfit.ui.MfIcons
+import ru.myfit.ui.MfSize
 import ru.myfit.ui.MfSpace
 import ru.myfit.ui.MfText
 
@@ -119,7 +120,7 @@ fun ScannerScreen(
 @Composable
 private fun PermissionGate(denied: Boolean, onRequest: () -> Unit, onClose: () -> Unit) {
     Column(
-        modifier = Modifier.fillMaxSize().safeDrawingPadding().padding(MfSpace.xl),
+        modifier = Modifier.fillMaxSize().safeDrawingPadding().padding(MfSpace.s6),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -127,9 +128,9 @@ private fun PermissionGate(denied: Boolean, onRequest: () -> Unit, onClose: () -
         // permission-gate — tint белый.
         MfGlyph(
             glyph = MfGlyph.barcode, desc = "Сканирование",
-            size = MfSpace.xl, tint = Color.White,
+            size = MfSpace.s6, tint = Color.White,
         )
-        Spacer(Modifier.height(MfSpace.lg))
+        Spacer(Modifier.height(MfSpace.s4))
         Text(
             if (denied) "Камера недоступна без разрешения" else "Сканеру нужен доступ к камере",
             color = Color.White, style = MfText.titleLarge,
@@ -139,10 +140,17 @@ private fun PermissionGate(denied: Boolean, onRequest: () -> Unit, onClose: () -
             "Распознавание работает полностью на устройстве, кадр никуда не отправляется.",
             color = Color.White.copy(alpha = 0.7f), style = MfText.bodySmall,
         )
-        Spacer(Modifier.height(MfSpace.xl))
-        Row(horizontalArrangement = Arrangement.spacedBy(MfSpace.md)) {
-            Button(onClick = onRequest) { Text("Разрешить") }
-            Button(onClick = onClose, colors = ButtonDefaults.outlinedButtonColors()) {
+        Spacer(Modifier.height(MfSpace.s6))
+        Row(horizontalArrangement = Arrangement.spacedBy(MfSpace.s3)) {
+            Button(
+                onClick = onRequest,
+                modifier = Modifier.heightIn(min = MfSize.btnLargeHit),
+            ) { Text("Разрешить") }
+            Button(
+                onClick = onClose,
+                colors = ButtonDefaults.outlinedButtonColors(),
+                modifier = Modifier.heightIn(min = MfSize.btnLargeHit),
+            ) {
                 Text("Закрыть", color = Color.White)
             }
         }
@@ -297,12 +305,12 @@ private fun ScannerCamera(onClose: () -> Unit, onDecoded: (ScanHit) -> Unit) {
         cameraError?.let { err ->
             Text(
                 err, color = Color.White, style = MfText.bodySmall,
-                modifier = Modifier.align(Alignment.Center).padding(MfSpace.xl),
+                modifier = Modifier.align(Alignment.Center).padding(MfSpace.s6),
             )
         }
         Column(
             modifier = Modifier.align(Alignment.BottomCenter).safeDrawingPadding()
-                .padding(bottom = MfSpace.lg),
+                .padding(bottom = MfSpace.s4),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
@@ -314,7 +322,7 @@ private fun ScannerCamera(onClose: () -> Unit, onDecoded: (ScanHit) -> Unit) {
                 },
                 color = Color.White, style = MfText.bodySmall,
             )
-            Spacer(Modifier.height(MfSpace.lg))
+            Spacer(Modifier.height(MfSpace.s4))
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(MfSpace.s12),
@@ -336,14 +344,14 @@ private fun ScannerCamera(onClose: () -> Unit, onDecoded: (ScanHit) -> Unit) {
         latest?.let { hit ->
             Surface(
                 color = Color.Black.copy(alpha = 0.55f),
-                shape = RoundedCornerShape(MfSpace.md),
+                shape = RoundedCornerShape(MfSpace.s3),
                 modifier = Modifier.align(Alignment.TopCenter).safeDrawingPadding()
-                    .padding(top = MfSpace.md, start = MfSpace.xl, end = MfSpace.xl),
+                    .padding(top = MfSpace.s3, start = MfSpace.s6, end = MfSpace.s6),
             ) {
                 Text(
                     hit.text.take(80) + if (hit.text.length > 80) "…" else "",
                     color = Color.White, style = MfText.bodySmall,
-                    modifier = Modifier.padding(horizontal = MfSpace.lg, vertical = MfSpace.s2),
+                    modifier = Modifier.padding(horizontal = MfSpace.s4, vertical = MfSpace.s2),
                 )
             }
         }
@@ -354,6 +362,12 @@ private fun ScannerCamera(onClose: () -> Unit, onDecoded: (ScanHit) -> Unit) {
 // показывается «фото» кадра, по нему ОДИН раз сверху вниз пробегает тонкая
 // линия со шлейфом послесвечения, затем — результат.
 private const val SWEEP_DURATION_MS = 900
+
+/**
+ * Цвет скан-луча (кадровая графика камеры, не UI-роль — вне палитры осознанно;
+ * палитра :core:model заморожена). TODO: при разморозке палитры завести роль.
+ */
+const val SCAN_BEAM_ARGB = 0xFF7BE38B.toInt()
 const val RESULT_HOLD_MS = 900L
 private const val SWEEP_TRAIL_COPIES = 7
 private const val SWEEP_TRAIL_GAP_PX = 14f
@@ -371,7 +385,7 @@ private fun SweepOnce(onDone: () -> Unit) {
         onDone()
     }
     Canvas(Modifier.fillMaxSize()) {
-        val accent = Color(0xFF7BE38B)
+        val accent = Color(SCAN_BEAM_ARGB)
         val y = size.height * (0.06f + 0.88f * frac.value)
         val inset = size.width * 0.08f
         // Мягкое размытие: широкий полупрозрачный след под линией.

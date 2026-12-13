@@ -14,9 +14,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -132,7 +132,7 @@ fun DiaryScreen(
             .padding(MfSpace.s4)
             // Под плавающим FAB/навбаром — пустой слот, чтобы последний
             // блок не прятался под ними (дашборд скроллится целиком).
-            .padding(bottom = 88.dp),
+            .padding(bottom = MfSize.scrollBottomFab),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         // a) Приветствие: имя акцентом (первичный, жирный) в AnnotatedString;
@@ -724,8 +724,8 @@ private fun WaterCard(
 
 /**
  * «Приёмы пищи» сеткой 2x2 (13.12): глиф + подпись + ккал типа (нет типа в
- * карте — «—») и круглая кнопка «+» (визуал 32dp, хит ≥ hitMin через
- * minimumInteractiveComponentSize).
+ * карте — «—») и круглая кнопка «+» (визуал 32dp, хит ≥ hitMin — clickable
+ * на внешнем слоте 48dp, волна унификации 13.12).
  */
 @Composable
 private fun MealsGridCard(
@@ -787,16 +787,20 @@ private fun MealGridCell(
             )
         }
         // Круглая «+»: визуал 32dp, слот min 48dp (§5.2 — хит ≥ hitMin).
+        // clickable на внешнем слоте: тап ловится всей зоной 48dp, а не кругляшом.
         Box(
-            modifier = Modifier.minimumInteractiveComponentSize(),
+            modifier = Modifier
+                .heightIn(min = MfSize.hitMin)
+                .widthIn(min = MfSize.hitMin)
+                .clip(MfRadius.circle)
+                .clickable(onClick = { onAddMeal(meal) }),
             contentAlignment = Alignment.Center,
         ) {
             Box(
                 modifier = Modifier
                     .size(32.dp)
                     .clip(CircleShape)
-                    .background(Color(palette.primaryContainer))
-                    .clickable(onClick = { onAddMeal(meal) }),
+                    .background(Color(palette.primaryContainer)),
                 contentAlignment = Alignment.Center,
             ) {
                 MfGlyph(

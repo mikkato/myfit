@@ -30,6 +30,7 @@ import ru.myfit.ui.MfRadius
 import ru.myfit.ui.MfSize
 import ru.myfit.ui.MfSpace
 import ru.myfit.ui.MfText
+import ru.myfit.ui.glassCard
 
 /**
  * Отчёт импорта Huawei Health (зеркало HuaweiHealthZipImporter.ImportReport,
@@ -77,14 +78,10 @@ fun HuaweiImportScreen(
         modifier = modifier
             .fillMaxWidth()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = MfSpace.s4),
+            .padding(horizontal = MfSpace.s4)
+            .padding(bottom = MfSize.scrollBottomFab),
         verticalArrangement = Arrangement.spacedBy(MfSpace.s3),
     ) {
-        Text(
-            "Импорт из Huawei Health",
-            style = MfText.titleLarge,
-            modifier = Modifier.padding(vertical = MfSpace.s3),
-        )
         Text(
             "Выберите ZIP-архив полной выгрузки данных Huawei Health " +
                 "(в приложении Huawei: «Настройки конфиденциальности» → " +
@@ -133,7 +130,7 @@ fun HuaweiImportScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(Color(palette.surfaceContainer), MfRadius.shapeSm)
+                    .glassCard()
                     .padding(MfSpace.s3),
                 verticalArrangement = Arrangement.spacedBy(MfSpace.s1),
             ) {

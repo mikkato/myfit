@@ -1,9 +1,7 @@
 package ru.myfit.settings
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -28,10 +26,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import ru.myfit.ui.LocalMfPalette
+import ru.myfit.ui.MfBadge
+import ru.myfit.ui.MfEmptyState
 import ru.myfit.ui.MfConfirm
 import ru.myfit.ui.MfIcon
 import ru.myfit.ui.MfGlyph
-import ru.myfit.ui.MfRadius
 import ru.myfit.ui.MfSize
 import ru.myfit.ui.MfSpace
 import ru.myfit.ui.MfText
@@ -109,33 +108,16 @@ fun MyProductsScreen(
         }
 
         if (items.isEmpty()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = MfSpace.s10),
-                contentAlignment = Alignment.Center,
-            ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    // Пустое состояние — ui2_plate (та же тарелка, что «Мои
-                    // товары» в Настройках), глушёный акцент §1.8.
-                    MfGlyph(
-                        glyph = MfGlyph.plate,
-                        desc = "",
-                        size = MfIcon.heroEmpty,
-                        tint = Color(palette.primary).copy(alpha = 0.6f),
-                    )
-                    Spacer(Modifier.height(MfSpace.s3))
-                    Text(
-                        if (query.isBlank()) {
-                            "Своих товаров пока нет. Добавьте первый — он будет важнее справочных данных."
-                        } else {
-                            "Ничего не найдено."
-                        },
-                        style = MfText.bodyMedium,
-                        color = Color(palette.onSurfaceVariant),
-                    )
-                }
-            }
+            // Пустое состояние — ui3_plate (та же тарелка, что «Мои товары»
+            // в Настройках) через общий MfEmptyState.
+            MfEmptyState(
+                glyph = MfGlyph.plate,
+                text = if (query.isBlank()) {
+                    "Своих товаров пока нет. Добавьте первый — он будет важнее справочных данных."
+                } else {
+                    "Ничего не найдено."
+                },
+            )
         } else {
             Text(
                 "${items.size} товар(ов)",
@@ -212,10 +194,10 @@ private fun MyProductRow(
             if (row.hasOverride || row.pushPending) {
                 Row(horizontalArrangement = Arrangement.spacedBy(MfSpace.s1)) {
                     if (row.hasOverride) {
-                        Badge("override", palette.secondaryContainer, palette.onSecondaryContainer)
+                        MfBadge("override", palette.secondaryContainer, palette.onSecondaryContainer)
                     }
                     if (row.pushPending) {
-                        Badge("не отправлен", palette.warnContainer, palette.onWarnContainer)
+                        MfBadge("не отправлен", palette.warnContainer, palette.onWarnContainer)
                     }
                 }
             }
@@ -231,23 +213,5 @@ private fun MyProductRow(
         ) {
             Text("Удалить", style = MfText.labelLarge, color = Color(palette.onSurfaceVariant))
         }
-    }
-}
-
-/** Бейдж источника (UI-DOC §1.4: badgeH + shapeXs + labelInline). */
-@Composable
-private fun Badge(text: String, containerArgb: Int, onContainerArgb: Int) {
-    Box(
-        modifier = Modifier
-            .height(MfSize.badgeH)
-            .background(Color(containerArgb), MfRadius.shapeXs)
-            .padding(horizontal = MfSpace.s1),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text,
-            style = MfText.labelInline,
-            color = Color(onContainerArgb),
-        )
     }
 }

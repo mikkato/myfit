@@ -28,12 +28,14 @@ import ru.myfit.reports.ReportTypeId
 import ru.myfit.reports.SectionProgress
 import ru.myfit.reports.StoredReport
 import ru.myfit.ui.LocalMfPalette
+import ru.myfit.ui.MfEmptyState
 import ru.myfit.ui.MfGlyph
 import ru.myfit.ui.MfIcon
 import ru.myfit.ui.MfRadius
 import ru.myfit.ui.MfSize
 import ru.myfit.ui.MfSpace
 import ru.myfit.ui.MfText
+import ru.myfit.ui.MfWarnPlate
 import ru.myfit.ui.glassCard
 import java.time.Instant
 import java.time.ZoneId
@@ -166,10 +168,10 @@ private fun CatalogPage(
         verticalArrangement = Arrangement.spacedBy(MfSpace.s3),
     ) {
         if (aiUnavailable) {
-            WarnBanner("LLM-эндпоинт не настроен — отчёт будет без ИИ-анализа.")
+            MfWarnPlate("LLM-эндпоинт не настроен — отчёт будет без ИИ-анализа.")
         }
         if (budgetWarning != null) {
-            WarnBanner(budgetWarning)
+            MfWarnPlate(budgetWarning)
         }
 
         ReportTypeId.entries.forEach { type ->
@@ -188,10 +190,9 @@ private fun CatalogPage(
             modifier = Modifier.padding(top = MfSpace.s2),
         )
         if (summaries.isEmpty()) {
-            Text(
-                "Отчётов пока нет — создайте первый выше.",
-                style = MfText.bodyMedium,
-                color = Color(palette.onSurfaceVariant),
+            MfEmptyState(
+                glyph = MfGlyph.barchart,
+                text = "Отчётов пока нет — создайте первый выше.",
             )
         }
         summaries.forEach { summary ->
@@ -201,20 +202,6 @@ private fun CatalogPage(
     }
 }
 
-/** Русская предупреждающая плашка (bannerWarnBg, §1.1/§7). */
-@Composable
-private fun WarnBanner(text: String) {
-    val palette = LocalMfPalette.current
-    Text(
-        text,
-        style = MfText.bodyMedium,
-        color = Color(palette.bannerWarnText),
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(Color(palette.bannerWarnBg), MfRadius.shapeSm)
-            .padding(MfSpace.s3),
-    )
-}
 
 /**
  * Карточка типа отчёта (§5.1): стеклянная подложка, глиф-плашка из пака ui3_*,
@@ -287,7 +274,7 @@ private fun HistoryRow(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(Color(palette.surfaceContainer), MfRadius.shapeSm),
+            .glassCard(),
     ) {
         TextButton(
             onClick = onOpen,

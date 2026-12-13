@@ -27,15 +27,18 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import ru.myfit.nutrition.BodyAssess
 import ru.myfit.nutrition.WeightTrend
 import ru.myfit.ui.LocalMfPalette
+import ru.myfit.ui.MfEmptyState
+import ru.myfit.ui.MfGlyph
+import ru.myfit.ui.MfPillChip
 import ru.myfit.ui.MfRadius
 import ru.myfit.ui.MfSize
 import ru.myfit.ui.MfSpace
 import ru.myfit.ui.MfText
+import ru.myfit.ui.glassCard
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -61,35 +64,44 @@ fun WeightScreen(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .verticalScroll(rememberScrollState()),
+            .verticalScroll(rememberScrollState())
+            // Под плавающим FAB (дашборд-норма 13.12).
+            .padding(bottom = MfSize.scrollBottomFab),
         verticalArrangement = Arrangement.spacedBy(MfSpace.s3),
     ) {
         // Чипы-переключатель окна (визуал chipVisual 32 в хите chipHit 48).
         Row(horizontalArrangement = Arrangement.spacedBy(MfSpace.s2)) {
-            RangeChip("30 дней", selected = rangeDays == WeightTrend.RANGE_30) {
+            MfPillChip("30 дней", selected = rangeDays == WeightTrend.RANGE_30) {
                 onRangeChange(WeightTrend.RANGE_30)
             }
-            RangeChip("90 дней", selected = rangeDays == WeightTrend.RANGE_90) {
+            MfPillChip("90 дней", selected = rangeDays == WeightTrend.RANGE_90) {
                 onRangeChange(WeightTrend.RANGE_90)
             }
         }
 
         if (series.days.isEmpty()) {
-            Text(
-                "Замеров пока нет — взвесьтесь, чтобы увидеть динамику.",
-                style = MfText.bodyMedium,
-                color = Color(palette.onSurfaceVariant),
-                modifier = Modifier.padding(vertical = MfSpace.s4),
+            MfEmptyState(
+                glyph = MfGlyph.scale,
+                text = "Замеров пока нет — взвесьтесь, чтобы увидеть динамику.",
             )
         } else {
-            WeightChart(series, modifier = Modifier.semantics { contentDescription = "График веса" })
-            // Легенда: линии различимы и текстом, не только цветом (§8.7).
-            Text(
-                "Сплошная — вес по дням, пунктир — тренд EMA-7" +
-                    (series.goalKg?.let { ", горизонталь — цель ${fmtKg(it)}" } ?: ""),
-                style = MfText.bodySmall,
-                color = Color(palette.onSurfaceVariant),
-            )
+            // Блок графика + легенды — стеклянная карточка (§1.8).
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .glassCard()
+                    .padding(MfSpace.s3),
+                verticalArrangement = Arrangement.spacedBy(MfSpace.s2),
+            ) {
+                WeightChart(series, modifier = Modifier.semantics { contentDescription = "График веса" })
+                // Легенда: линии различимы и текстом, не только цветом (§8.7).
+                Text(
+                    "Сплошная — вес по дням, пунктир — тренд EMA-7" +
+                        (series.goalKg?.let { ", горизонталь — цель ${fmtKg(it)}" } ?: ""),
+                    style = MfText.bodySmall,
+                    color = Color(palette.onSurfaceVariant),
+                )
+            }
             if (series.plateau) {
                 Text(
                     "14 дней без движения (±5 %)",
@@ -103,40 +115,27 @@ fun WeightScreen(
             }
         }
 
-        Text("Замеры", style = MfText.titleMedium, modifier = Modifier.padding(top = MfSpace.s2))
-        if (entries.isEmpty()) {
-            Text(
-                "Журнал пуст.",
-                style = MfText.bodySmall,
-                color = Color(palette.onSurfaceVariant),
-            )
-        }
-        entries.forEach { e ->
-            WeightEntryRow(e, onDelete = { onDelete(e) })
+        // Список замеров — стеклянная карточка (§1.8).
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .glassCard()
+                .padding(MfSpace.s3),
+            verticalArrangement = Arrangement.spacedBy(MfSpace.s1),
+        ) {
+            Text("Замеры", style = MfText.titleMedium, modifier = Modifier.padding(top = MfSpace.s1))
+            if (entries.isEmpty()) {
+                Text(
+                    "Журнал пуст.",
+                    style = MfText.bodySmall,
+                    color = Color(palette.onSurfaceVariant),
+                )
+            }
+            entries.forEach { e ->
+                WeightEntryRow(e, onDelete = { onDelete(e) })
+            }
         }
         Spacer(Modifier.height(MfSpace.s6))
-    }
-}
-
-/** Чип переключателя окна (хит chipHit 48). */
-@Composable
-private fun RangeChip(label: String, selected: Boolean, onClick: () -> Unit) {
-    val palette = LocalMfPalette.current
-    TextButton(
-        onClick = onClick,
-        modifier = Modifier
-            .heightIn(min = MfSize.chipHit)
-            .background(
-                Color(if (selected) palette.secondaryContainer else palette.surfaceContainer),
-                MfRadius.pill,
-            ),
-    ) {
-        Text(
-            label,
-            style = MfText.labelLarge,
-            color = Color(if (selected) palette.onSecondaryContainer else palette.onSurfaceVariant),
-            textAlign = TextAlign.Center,
-        )
     }
 }
 
@@ -252,7 +251,7 @@ private fun WeightEntryRow(e: WeightTrend.Entry, onDelete: (WeightTrend.Entry) -
         Text(fmtKg(e.weightKg), style = MfText.numberTable)
         // Кнопка «Удалить» — текстовая (как в «Мои товары»): корзины в паке
         // глифов нет, Material-векторы из UI убраны (доктрина декабря 2026).
-        androidx.compose.material3.TextButton(
+        TextButton(
             onClick = { onDelete(e) },
             modifier = Modifier.size(MfSize.hitMin),
         ) {

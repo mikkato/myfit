@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -29,6 +28,7 @@ import ru.myfit.ui.MfRadius
 import ru.myfit.ui.MfSize
 import ru.myfit.ui.MfSpace
 import ru.myfit.ui.MfText
+import ru.myfit.ui.MfWarnPlate
 import ru.myfit.ui.glassCard
 
 /**
@@ -225,15 +225,10 @@ fun SyncScreen(
         modifier = modifier
             .fillMaxWidth()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = MfSpace.s4),
+            .padding(horizontal = MfSpace.s4)
+            .padding(bottom = MfSize.scrollBottomFab),
         verticalArrangement = Arrangement.spacedBy(MfSpace.s3),
     ) {
-        Text(
-            "Синхронизация",
-            style = MfText.titleLarge,
-            modifier = Modifier.padding(vertical = MfSpace.s3),
-        )
-
         // Вводная + R10 («без дополнительного шифрования» — дословно, §5.3).
         Text(
             if (authState == SyncAuthState.NotLoggedIn) {
@@ -246,11 +241,11 @@ fun SyncScreen(
         )
 
         if (SyncSection.WARN_NOT_CONFIGURED in sections) {
-            SyncWarnPlate(SYNC_NOT_CONFIGURED_PLATE)
+            MfWarnPlate(SYNC_NOT_CONFIGURED_PLATE)
         }
 
         if (SyncSection.WAITING_PLATE in sections) {
-            SyncWarnPlate(SYNC_WAITING_PLATE)
+            MfWarnPlate(SYNC_WAITING_PLATE)
         }
 
         // Плашка статуса (glassCard): последняя синхронизация / аккаунт.
@@ -388,7 +383,7 @@ fun SyncScreen(
                             color = Color(palette.onSurfaceVariant),
                         )
                     }
-                    syncPullDialogWarn(pullPlan)?.let { SyncWarnPlate(it) }
+                    syncPullDialogWarn(pullPlan)?.let { MfWarnPlate(it) }
                 }
             },
             confirmButton = {
@@ -407,20 +402,3 @@ fun SyncScreen(
     }
 }
 
-/** Warn-плашка (тот же приём, что `BackupScreen.kt`: bannerWarn под кнопками). */
-@Composable
-private fun SyncWarnPlate(text: String) {
-    val palette = LocalMfPalette.current
-    Text(
-        text,
-        style = MfText.bodySmall,
-        color = Color(palette.onWarnContainer),
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(
-                Color(palette.warnContainer),
-                RoundedCornerShape(MfRadius.md),
-            )
-            .padding(MfSpace.s3),
-    )
-}

@@ -1,6 +1,5 @@
 package ru.myfit.settings
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -13,12 +12,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import ru.myfit.charts.ChartSpec
 import ru.myfit.charts.compose.MfChart
@@ -28,9 +25,11 @@ import ru.myfit.data.SleepDay
 import ru.myfit.data.TrendRepository
 import ru.myfit.data.VitalsDay
 import ru.myfit.ui.LocalMfPalette
+import ru.myfit.ui.MfEmptyState
+import ru.myfit.ui.MfPillChip
+import ru.myfit.ui.MfPlateKind
+import ru.myfit.ui.MfWarnPlate
 import ru.myfit.ui.MfGlyph
-import ru.myfit.ui.MfIcon
-import ru.myfit.ui.MfRadius
 import ru.myfit.ui.MfSize
 import ru.myfit.ui.MfSpace
 import ru.myfit.ui.MfText
@@ -95,20 +94,20 @@ fun TrendsScreen(
         modifier = modifier
             .fillMaxWidth()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = MfSpace.s4),
+            .padding(horizontal = MfSpace.s4)
+            .padding(bottom = MfSize.scrollBottomFab),
         verticalArrangement = Arrangement.spacedBy(MfSpace.s3),
     ) {
         TrendTabs(selected = selectedTab, onSelect = onTab)
         MfRangeChips(selectedDays = rangeDays, onSelect = onRange)
 
         if (warningMessage != null) {
-            BannerBar(warningMessage, palette.bannerWarnBg, palette.bannerWarnText)
+            MfWarnPlate(warningMessage)
         }
         if (errorMessage != null) {
-            BannerBar(
+            MfWarnPlate(
                 "Не удалось прочитать данные. Закройте экран и откройте снова.",
-                palette.bannerErrBg,
-                palette.bannerErrText,
+                kind = MfPlateKind.ERROR,
             )
             Spacer(Modifier.height(MfSpace.s6))
             return@Column
@@ -174,7 +173,10 @@ fun TrendsScreen(
         // Всё пусто (ни hero, ни mini, ни итога) — экран-заглушка (§5.3).
         val miniEnough = miniSpec != null && TrendSpecs.hasEnoughData(miniSpec)
         if (!TrendSpecs.hasEnoughData(heroSpec) && summary == null && !miniEnough) {
-            EmptyHero(palette.onSurfaceVariant)
+            MfEmptyState(
+                glyph = MfGlyph.linechart,
+                text = "Динамика начнётся, как только появятся данные",
+            )
         } else {
             // Hero: 168dp (MfSize.ringD), стеклянная карточка md12.
             Column(
@@ -261,70 +263,14 @@ fun TrendsScreen(
     }
 }
 
-/** Сегмент-контрол вкладок: визуал чипа 32 в хите 48, pill, selected —
- *  secondaryContainer (тот же визуал, что RangeChip веса / MfRangeChips). */
+/** Сегмент-контрол вкладок: чипы MfPillChip (визуал 32 в хите 48, pill,
+ *  selected — secondaryContainer — тот же визуал, что MfPillChip веса / MfRangeChips). */
 @Composable
 private fun TrendTabs(selected: Int, onSelect: (Int) -> Unit) {
-    val palette = LocalMfPalette.current
     Row(horizontalArrangement = Arrangement.spacedBy(MfSpace.s2)) {
         TrendSpecs.TAB_TITLES.forEachIndexed { index, title ->
-            TextButton(
-                onClick = { onSelect(index) },
-                modifier = Modifier
-                    .heightIn(min = MfSize.chipHit)
-                    .background(
-                        Color(if (index == selected) palette.secondaryContainer else palette.surfaceContainer),
-                        MfRadius.pill,
-                    ),
-            ) {
-                Text(
-                    title,
-                    style = MfText.labelLarge,
-                    color = Color(
-                        if (index == selected) palette.onSecondaryContainer else palette.onSurfaceVariant,
-                    ),
-                    textAlign = TextAlign.Center,
-                )
-            }
+            MfPillChip(title, selected = index == selected) { onSelect(index) }
         }
-    }
-}
-
-/** Русская плашка-баннер (warn/err) — фон роли + текст роли, радиус sm. */
-@Composable
-private fun BannerBar(message: String, bg: Int, fg: Int) {
-    Text(
-        message,
-        style = MfText.bodyMedium,
-        color = Color(fg),
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(Color(bg), MfRadius.shapeSm)
-            .padding(MfSpace.s3),
-    )
-}
-
-/** Пустой экран целиком: глиф linechart heroEmpty + русская строка (§5.3). */
-@Composable
-private fun EmptyHero(onSurfaceVariant: Int) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = MfSpace.s8),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(MfSpace.s3),
-    ) {
-        MfGlyph(
-            glyph = MfGlyph.linechart,
-            desc = "",
-            size = MfIcon.heroEmpty,
-            tint = Color(onSurfaceVariant),
-        )
-        Text(
-            "Динамика начнётся, как только появятся данные",
-            style = MfText.bodyMedium,
-            color = Color(onSurfaceVariant),
-        )
     }
 }
 

@@ -7,21 +7,17 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -37,7 +33,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.unit.dp
-import ru.myfit.ui.glassCard
 import ru.myfit.model.ActivityLevel
 import ru.myfit.model.ActivityType
 import ru.myfit.model.Alcohol
@@ -52,11 +47,15 @@ import ru.myfit.model.Smoking
 import ru.myfit.model.ageYears
 import ru.myfit.model.Sex
 import ru.myfit.nutrition.GoalSuggestion
+import ru.myfit.ui.ChipFlowRow
+import ru.myfit.ui.FormSection
 import ru.myfit.ui.LocalMfPalette
 import ru.myfit.ui.MfGlyph
 import ru.myfit.ui.MfSize
 import ru.myfit.ui.MfSpace
 import ru.myfit.ui.MfText
+import ru.myfit.ui.Question
+import ru.myfit.ui.StepperRow
 import java.time.LocalDate
 import java.time.format.DateTimeParseException
 import kotlin.math.roundToInt
@@ -567,87 +566,6 @@ private fun GoalField(
                 color = Color(LocalMfPalette.current.onSurfaceVariant),
             )
         }
-    }
-}
-
-/**
- * Стеклянная секция формы (тот же стиль, что группы в «Настройках»):
- * заголовок + контент в одной карточке, вертикальный воздух между элементами.
- */
-@Composable
-private fun FormSection(title: String, content: @Composable () -> Unit) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .glassCard()
-            .padding(MfSpace.s3),
-        verticalArrangement = Arrangement.spacedBy(MfSpace.s2),
-    ) {
-        Text(title, style = MfText.titleMedium)
-        content()
-    }
-}
-
-/** Вопрос анкеты внутри секции — крупнее подписей, мельче заголовков секций. */
-@Composable
-private fun Question(text: String) {
-    Text(text, style = MfText.titleSmall)
-}
-
-/**
- * Поток чипов одиночного выбора (перенос по ширине — Row с 5+ чипами
- * на узких экранах залезал за край). Повторный тап снимает выбор, если
- * [selected] совпал (для мультивыборных списков передавайте selected = null).
- */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun <T> ChipFlowRow(
-    options: Iterable<T>,
-    selected: T?,
-    labelOf: (T) -> String,
-    onPick: (T?) -> Unit,
-) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(MfSpace.s2)) {
-        options.forEach { option ->
-            FilterChip(
-                selected = selected == option,
-                onClick = { onPick(if (selected == option) null else option) },
-                label = { Text(labelOf(option)) },
-            )
-        }
-    }
-}
-
-/**
- * Степпер целого значения (хит кнопок 48dp по UI-DOC §1): «−», значение, «+».
- * value == null — «не отвечено»: первый «+» ставит min, первый «−» — max.
- */
-@Composable
-private fun StepperRow(
-    label: String,
-    value: Int?,
-    min: Int,
-    max: Int,
-    unit: String,
-    onValue: (Int?) -> Unit,
-) {
-    Row(
-        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(MfSpace.s2),
-    ) {
-        Text(label, style = MfText.bodyMedium, modifier = Modifier.weight(1f))
-        IconButton(
-            onClick = { onValue(if (value == null) max else (value - 1).coerceAtLeast(min)) },
-            modifier = Modifier.heightIn(min = MfSpace.s12).width(MfSpace.s12),
-        ) { Text("−", style = MfText.titleMedium) }
-        Text(
-            text = if (value == null) "—" else if (unit.isEmpty()) "$value" else "$value $unit",
-            style = MfText.bodyMedium,
-        )
-        IconButton(
-            onClick = { onValue(if (value == null) min else (value + 1).coerceAtMost(max)) },
-            modifier = Modifier.heightIn(min = MfSpace.s12).width(MfSpace.s12),
-        ) { Text("+", style = MfText.titleMedium) }
     }
 }
 

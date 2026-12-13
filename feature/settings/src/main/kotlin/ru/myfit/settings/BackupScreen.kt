@@ -3,7 +3,6 @@ package ru.myfit.settings
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -13,7 +12,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedButton
@@ -21,11 +19,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import ru.myfit.ui.FormSection
 import ru.myfit.ui.LocalMfPalette
-import ru.myfit.ui.MfRadius
 import ru.myfit.ui.MfSize
 import ru.myfit.ui.MfSpace
 import ru.myfit.ui.MfText
+import ru.myfit.ui.MfWarnPlate
+import ru.myfit.ui.glassCard
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
@@ -80,14 +80,10 @@ fun BackupScreen(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = MfSpace.s4),
+            .padding(horizontal = MfSpace.s4)
+            .padding(bottom = MfSize.scrollBottomFab),
         verticalArrangement = Arrangement.spacedBy(MfSpace.s3),
     ) {
-        Text(
-            "Импорт и экспорт",
-            style = MfText.titleLarge,
-            modifier = Modifier.padding(vertical = MfSpace.s3),
-        )
         Text(
             "Резервная копия — один JSON-файл: дневник, вес, шаги, нормы, мои " +
                 "товары и профиль. Справочные товары включаются, OFF-дамп — нет.",
@@ -95,27 +91,31 @@ fun BackupScreen(
             color = Color(palette.onSurfaceVariant),
         )
 
-        Button(
-            onClick = { exportLauncher.launch(myfitBackupFileName()) },
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = MfSize.btnLargeHit),
-        ) { Text("Экспорт в файл") }
+        FormSection("Экспорт") {
+            Button(
+                onClick = { exportLauncher.launch(myfitBackupFileName()) },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = MfSize.btnLargeHit),
+            ) { Text("Экспорт в файл") }
+        }
 
-        OutlinedButton(
-            onClick = { importLauncher.launch(arrayOf("application/json")) },
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = MfSize.btnLargeHit),
-        ) { Text("Импорт из файла") }
+        FormSection("Импорт") {
+            OutlinedButton(
+                onClick = { importLauncher.launch(arrayOf("application/json")) },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = MfSize.btnLargeHit),
+            ) { Text("Импорт из файла") }
+        }
 
         // Плашка ТЗ §5.5-5: секреты в файл не попадают — их вводить заново.
-        WarnPlate(
+        MfWarnPlate(
             "API-ключи, пароли и токены не экспортируются — введите их заново " +
                 "после восстановления.",
         )
         if (profileExists) {
-            WarnPlate(
+            MfWarnPlate(
                 "Это устройство станет основным (канон) — данные будут слиты " +
                     "по правилам импорта: последняя копия побеждает.",
             )
@@ -126,10 +126,7 @@ fun BackupScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(
-                        Color(palette.surfaceContainer),
-                        RoundedCornerShape(MfRadius.md),
-                    )
+                    .glassCard()
                     .padding(MfSpace.s4),
                 verticalArrangement = Arrangement.spacedBy(MfSpace.s1),
             ) {
@@ -159,20 +156,3 @@ fun BackupScreen(
     }
 }
 
-/** Warn-плашка (UI-DOC §8.5: bannerWarnBg под кнопкой импорта). */
-@Composable
-private fun WarnPlate(text: String) {
-    val palette = LocalMfPalette.current
-    Text(
-        text,
-        style = MfText.bodySmall,
-        color = Color(palette.onWarnContainer),
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(
-                Color(palette.warnContainer),
-                RoundedCornerShape(MfRadius.md),
-            )
-            .padding(MfSpace.s3),
-    )
-}

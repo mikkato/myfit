@@ -17,18 +17,20 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import ru.myfit.ui.LocalMfPalette
 import ru.myfit.ui.MfRadius
 import ru.myfit.ui.MfSize
 import ru.myfit.ui.MfSpace
 import ru.myfit.ui.MfText
+import ru.myfit.ui.glassCard
 
 /**
  * Кандидат-аналог для sheet'а (ТЗ §6.3 VK-2, M3). Родитель маппит
@@ -98,6 +100,7 @@ fun AnalogsSheet(
     onPick: (AnalogItem) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val palette = LocalMfPalette.current
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -108,7 +111,7 @@ fun AnalogsSheet(
         Text(
             "К текущему: $currentName",
             style = MfText.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = Color(palette.onSurfaceVariant),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -117,7 +120,7 @@ fun AnalogsSheet(
             Text(
                 "Аналогов не нашлось",
                 style = MfText.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = Color(palette.onSurfaceVariant),
             )
             return@Column
         }
@@ -129,7 +132,7 @@ fun AnalogsSheet(
                     candidate = candidate,
                     onClick = { onPick(candidate) },
                 )
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                HorizontalDivider(color = Color(palette.outlineVariant))
             }
         }
     }
@@ -142,12 +145,16 @@ private fun AnalogRow(
     candidate: AnalogItem,
     onClick: () -> Unit,
 ) {
+    val palette = LocalMfPalette.current
     val delta = analogDelta(currentKcal, currentProtein, candidate.kcal100g, candidate.protein100g)
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = MfSize.rowListMin)
-            .clickable(onClick = onClick),
+            .padding(vertical = MfSpace.s1)
+            .glassCard()
+            .clickable(onClick = onClick)
+            .padding(horizontal = MfSpace.s3, vertical = MfSpace.s2),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         LetterStub(name = candidate.name, size = MfSize.avatarSize)
@@ -163,13 +170,13 @@ private fun AnalogRow(
                 Text(
                     macroLine(candidate),
                     style = MfText.numberSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = Color(palette.onSurfaceVariant),
                 )
                 if (delta != AnalogDelta.Neutral) {
                     Text(
                         delta.labelRu(),
                         style = MfText.labelMedium,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = Color(palette.primary),
                     )
                 }
             }
@@ -194,18 +201,19 @@ private fun macroLine(item: AnalogItem): String {
  */
 @Composable
 fun LetterStub(name: String, modifier: Modifier = Modifier, size: Dp = MfSize.avatarSize) {
+    val palette = LocalMfPalette.current
     val letter = name.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "—"
     Box(
         modifier = modifier
             .size(size)
             .clip(RoundedCornerShape(MfRadius.sm))
-            .background(MaterialTheme.colorScheme.surfaceVariant),
+            .background(Color(palette.surfaceContainer)),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             letter,
             style = MfText.titleMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = Color(palette.onSurfaceVariant),
         )
     }
 }

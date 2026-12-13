@@ -23,6 +23,7 @@ import ru.myfit.ui.MfRadius
 import ru.myfit.ui.MfSize
 import ru.myfit.ui.MfSpace
 import ru.myfit.ui.MfText
+import ru.myfit.ui.MfWarnPlate
 
 /**
  * Стример генерации (§5.1 ReportProgressScreen): построчный статус секций из
@@ -57,15 +58,7 @@ fun ReportProgressView(
             modifier = Modifier.padding(vertical = MfSpace.s2),
         )
         if (budgetWarning != null) {
-            Text(
-                budgetWarning,
-                style = MfText.bodyMedium,
-                color = Color(palette.bannerWarnText),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(Color(palette.bannerWarnBg), MfRadius.shapeSm)
-                    .padding(MfSpace.s3),
-            )
+            MfWarnPlate(budgetWarning)
         }
         if (rows.isEmpty()) {
             Text(

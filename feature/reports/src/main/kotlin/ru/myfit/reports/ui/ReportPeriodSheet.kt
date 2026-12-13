@@ -25,6 +25,7 @@ import ru.myfit.reports.ReportRange
 import ru.myfit.reports.ReportSpec
 import ru.myfit.reports.ReportTypeId
 import ru.myfit.ui.LocalMfPalette
+import ru.myfit.ui.MfPillChip
 import ru.myfit.ui.MfRadius
 import ru.myfit.ui.MfSize
 import ru.myfit.ui.MfSpace
@@ -72,17 +73,17 @@ fun ReportPeriodSheet(
         // Чипы-пресеты периода (хит chipHit 48, как чипы окна на «Весе»).
         Text("Период", style = MfText.titleMedium, modifier = Modifier.padding(top = MfSpace.s2))
         Row(horizontalArrangement = Arrangement.spacedBy(MfSpace.s2)) {
-            PresetChip("Неделя", selected = preset == PeriodPreset.WEEK, enabled = !busy) {
+            MfPillChip("Неделя", selected = preset == PeriodPreset.WEEK, enabled = !busy) {
                 preset = PeriodPreset.WEEK
                 val r = ReportsFormLogic.presetRange(PeriodPreset.WEEK, todayKey)
                 fromRaw = r.fromDay; toRaw = r.toDay; localError = null
             }
-            PresetChip("Месяц", selected = preset == PeriodPreset.MONTH, enabled = !busy) {
+            MfPillChip("Месяц", selected = preset == PeriodPreset.MONTH, enabled = !busy) {
                 preset = PeriodPreset.MONTH
                 val r = ReportsFormLogic.presetRange(PeriodPreset.MONTH, todayKey)
                 fromRaw = r.fromDay; toRaw = r.toDay; localError = null
             }
-            PresetChip(
+            MfPillChip(
                 "Произвольный", selected = preset == PeriodPreset.CUSTOM, enabled = !busy,
             ) {
                 preset = PeriodPreset.CUSTOM
@@ -209,24 +210,3 @@ fun ReportPeriodSheet(
     }
 }
 
-/** Чип-переключатель пресета периода (визуал chipVisual в хите chipHit 48). */
-@Composable
-private fun PresetChip(label: String, selected: Boolean, enabled: Boolean, onClick: () -> Unit) {
-    val palette = LocalMfPalette.current
-    TextButton(
-        onClick = onClick,
-        enabled = enabled,
-        modifier = Modifier
-            .heightIn(min = MfSize.chipHit)
-            .background(
-                Color(if (selected) palette.secondaryContainer else palette.surfaceContainer),
-                MfRadius.pill,
-            ),
-    ) {
-        Text(
-            label,
-            style = MfText.labelLarge,
-            color = Color(if (selected) palette.onSecondaryContainer else palette.onSurfaceVariant),
-        )
-    }
-}

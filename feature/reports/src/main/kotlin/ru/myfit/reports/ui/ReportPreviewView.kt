@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -28,15 +27,15 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import ru.myfit.reports.StoredReport
 import ru.myfit.ui.LocalMfPalette
 import ru.myfit.ui.MfRadius
 import ru.myfit.ui.MfSize
 import ru.myfit.ui.MfSpace
+import ru.myfit.ui.MfPlateKind
 import ru.myfit.ui.MfText
+import ru.myfit.ui.MfWarnPlate
 import ru.myfit.ui.MfType
-import androidx.compose.foundation.isSystemInDarkTheme
 
 /**
  * Предпросмотр сохранённого отчёта (§5.1 ReportPreviewScreen): markdown
@@ -74,15 +73,7 @@ fun ReportPreviewView(
         verticalArrangement = Arrangement.spacedBy(MfSpace.s3),
     ) {
         if (report.dry) {
-            Text(
-                "Отчёт построен без ИИ-анализа",
-                style = MfText.bodyMedium,
-                color = Color(palette.bannerWarnText),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(Color(palette.bannerWarnBg), MfRadius.shapeSm)
-                    .padding(MfSpace.s3),
-            )
+            MfWarnPlate("Отчёт построен без ИИ-анализа")
         }
         blocks.forEach { block ->
             when (block) {
@@ -118,15 +109,7 @@ fun ReportPreviewView(
         }
 
         if (exportError != null) {
-            Text(
-                exportError,
-                style = MfText.bodyMedium,
-                color = Color(palette.bannerErrText),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(Color(palette.bannerErrBg), MfRadius.shapeSm)
-                    .padding(MfSpace.s3),
-            )
+            MfWarnPlate(exportError, kind = MfPlateKind.ERROR)
         }
 
         // Нижняя строка (§5.1): Поделиться · PDF · DOCX · MD — экспорт = MD-файл
@@ -242,24 +225,24 @@ private fun ReportTable(
     block: MdPreviewAdapter.PreviewBlock.Table,
     modifier: Modifier = Modifier,
 ) {
-    val dark = isSystemInDarkTheme()
-    val headerBg = if (dark) 0x22FFFFFF else 0x0D000000
-    val borderColor = if (dark) 0x33FFFFFF else 0x1F000000
+    // Роли палитры вместо сырых ARGB (волна унификации): фон — surfaceContainer,
+    // шапка — surfaceContainerHigh, границы — outlineVariant (читаемы в обеих темах).
+    val palette = LocalMfPalette.current
     Column(
         modifier = modifier
             .background(
-                Color(if (dark) 0x0AFFFFFF else 0x06000000),
-                RoundedCornerShape(10.dp),
+                Color(palette.surfaceContainer),
+                MfRadius.shapeMd,
             )
-            .padding(1.dp),
+            .padding(MfSize.divider),
     ) {
         block.cells.forEachIndexed { rowIndex, row ->
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(
-                        if (rowIndex == 0) Color(headerBg) else Color.Transparent,
-                        RoundedCornerShape(if (rowIndex == 0) 9.dp else 0.dp),
+                        if (rowIndex == 0) Color(palette.surfaceContainerHigh) else Color.Transparent,
+                        MfRadius.shapeSm,
                     ),
             ) {
                 row.forEach { cell ->
@@ -268,7 +251,7 @@ private fun ReportTable(
                         style = if (rowIndex == 0) MfType.labelMedium else MfType.bodySmall,
                         modifier = Modifier
                             .weight(1f)
-                            .padding(horizontal = 8.dp, vertical = 6.dp),
+                            .padding(horizontal = MfSpace.s2, vertical = MfSpace.s1),
                     )
                 }
             }
@@ -279,7 +262,7 @@ private fun ReportTable(
     Spacer(
         Modifier
             .fillMaxWidth()
-            .height(1.dp)
-            .background(Color(borderColor)),
+            .height(MfSize.divider)
+            .background(Color(palette.outlineVariant)),
     )
 }
