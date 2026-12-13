@@ -10,10 +10,16 @@ import kotlinx.coroutines.flow.flowOn
  * Движок пользовательского эндпоинта поверх единого клиента [RemoteChatClient]
  * (порт RemoteChatEngine из MyAssist; «Корпоративный» → «Эндпоинт» — myfit BYO-LLM).
  * Отдаёт те же события, что ожидает UI: фрагменты текста, метрики, завершение, ошибку.
+ *
+ * [origin]/[budgetGate] — проводка бюджета токенов в слой B клиента
+ * (research token-budget §7.1); по умолчанию чат без гейта (провайдер гейта —
+ * composition root :app, там же где навешан sink учёта).
  */
 class RemoteChatEngine(
     private val config: EndpointConfig,
     private val reasoning: ReasoningMode = ReasoningMode.BALANCED,
+    private val origin: String = AiOrigin.CHAT,
+    private val budgetGate: BudgetGate? = null,
 ) : ChatEngine {
 
     override val id: String = "remote:${config.model}"
@@ -54,7 +60,11 @@ class RemoteChatEngine(
         try {
             // channelFlow: фрагменты приходят из IO-диспетчера клиента,
             // поэтому отправляются через trySend, а не emit из чужого контекста.
-            val outcome = RemoteChatClient(effective).chat(
+            val outcome = RemoteChatClient(
+                effective,
+                origin = origin,
+                budgetGate = budgetGate,
+            ).chat(
                 messages = messages,
                 maxTokens = request.maxTokens,
                 temperature = request.temperature,

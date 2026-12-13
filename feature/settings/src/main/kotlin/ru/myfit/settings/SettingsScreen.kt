@@ -90,6 +90,10 @@ fun SettingsScreen(
     hcAvailable: Boolean = false,
     hcGranted: Boolean = false,
     onRequestHcPermissions: () -> Unit = {},
+    // Бюджет ИИ (research token-budget ux §1.1): строка-оверлей в группе
+    // «ИИ-ассистент»; :app поставляет подпись расхода, тап открывает оверлей.
+    aiBudgetSubtitle: String? = null,
+    onOpenAiBudget: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val palette = LocalMfPalette.current
@@ -270,6 +274,14 @@ fun SettingsScreen(
                 "LLM-эндпоинты и MCP-серверы появятся в следующих сборках.",
                 style = MfText.bodySmall,
                 color = Color(palette.onSurfaceVariant),
+            )
+            // Бюджет токенов ИИ (research token-budget 13.12): оверлей «Бюджет ИИ» (:app).
+            SettingsRow(
+                title = "Бюджет ИИ",
+                subtitle = aiBudgetSubtitle
+                    ?: "Месячный лимит токенов и расход",
+                glyph = MfGlyph.target,
+                onClick = onOpenAiBudget,
             )
         }
 

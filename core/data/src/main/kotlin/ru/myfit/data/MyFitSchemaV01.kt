@@ -397,5 +397,28 @@ object MyFitSchemaV01 {
             updated_at INTEGER NOT NULL
         )
         """.trimIndent(),
+
+        // ── V4 (13.12) ai_usage — учёт токенов ИИ (исследование token-budget,
+        // codebase-вердикт §7.2). ДDL дословно из вердикта: одна таблица + индекс
+        // по period ('YYYY-MM' локальный); rollup-таблица НЕ заведена — вердикт
+        // «на объёмах телефона INDEX по period достаточен» (industry §7 rollup
+        // осознанно не расширяем — YAGNI-лист).
+        """
+        CREATE TABLE IF NOT EXISTS ai_usage (
+            id                 INTEGER PRIMARY KEY AUTOINCREMENT,
+            ts                 INTEGER NOT NULL,
+            period             TEXT NOT NULL,
+            endpoint_id        INTEGER,
+            prompt_tokens      INTEGER NOT NULL DEFAULT 0,
+            completion_tokens  INTEGER NOT NULL DEFAULT 0,
+            request_bytes      INTEGER NOT NULL DEFAULT 0,
+            response_bytes     INTEGER NOT NULL DEFAULT 0,
+            prompt_estimated   INTEGER NOT NULL DEFAULT 0,
+            completion_estimated INTEGER NOT NULL DEFAULT 0,
+            origin             TEXT NOT NULL DEFAULT 'chat',
+            created_at         INTEGER NOT NULL
+        )
+        """.trimIndent(),
+        "CREATE INDEX IF NOT EXISTS idx_ai_usage_period ON ai_usage(period)",
     )
 }

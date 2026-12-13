@@ -44,6 +44,8 @@ class Overlays {
     var reportsOpen by mutableStateOf(false)
     /** Оверлей «Синхронизация» (SYNC-DESIGN S-12; Yandex.Disk, волна 1). */
     var syncOpen by mutableStateOf(false)
+    /** Оверлей «Бюджет ИИ» (research token-budget 13.12; Настройки → ИИ-ассистент). */
+    var aiBudgetOpen by mutableStateOf(false)
     // М4.7 «Обзор прошлых дней»: календарь выбора дня Дневника (диалог —
     // собственный back, в цепочке closeTopmost не участвует).
     var datePickerOpen by mutableStateOf(false)
@@ -72,6 +74,7 @@ class Overlays {
         if (trendsOpen) { trendsOpen = false; return true }
         if (reportsOpen) { reportsOpen = false; return true }
         if (syncOpen) { syncOpen = false; return true }
+        if (aiBudgetOpen) { aiBudgetOpen = false; return true }
         if (weightOpen) { weightOpen = false; return true }
         if (backupOpen) { backupOpen = false; return true }
         if (myProductsOpen) { myProductsOpen = false; return true }
@@ -100,6 +103,7 @@ class Overlays {
                     "trendsOpen" to it.trendsOpen,
                     "reportsOpen" to it.reportsOpen,
                     "syncOpen" to it.syncOpen,
+                    "aiBudgetOpen" to it.aiBudgetOpen,
                     "datePickerOpen" to it.datePickerOpen,
                 )
             },
@@ -123,6 +127,7 @@ class Overlays {
                     trendsOpen = it["trendsOpen"] as? Boolean ?: false
                     reportsOpen = it["reportsOpen"] as? Boolean ?: false
                     syncOpen = it["syncOpen"] as? Boolean ?: false
+                    aiBudgetOpen = it["aiBudgetOpen"] as? Boolean ?: false
                     datePickerOpen = it["datePickerOpen"] as? Boolean ?: false
                 }
             },

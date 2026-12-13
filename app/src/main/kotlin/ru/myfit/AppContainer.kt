@@ -243,8 +243,49 @@ class AppContainer(private val app: Application) {
     /**
      * Движок для отчётов: первый включённый LLM-эндпоинт (ТЗ §7.1); null —
      * эндпоинтов нет → генератор уходит в сухой режим (§7.1 dry).
+     * Обёрнут в [ru.myfit.inference.BudgetedChatEngine] (слой A бюджета —
+     * research token-budget §7.1): отчёты идут через тот же контур учёта.
      */
     suspend fun reportsEngine(): ru.myfit.inference.ChatEngine? {
+        val engine = remoteEngineOrNull() ?: return null
+        return ru.myfit.inference.BudgetedChatEngine(engine, aiBudgetGate)
+    }
+
+    // ── Бюджет токенов ИИ (research token-budget 13.12) ──────────────────────
+    /**
+     * Накопитель обращений к модели (`ai_usage`). Sink навешивается в [boot]:
+     * без него семплы ModelUsageRecorder уходят в пустоту (риск R1 вердикта —
+     * фича молча считала бы нули).
+     */
+    val aiUsageStore: ru.myfit.inference.AiUsageStore by lazy {
+        ru.myfit.inference.AiUsageStore(gateway)
+    }
+
+    /**
+     * Гейт бюджета: бюджет/порог — SettingsKv (`ai_budget_tokens` 0 = выключен,
+     * `ai_budget_warn_pct` дефолт 80), расход — SUM по текущему периоду из БД
+     * (ленивые провайдеры: дешёвый read на каждую проверку, без кэша — single-user).
+     */
+    val aiBudgetGate: ru.myfit.inference.BudgetGate by lazy {
+        ru.myfit.inference.BudgetGate(
+            budgetTokens = { settings.getLong(KEY_AI_BUDGET_TOKENS, 0L) },
+            usedTokens = { aiUsageStore.usedCurrentPeriod() },
+            warnPct = { settings.getInt(KEY_AI_BUDGET_WARN_PCT, ru.myfit.inference.AiBudget.DEFAULT_WARN_PCT) },
+        )
+    }
+
+    /**
+     * Движок чата M5 (и будущих meal_plan-вызовов): composition root собирает
+     * RemoteChatEngine с проводкой бюджета (слой B в клиенте) и оборачивает в
+     * декоратор слоя A. null — эндпоинтов нет.
+     */
+    suspend fun chatEngine(): ru.myfit.inference.ChatEngine? {
+        val engine = remoteEngineOrNull() ?: return null
+        return ru.myfit.inference.BudgetedChatEngine(engine, aiBudgetGate)
+    }
+
+    /** Голый удалённый движок первого включённого эндпоинта (без обёрток). */
+    private suspend fun remoteEngineOrNull(): ru.myfit.inference.RemoteChatEngine? {
         val repo = ru.myfit.inference.LlmEndpointRepository(gateway)
         val ep = repo.enabledEndpoints().firstOrNull() ?: return null
         val key = repo.apiKey(ep.id) ?: return null
@@ -258,6 +299,8 @@ class AppContainer(private val app: Application) {
                 maxTokens = ep.maxTokens,
                 capabilities = ep.capabilities(),
             ),
+            // Слой B: страховка в клиенте перед post (обходы движка тоже закрыты).
+            budgetGate = aiBudgetGate,
         )
     }
 
@@ -434,6 +477,25 @@ class AppContainer(private val app: Application) {
             }
         }
         ReminderWiring.install(app, healthGateway, this)
+        // Бюджет токенов ИИ (research token-budget §6 п.2 / риск R1): персистентный
+        // sink ModelUsageRecorder → ai_usage. Пишет каждый успешный обмен
+        // RemoteChatClient; период — локальный 'YYYY-MM' момента записи.
+        // Исключения приёмника recorder глотает сам — учёт не роняет чат.
+        ru.myfit.inference.ModelUsageRecorder.attach { sample ->
+            val now = System.currentTimeMillis()
+            aiUsageStore.record(
+                ts = now,
+                periodKey = ru.myfit.inference.AiBudget.periodKeyOf(now),
+                endpointId = null, // endpoint_id = неизвестно (вердикт: NULL легитимен)
+                promptTokens = sample.promptTokens,
+                completionTokens = sample.completionTokens,
+                requestBytes = sample.requestBytes,
+                responseBytes = sample.responseBytes,
+                promptEstimated = sample.promptEstimated,
+                completionEstimated = sample.completionEstimated,
+                origin = sample.origin,
+            )
+        }
         // M4-B: фоновый опрос Tier hc за сегодня (самогейтится доступностью HC —
         // на Huawei без GMS тихий no-op, §2.3).
         runCatching { refreshHcStepsToday() }
@@ -456,6 +518,16 @@ class AppContainer(private val app: Application) {
     companion object {
         /** Тумблер «Считать шаги» (Настройки → Активность, ТЗ §6.2 Tier 0). */
         const val KEY_STEPS_ENABLED = "steps_enabled"
+
+        // ── Бюджет токенов ИИ (SettingsKv — SP, НЕ БД, ТЗ §4) ────────────────
+        /** Месячный лимит токенов; 0 = лимит выключен (расход не ограничен). */
+        const val KEY_AI_BUDGET_TOKENS = "ai_budget_tokens"
+
+        /** Порог предупреждения, % (дефолт 80 — industry §2.1 LiteLLM). */
+        const val KEY_AI_BUDGET_WARN_PCT = "ai_budget_warn_pct"
+
+        /** Дата 'YYYY-MM-DD' последнего показа баннера 80 % (дедуп 1 раз/сутки). */
+        const val KEY_AI_WARN_SHOWN_ON = "ai_warn_shown_on"
     }
 }
 

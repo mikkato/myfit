@@ -58,6 +58,14 @@ data class ChatOutcome(
 /**
  * Клиент чат-протокола OpenAI: один транспорт, поток и неразрывный режим,
  * сборка `tool_calls` из дельт, отмена по корутине.
+ *
+ * Бюджет токенов (research token-budget §7.1, слой B): [budgetGate] — страховка
+ * перед физическим post (проверка «исчерпан → бросить BudgetExhausted» до байта
+ * на проводе); закрывает пробы и будущие прямые вызовы в обход движка.
+ * [exemptFromBudget] — диагностика (пробы ConnectionProbe): запрос НЕ блокируется
+ * бюджетом (пробить подключение при нуле бюджетов — легитимный сценарий), НО
+ * пишется в учёт с origin='probe' (codebase-вердикт §7.3). [origin] — домен
+ * учёта по месту вызова (chat/meal_plan/probe/mcp_cycle).
  */
 class RemoteChatClient(
     private val config: EndpointConfig,
@@ -65,6 +73,9 @@ class RemoteChatClient(
         connectTimeoutMs = config.connectTimeoutMs,
         readTimeoutMs = config.readTimeoutMs,
     ),
+    private val origin: String = AiOrigin.CHAT,
+    private val exemptFromBudget: Boolean = false,
+    private val budgetGate: BudgetGate? = null,
 ) {
 
     suspend fun chat(
@@ -137,6 +148,15 @@ class RemoteChatClient(
         // Учёт трафика: байты запроса считаем по телу, байты ответа — по фактически
         // прочитанному. Токены — из usage либо оценка (см. ModelUsageRecorder).
         val requestBytes = payload.toString().toByteArray(Charsets.UTF_8).size.toLong()
+        // Слой B бюджета (research token-budget §7.1): дешёвая страховка ПЕРЕД
+        // post — если месяц уже исчерпан, бросаем BudgetExhausted до байта на
+        // проводе (запрос не отправляется и не тратится). Диагностика
+        // (exemptFromBudget) не блокируется, но доходит до учёта ниже.
+        // Проверка на каждой итерации ретрай-цикла — каждая повторная отправка
+        // считается заново (codebase-вердикт §7.3 п.7).
+        if (!exemptFromBudget) {
+            budgetGate?.exhausted()?.let { throw it }
+        }
         val response = transport.post(
             url = EndpointUrl.chatCompletions(config.baseUrl),
             apiKey = config.apiKey,
@@ -166,6 +186,7 @@ class RemoteChatClient(
                     messages = messages,
                     requestBytes = requestBytes,
                     responseBytes = counted.second,
+                    origin = origin,
                 ),
             )
             return counted.first

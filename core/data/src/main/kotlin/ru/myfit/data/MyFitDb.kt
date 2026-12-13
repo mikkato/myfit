@@ -57,6 +57,10 @@ class MyFitDb(context: Context) :
 
     companion object {
         const val DATABASE_NAME = "myfit.db"
-        const val VERSION = 3
+        // V4 (13.12): ai_usage — учёт токенов ИИ. Таблица новая, CREATE IF NOT
+        // EXISTS идемпотентен — полный прогон statements в onUpgrade достраивает
+        // её у всех существующих БД (отдельная ветка oldVersion<4 не нужна,
+        // в отличие от ALTER-колонки V2).
+        const val VERSION = 4
     }
 }

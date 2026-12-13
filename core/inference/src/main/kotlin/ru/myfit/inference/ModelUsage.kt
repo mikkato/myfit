@@ -17,7 +17,32 @@ data class ModelUsageSample(
     val responseBytes: Long = 0L,
     val promptEstimated: Boolean = false,
     val completionEstimated: Boolean = false,
+    /**
+     * Откуда обмен (research token-budget §7.2): 'chat' | 'meal_plan' |
+     * 'probe' | 'mcp_cycle' — помечает вызывающий по месту ([RemoteChatClient]).
+     */
+    val origin: String = AiOrigin.CHAT,
 )
+
+/**
+ * Домены учёта токенов (codebase-вердикт §7.3). Числа origin — стабильные
+ * строки колонки `ai_usage.origin` (TEXT без CHECK — расширяемо без миграции).
+ */
+object AiOrigin {
+    const val CHAT = "chat"
+    const val MEAL_PLAN = "meal_plan"
+    const val PROBE = "probe"
+    const val MCP_CYCLE = "mcp_cycle"
+
+    /** Русская подпись источника для детализации расхода (экран «Бюджет ИИ»). */
+    fun labelRu(origin: String): String = when (origin) {
+        CHAT -> "Чат ассистента"
+        MEAL_PLAN -> "Планы питания"
+        PROBE -> "Проверки соединения"
+        MCP_CYCLE -> "Циклы инструментов"
+        else -> "Прочее"
+    }
+}
 
 /** Оценка токенов для ответов, где эндпоинт не вернул `usage` (~3.2 char/token, ТЗ §7.4). */
 object UsageEstimate {
@@ -65,6 +90,7 @@ object ModelUsageRecorder {
         messages: List<WireMessage>,
         requestBytes: Long,
         responseBytes: Long,
+        origin: String = AiOrigin.CHAT,
     ): ModelUsageSample {
         val promptFromApi = outcome.usage.promptTokens.toLong()
         val completionFromApi = outcome.usage.completionTokens.toLong()
@@ -93,6 +119,7 @@ object ModelUsageRecorder {
             responseBytes = responseBytes,
             promptEstimated = promptEstimated,
             completionEstimated = completionEstimated,
+            origin = origin,
         )
     }
 }

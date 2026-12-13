@@ -122,6 +122,10 @@ fun DiaryScreen(
     // Ккал по типам приёмов пищи дня (DiaryRepository.mealTotalsByType):
     // отсутствующий тип рисуется «—».
     mealTotals: Map<MealType, Double> = emptyMap(),
+    // Баннер над контентом (Бюджет ИИ 80 %, research token-budget ux FROZEN 2):
+    // null — слота нет. Слот рисует сам плашку (MfWarnPlate) — экран не знает,
+    // о чём баннер.
+    topBanner: (@Composable () -> Unit)? = null,
 ) {
     val palette = LocalMfPalette.current
     Column(
@@ -136,6 +140,8 @@ fun DiaryScreen(
             .padding(bottom = MfSize.scrollBottomFab),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        // 0) Баннер над контентом (Бюджет ИИ 80 % и пр.) — слот родителя.
+        topBanner?.invoke()
         // a) Приветствие: имя акцентом (первичный, жирный) в AnnotatedString;
         // без имени — прежнее greetingForHour по wall-clock-часу (не по ключу
         // дня DayBoundary); дату не дублируем — её рисует топ-бар родителя.

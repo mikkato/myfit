@@ -146,7 +146,15 @@ class ConnectionProbe(
 
         onStage?.invoke("Проверяю генерацию…")
         val generation = runCatching {
-            RemoteChatClient(effective, transport).chat(
+            RemoteChatClient(
+                effective,
+                transport,
+                // Проба НЕ блокируется бюджетом (пробить подключение при нуле
+                // — легитимный сценарий), НО пишется в учёт origin='probe'
+                // (research token-budget codebase-вердикт §7.3).
+                origin = AiOrigin.PROBE,
+                exemptFromBudget = true,
+            ).chat(
                 messages = listOf(
                     WireMessage.system("Отвечай одним словом."),
                     WireMessage.user("Ответь словом: работает"),
@@ -204,7 +212,15 @@ class ConnectionProbe(
                         .put("parameters", JSONObject().put("type", "object").put("properties", JSONObject())),
                 ),
             )
-            val result = RemoteChatClient(effective, transport).chat(
+            val result = RemoteChatClient(
+                effective,
+                transport,
+                // Проба НЕ блокируется бюджетом (пробить подключение при нуле
+                // — легитимный сценарий), НО пишется в учёт origin='probe'
+                // (research token-budget codebase-вердикт §7.3).
+                origin = AiOrigin.PROBE,
+                exemptFromBudget = true,
+            ).chat(
                 messages = listOf(WireMessage.user("Вызови инструмент $PING_TOOL без аргументов.")),
                 tools = tools,
                 toolChoice = "auto",
@@ -224,7 +240,15 @@ class ConnectionProbe(
 
         onStage?.invoke("Проверяю JSON-режим…")
         val jsonMode = runCatching {
-            val result = RemoteChatClient(effective, transport).chat(
+            val result = RemoteChatClient(
+                effective,
+                transport,
+                // Проба НЕ блокируется бюджетом (пробить подключение при нуле
+                // — легитимный сценарий), НО пишется в учёт origin='probe'
+                // (research token-budget codebase-вердикт §7.3).
+                origin = AiOrigin.PROBE,
+                exemptFromBudget = true,
+            ).chat(
                 messages = listOf(WireMessage.user("Верни JSON-объект с полем ok=true и больше ничего.")),
                 maxTokens = JSON_TOKENS,
                 temperature = 0.0,
@@ -250,7 +274,15 @@ class ConnectionProbe(
                         (error.message ?: error.javaClass.simpleName),
                 )
             }
-            val result = RemoteChatClient(effective, transport).chat(
+            val result = RemoteChatClient(
+                effective,
+                transport,
+                // Проба НЕ блокируется бюджетом (пробить подключение при нуле
+                // — легитимный сценарий), НО пишется в учёт origin='probe'
+                // (research token-budget codebase-вердикт §7.3).
+                origin = AiOrigin.PROBE,
+                exemptFromBudget = true,
+            ).chat(
                 messages = listOf(
                     WireMessage.userWithImages(VisionProbeSpec.PROMPT, listOf(image)),
                 ),

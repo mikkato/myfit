@@ -71,6 +71,7 @@ import ru.myfit.inference.LlmEndpointRepository
 import ru.myfit.settings.SyncAuthState
 import ru.myfit.settings.SyncPullPlanUi
 import ru.myfit.settings.SyncScreen
+import ru.myfit.settings.AiBudgetScreen
 import ru.myfit.reports.ReportSpec
 import ru.myfit.reports.ReportSummary
 import ru.myfit.reports.SavedReport
@@ -104,9 +105,11 @@ import ru.myfit.settings.WeightScreen
 import ru.myfit.ui.LocalMfPalette
 import ru.myfit.ui.MfGlyph
 import ru.myfit.ui.MfOverlayScreen
+import ru.myfit.ui.MfPlateKind
 import ru.myfit.ui.MfSize
 import ru.myfit.ui.MfSpace
 import ru.myfit.ui.MfText
+import ru.myfit.ui.MfWarnPlate
 import ru.myfit.ui.glassIconPlaque
 import java.time.LocalDateTime
 
@@ -437,6 +440,54 @@ fun MainScreen(
         runCatching {
             LlmEndpointRepository(container.nutritionSqlGateway()).enabledEndpoints().isNotEmpty()
         }.getOrDefault(false)
+    }
+
+    // ── Бюджет ИИ (research token-budget 13.12) ──────────────────────────────
+    // Снимок состояния для оверлея «Бюджет ИИ» и строки Настроек; перечитывается
+    // при открытии оверлея и после сохранения лимита (budgetRev).
+    var aiBudgetTokens by remember { mutableStateOf(0L) }
+    var aiBudgetUsed by remember { mutableStateOf(0L) }
+    var aiBudgetByOrigin by remember { mutableStateOf<Map<String, Long>>(emptyMap()) }
+    var aiBudgetRev by rememberSaveable { mutableIntStateOf(0) }
+    LaunchedEffect(overlays.aiBudgetOpen, aiBudgetRev, tab) {
+        // Снимок нужен и строке Настроек (тап ещё не открыл оверлей) — читаем
+        // при входе в таб «Настройки» и при каждом открытии/сохранении оверлея.
+        if (tab != Tab.SETTINGS.ordinal && !overlays.aiBudgetOpen) return@LaunchedEffect
+        withContext(Dispatchers.IO) {
+            runCatching {
+                aiBudgetTokens = container.settings.getLong(AppContainer.KEY_AI_BUDGET_TOKENS, 0L)
+                val period = ru.myfit.inference.AiBudget.periodKeyOf(System.currentTimeMillis())
+                aiBudgetUsed = container.aiUsageStore.usedInPeriod(period)
+                aiBudgetByOrigin = container.aiUsageStore.periodSumByOrigin(period)
+            }
+        }
+    }
+    // Баннер 80 % (ux FROZEN 2): при старте приложения один раз в сутки
+    // (дедуп ai_warn_shown_on в SettingsKv) — плашка над контентом Дневника
+    // на сессию. Ступень 95/100 баннером 80 не перекрывается — показываем
+    // и при больших ступенях (констатация, без паники).
+    var aiWarnBanner by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(Unit) {
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val budget = container.settings.getLong(AppContainer.KEY_AI_BUDGET_TOKENS, 0L)
+                if (budget <= 0L) return@runCatching
+                val warnPct = container.settings.getInt(
+                    AppContainer.KEY_AI_BUDGET_WARN_PCT,
+                    ru.myfit.inference.AiBudget.DEFAULT_WARN_PCT,
+                )
+                val used = container.aiUsageStore.usedCurrentPeriod()
+                if (used * 100L < budget * warnPct) return@runCatching
+                val today = java.time.LocalDate.now().toString()
+                if (container.settings.getString(AppContainer.KEY_AI_WARN_SHOWN_ON, null) == today) {
+                    return@runCatching
+                }
+                val percent = ((used * 100L) / budget).toInt()
+                aiWarnBanner = "Использовано $percent % месячного бюджета ИИ. " +
+                    "Полный расход и лимит — в Настройках."
+                container.settings.putString(AppContainer.KEY_AI_WARN_SHOWN_ON, today)
+            }
+        }
     }
 
     // ── M3 «Мои товары» (Настройки → Данные, ТЗ §9.1.5/§8.2) ─────────────────
@@ -942,6 +993,19 @@ fun MainScreen(
                     overlays.lookupOpen = true
                     overlays.scannerOpen = false
                 },
+                // Баннер 80 % бюджета ИИ (ux FROZEN 2): над контентом Дневника,
+                // на сессию, дедуп 1/сутки в :app-логике выше.
+                topBanner = if (aiWarnBanner != null) {
+                    @Composable {
+                        MfWarnPlate(
+                            aiWarnBanner.orEmpty(),
+                            kind = MfPlateKind.WARN,
+                            modifier = Modifier.padding(bottom = MfSpace.s2),
+                        )
+                    }
+                } else {
+                    null
+                },
             )
             Tab.ASSISTANT -> AssistantEmptyScreen(
                 endpointConfigured = endpointsConfigured,
@@ -1021,6 +1085,14 @@ fun MainScreen(
                 onRequestNotifications = {
                     notificationsLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                 },
+                // Бюджет ИИ: подпись строки «Лимит не задан» / «184 000 из 500 000».
+                aiBudgetSubtitle = if (aiBudgetTokens > 0L) {
+                    "${ru.myfit.diary.DiaryScreenLogic.formatIntRu(aiBudgetUsed.toInt())} из " +
+                        ru.myfit.diary.DiaryScreenLogic.formatIntRu(aiBudgetTokens.toInt())
+                } else {
+                    "Лимит не задан"
+                },
+                onOpenAiBudget = { overlays.aiBudgetOpen = true },
                 modifier = content,
             )
         }
@@ -1469,6 +1541,33 @@ fun MainScreen(
                     lastSyncAt = syncLastSyncAt,
                     pullPlan = syncPullPlan,
                     errorLine = syncError,
+                )
+            }
+        }
+
+        // ── Бюджет ИИ (research token-budget 13.12): оверлей «Бюджет ИИ». ────
+        if (overlays.aiBudgetOpen) {
+            MfOverlayScreen(onClose = { overlays.aiBudgetOpen = false }, title = "Бюджет ИИ") {
+                val monthRu = ru.myfit.inference.AiBudget.monthLabelRu()
+                val resetRu = ru.myfit.inference.AiBudget.dateLabelRu(
+                    java.time.YearMonth.now().plusMonths(1).atDay(1).toString(),
+                )
+                AiBudgetScreen(
+                    budgetTokens = aiBudgetTokens,
+                    usedTokens = aiBudgetUsed,
+                    byOriginLabels = aiBudgetByOrigin.entries
+                        .sortedByDescending { it.value }
+                        .map { ru.myfit.inference.AiOrigin.labelRu(it.key) to it.value },
+                    minRecommendation = ru.myfit.inference.Recommendation.minRecommendation(),
+                    monthLabelRu = monthRu,
+                    resetLabelRu = resetRu,
+                    onSaveBudget = { value ->
+                        scope.launch(Dispatchers.IO) {
+                            container.settings.putLong(AppContainer.KEY_AI_BUDGET_TOKENS, value)
+                        }
+                        aiBudgetTokens = value
+                        aiBudgetRev++
+                    },
                 )
             }
         }

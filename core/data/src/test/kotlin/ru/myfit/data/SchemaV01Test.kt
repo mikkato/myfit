@@ -60,6 +60,7 @@ class SchemaV01Test {
                 "scan_miss_queue", "mf_reminders",
                 "sleep_daily", "vitals_daily", // M4.5 (DATA-SOURCES §4.2)
                 "water_log", // V3 (13.12): вода за сутки (Дашборд Дневника)
+                "ai_usage", // V4 (13.12): учёт токенов ИИ (research token-budget §7.2)
             )
             val missing = expected - tables
             assertTrue("нет таблиц: $missing", missing.isEmpty())
@@ -76,6 +77,8 @@ class SchemaV01Test {
             assertTrue(indexes.contains("idx_entries_day"))
             assertTrue(indexes.contains("idx_entries_product"))
             assertTrue(indexes.contains("idx_entries_batch"))
+            // V4 (13.12): индекс периода учёта ИИ (research token-budget §7.2).
+            assertTrue(indexes.contains("idx_ai_usage_period"))
             val triggers = objectNames(c, "trigger")
             assertEquals(
                 setOf("products_fts_ai", "products_fts_ad", "products_fts_au"),
