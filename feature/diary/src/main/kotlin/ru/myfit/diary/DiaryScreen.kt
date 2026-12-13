@@ -870,14 +870,29 @@ fun MealSection(
                     )
                 }
             }
-            Text("${kcal.toInt()} ккал", style = MfText.titleMedium, textAlign = TextAlign.End)
+            Text(
+                DiaryScreenLogic.mealKcalLabel(kcal),
+                style = MfText.titleMedium,
+                textAlign = TextAlign.End,
+            )
+            // «+» в тех же кругляшах primaryContainer, что сетка «Приёмы
+            // пищи» дашборда (унификация 13.12): хит-слот iconBtnHit,
+            // визуал 28dp.
             IconButton(onClick = onAdd, modifier = Modifier.size(MfSize.iconBtnHit)) {
-                MfGlyph(
-                    glyph = MfGlyph.plus,
-                    desc = "Добавить в «${meal.labelRu}»",
-                    size = MfIcon.bar,
-                    tint = Color(palette.primary),
-                )
+                Box(
+                    modifier = Modifier
+                        .size(28.dp)
+                        .clip(CircleShape)
+                        .background(Color(palette.primaryContainer)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    MfGlyph(
+                        glyph = MfGlyph.plus,
+                        desc = "Добавить в «${meal.labelRu}»",
+                        size = MfIcon.inline,
+                        tint = Color(palette.onPrimaryContainer),
+                    )
+                }
             }
         }
     }
