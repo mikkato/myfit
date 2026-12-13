@@ -162,6 +162,47 @@ class AppContainer(private val app: Application) {
     /** nutrition-SqlGateway контейнера (llm_endpoints и т.п. из :app, М3). */
     fun nutritionSqlGateway(): ru.myfit.nutrition.SqlGateway = gateway
 
+    // ── Генеративные отчёты (REPORTS-DESIGN §5.4): реестр lazies ────────────
+    // reports-гейт — та же БД через тип-двойник модуля (:app-адаптер внизу).
+    private val reportsGateway: ru.myfit.reports.SqlGateway by lazy {
+        ReportsSqlGateway(db.writableDatabase)
+    }
+
+    val reportsRepository: ru.myfit.reports.ReportsRepository by lazy {
+        ru.myfit.reports.ReportsRepository(reportsGateway)
+    }
+
+    /** Сбор data-brief: data/nutrition-гейты collectors — одна БД (§5.4 п.4). */
+    val reportDataCollector: ru.myfit.reports.ReportDataCollector by lazy {
+        ru.myfit.reports.ReportDataCollector(data = reportsGateway, nutrition = reportsGateway)
+    }
+
+    /** Генератор отчётов (§2): движок — лениво при генерации; бюджет открыт (ROADMAP п.5). */
+    val reportGenerator: ru.myfit.reports.ReportGenerator by lazy {
+        ru.myfit.reports.ReportGenerator(engineProvider = { reportsEngine() })
+    }
+
+    /**
+     * Движок для отчётов: первый включённый LLM-эндпоинт (ТЗ §7.1); null —
+     * эндпоинтов нет → генератор уходит в сухой режим (§7.1 dry).
+     */
+    suspend fun reportsEngine(): ru.myfit.inference.ChatEngine? {
+        val repo = ru.myfit.inference.LlmEndpointRepository(gateway)
+        val ep = repo.enabledEndpoints().firstOrNull() ?: return null
+        val key = repo.apiKey(ep.id) ?: return null
+        return ru.myfit.inference.RemoteChatEngine(
+            ru.myfit.inference.EndpointConfig(
+                baseUrl = ep.baseUrl,
+                apiKey = key,
+                model = ep.model,
+                contextWindow = ep.contextWindow,
+                temperature = ep.temperature,
+                maxTokens = ep.maxTokens,
+                capabilities = ep.capabilities(),
+            ),
+        )
+    }
+
     /** Последняя запись веса (weight_log, ТЗ §4.7); null — взвешиваний не было. */
     fun lastWeightKg(): Double? =
         runCatching {
@@ -366,6 +407,36 @@ class AppContainer(private val app: Application) {
  * чужие модули не трогаем).
  */
 private class DataSqlGateway(private val db: SQLiteDatabase) : ru.myfit.data.SqlGateway {
+
+    override fun exec(sql: String, args: List<Any?>) {
+        db.execSQL(sql, args.toTypedArray())
+    }
+
+    override fun query(sql: String, args: List<Any?>): List<List<Any?>> =
+        db.rawQuery(sql, args.map { it?.toString() }.toTypedArray()).use { c ->
+            buildList {
+                while (c.moveToNext()) {
+                    add(List(c.columnCount) { i -> c.typedValue(i) })
+                }
+            }
+        }
+
+    private fun Cursor.typedValue(index: Int): Any? = when (getType(index)) {
+        Cursor.FIELD_TYPE_NULL -> null
+        Cursor.FIELD_TYPE_INTEGER -> getLong(index)
+        Cursor.FIELD_TYPE_FLOAT -> getDouble(index)
+        Cursor.FIELD_TYPE_STRING -> getString(index)
+        Cursor.FIELD_TYPE_BLOB -> getBlob(index)
+        else -> null
+    }
+}
+
+/**
+ * Android-адаптер `ru.myfit.reports.SqlGateway` (тот же паттерн тип-двойника,
+ * что DataSqlGateway/HealthSqlGateway — отчёты читают weight/sleep/vitals/
+ * food/norms/steps из одной БД, REPORTS-DESIGN §5.4 п.4).
+ */
+private class ReportsSqlGateway(private val db: SQLiteDatabase) : ru.myfit.reports.SqlGateway {
 
     override fun exec(sql: String, args: List<Any?>) {
         db.execSQL(sql, args.toTypedArray())

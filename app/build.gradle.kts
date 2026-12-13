@@ -58,6 +58,7 @@ dependencies {
     implementation(project(":core:data"))
     implementation(project(":core:nutrition"))
     implementation(project(":core:charts"))
+    implementation(project(":core:reports"))
     implementation(project(":core:ui"))
     implementation(project(":core:catalog"))
     implementation(project(":core:health"))
@@ -67,6 +68,7 @@ dependencies {
     implementation(project(":feature:settings"))
     implementation(project(":feature:scanner"))
     implementation(project(":feature:ai-chat"))
+    implementation(project(":feature:reports"))
     // M3: health-компаньоны (напоминания доставляются WorkManager, ТЗ §4.15).
     implementation(libs.androidx.work.runtime)
 

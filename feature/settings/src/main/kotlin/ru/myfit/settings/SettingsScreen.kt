@@ -60,6 +60,7 @@ fun SettingsScreen(
     onOpenBackup: () -> Unit = {},
     onOpenHuaweiImport: () -> Unit = {},
     onOpenTrends: () -> Unit = {},
+    onOpenReports: () -> Unit = {},
     // A-M4 «Напоминания» (ТЗ §4.15, UI-DOC §8.6): состояние строк поставляет
     // :app (ReminderStore), тумблер/время — обратно колбэками (там же
     // ReminderStore.set + ReminderScheduler.schedule). feature:settings не
@@ -196,6 +197,13 @@ fun SettingsScreen(
                 subtitle = "Графики шагов, питания, сна и здоровья",
                 glyph = MfGlyph.linechart,
                 onClick = onOpenTrends,
+            )
+            // Генеративные отчёты (REPORTS-DESIGN §5): оверлей «Отчёты» (:app).
+            SettingsRow(
+                title = "Отчёты",
+                subtitle = "Недельные и месячные отчёты с ИИ-анализом",
+                glyph = MfGlyph.sparkles,
+                onClick = onOpenReports,
             )
         }
 

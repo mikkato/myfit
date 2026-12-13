@@ -40,6 +40,8 @@ class Overlays {
     var huaweiImportOpen by mutableStateOf(false)
     // Графики динамики (CHARTS-DESIGN §5): оверлей «Динамика» из Настроек.
     var trendsOpen by mutableStateOf(false)
+    /** Оверлей «Отчёты» (REPORTS-DESIGN §5.4; генеративные отчёты, волна 2). */
+    var reportsOpen by mutableStateOf(false)
     // М4.7 «Обзор прошлых дней»: календарь выбора дня Дневника (диалог —
     // собственный back, в цепочке closeTopmost не участвует).
     var datePickerOpen by mutableStateOf(false)
@@ -66,6 +68,7 @@ class Overlays {
         if (profileOpen) { profileOpen = false; return true }
         if (huaweiImportOpen) { huaweiImportOpen = false; return true }
         if (trendsOpen) { trendsOpen = false; return true }
+        if (reportsOpen) { reportsOpen = false; return true }
         if (weightOpen) { weightOpen = false; return true }
         if (backupOpen) { backupOpen = false; return true }
         if (myProductsOpen) { myProductsOpen = false; return true }
@@ -92,6 +95,7 @@ class Overlays {
                     "weighInOpen" to it.weighInOpen,
                     "huaweiImportOpen" to it.huaweiImportOpen,
                     "trendsOpen" to it.trendsOpen,
+                    "reportsOpen" to it.reportsOpen,
                     "datePickerOpen" to it.datePickerOpen,
                 )
             },
@@ -113,6 +117,7 @@ class Overlays {
                     weighInOpen = it["weighInOpen"] as? Boolean ?: false
                     huaweiImportOpen = it["huaweiImportOpen"] as? Boolean ?: false
                     trendsOpen = it["trendsOpen"] as? Boolean ?: false
+                    reportsOpen = it["reportsOpen"] as? Boolean ?: false
                     datePickerOpen = it["datePickerOpen"] as? Boolean ?: false
                 }
             },

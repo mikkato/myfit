@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- FileProvider для съёмки аватара (TakePicture пишет в cache/images/). -->
+<!-- FileProvider :app: cache/images — съёмка аватара (TakePicture);
+     cache/reports — файлы отчётов для «Поделиться»/сохранения (волна 2). -->
 <paths>
     <cache-path name="avatar_images" path="images/" />
+    <cache-path name="reports" path="reports/" />
 </paths>

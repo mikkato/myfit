@@ -66,6 +66,14 @@ import ru.myfit.diary.DiaryScreen
 import ru.myfit.diary.WeighInDialog
 import ru.myfit.health.ReminderKind
 import ru.myfit.inference.LlmEndpointRepository
+import ru.myfit.reports.ReportSpec
+import ru.myfit.reports.ReportSummary
+import ru.myfit.reports.SavedReport
+import ru.myfit.reports.SectionProgress
+import ru.myfit.reports.StoredReport
+import ru.myfit.reports.ui.ReportExportFormat
+import ru.myfit.reports.ui.ReportsScreen
+import ru.myfit.reports.ui.ReportsStage
 import ru.myfit.health.sensor.StepCounterService
 import ru.myfit.model.DayBoundary
 import ru.myfit.model.MealType
@@ -410,6 +418,97 @@ fun MainScreen(
         trendsLoading = false
     }
 
+    // ── Генеративные отчёты (REPORTS-DESIGN §5.4): оверлей «Отчёты»,
+    // stage-машина в :app (экран :feature:reports безContext-чистый). ────────
+    var reportsStage by remember {
+        mutableStateOf<ReportsStage>(ReportsStage.Catalog)
+    }
+    var reportsSummaries by remember { mutableStateOf<List<ReportSummary>>(emptyList()) }
+    var reportEvents by remember { mutableStateOf<List<SectionProgress>>(emptyList()) }
+    var reportGenerating by remember { mutableStateOf(false) }
+    var reportBusy by remember { mutableStateOf(false) }
+    var reportGenerationJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+    // «Лимит токенов исчерпан» — из очереди «бюджет токенов» (ROADMAP п.5);
+    // пока гейт открыт (budgetGate = { true }), плашка не появляется.
+    var reportBudgetWarning by remember { mutableStateOf<String?>(null) }
+    var reportExportError by remember { mutableStateOf<String?>(null) }
+    var reportsError by remember { mutableStateOf<String?>(null) }
+    // Открытый отчёт переживает поворот: в Saver — только id, md перечитаем.
+    val reportPreviewId = rememberSaveable { mutableStateOf<Long?>(null) }
+    LaunchedEffect(overlays.reportsOpen) {
+        if (!overlays.reportsOpen) return@LaunchedEffect
+        reportsSummaries = withContext(Dispatchers.IO) {
+            runCatching { container.reportsRepository.history() }.getOrDefault(emptyList())
+        }
+        reportPreviewId.value?.let { id ->
+            val loaded = withContext(Dispatchers.IO) {
+                runCatching { container.reportsRepository.get(id) }.getOrNull()
+            }
+            if (loaded != null) reportsStage = ReportsStage.Preview(loaded)
+        }
+    }
+
+    fun startReportGeneration(spec: ReportSpec) {
+        reportGenerationJob?.cancel()
+        reportEvents = emptyList()
+        reportGenerating = true
+        reportBusy = true
+        reportsError = null
+        reportBudgetWarning = null
+        reportsStage = ReportsStage.Progress(events = emptyList(), generating = true)
+        reportGenerationJob = scope.launch {
+            val outcome = withContext(Dispatchers.IO) {
+                runCatching {
+                    container.reportGenerator.generate(
+                        spec = spec,
+                        collector = container.reportDataCollector,
+                    ) { progress ->
+                        // Колбэк генератора из IO — в Compose-стейт через Dispatchers.Main;
+                        // события живут прямо в stage.Progress (экран их рендерит).
+                        scope.launch(Dispatchers.Main) {
+                            reportEvents = reportEvents + progress
+                            reportsStage = ReportsStage.Progress(reportEvents, true)
+                        }
+                    }
+                }
+            }
+            reportGenerating = false
+            reportBusy = false
+            val generated = outcome.getOrNull()
+            if (generated != null) {
+                val id = withContext(Dispatchers.IO) {
+                    runCatching {
+                        container.reportsRepository.save(
+                            SavedReport(
+                                type = spec.type.id,
+                                periodStart = spec.range.fromDay,
+                                periodEnd = spec.range.toDay,
+                                createdAt = System.currentTimeMillis(),
+                                title = generated.title,
+                                dry = generated.dryOnly,
+                                md = generated.md,
+                            ),
+                        )
+                    }.getOrDefault(0L)
+                }
+                reportPreviewId.value = id.takeIf { it > 0 }
+                reportsSummaries = withContext(Dispatchers.IO) {
+                    runCatching { container.reportsRepository.history() }.getOrDefault(emptyList())
+                }
+                reportsStage = ReportsStage.Preview(
+                    StoredReport(
+                        id = id, type = spec.type.id, periodStart = spec.range.fromDay,
+                        periodEnd = spec.range.toDay, createdAt = System.currentTimeMillis(),
+                        title = generated.title, dry = generated.dryOnly, md = generated.md,
+                    ),
+                )
+            } else {
+                reportsError = "Не удалось построить отчёт. Попробуйте ещё раз."
+                reportsStage = ReportsStage.Catalog
+            }
+        }
+    }
+
     // ── М4.7 глобальный «назад» (свайп системы): предыдущий оверлей/экран ────
     // 1) закрыть верхний оверлей (цепочка в OverlaysState.closeTopmostScreen);
     // 2) не главный таб → Дневник;
@@ -532,6 +631,7 @@ fun MainScreen(
                 onOpenBackup = { overlays.backupOpen = true },
                 onOpenHuaweiImport = { overlays.huaweiImportOpen = true },
                 onOpenTrends = { overlays.trendsOpen = true },
+                onOpenReports = { overlays.reportsOpen = true },
                 hcAvailable = hcAvailable,
                 hcGranted = hcGranted,
                 onRequestHcPermissions = {
@@ -954,6 +1054,71 @@ fun MainScreen(
                     bodyFatPctDelta90 = deltaOf { it.bodyFatPct },
                     vo2Max = latestVitals?.vo2Max,
                     vo2MaxDelta90 = deltaOf { it.vo2Max },
+                )
+            }
+        }
+
+        // ── Генеративные отчёты (REPORTS-DESIGN §5.4): оверлей «Отчёты». ─────
+        if (overlays.reportsOpen) {
+            MfOverlayScreen(onClose = { overlays.reportsOpen = false }, title = "Отчёты") {
+                ReportsScreen(
+                    stage = reportsStage,
+                    summaries = reportsSummaries,
+                    onSelectType = { reportsStage = ReportsStage.Period(it) },
+                    onGenerate = { spec -> startReportGeneration(spec) },
+                    onCancelGeneration = {
+                        reportGenerationJob?.cancel()
+                        reportsStage = ReportsStage.Catalog
+                        reportBusy = false
+                        reportGenerating = false
+                    },
+                    onOpenReport = { id ->
+                        scope.launch {
+                            val loaded = withContext(Dispatchers.IO) {
+                                runCatching { container.reportsRepository.get(id) }.getOrNull()
+                            }
+                            if (loaded != null) {
+                                reportPreviewId.value = id
+                                reportsStage = ReportsStage.Preview(loaded)
+                            } else {
+                                reportsError = "Не удалось открыть отчёт."
+                            }
+                        }
+                    },
+                    onSave = { report, format ->
+                        reportExportError = ReportFiles.saveToDownloads(context, report, format)
+                    },
+                    onShare = { report, format ->
+                        reportExportError = ReportFiles.share(context, report, format)
+                    },
+                    onDelete = { id ->
+                        scope.launch {
+                            withContext(Dispatchers.IO) {
+                                runCatching { container.reportsRepository.delete(id) }
+                            }
+                            if (reportPreviewId.value == id) {
+                                reportPreviewId.value = null
+                                reportsStage = ReportsStage.Catalog
+                            }
+                            reportsSummaries = withContext(Dispatchers.IO) {
+                                runCatching { container.reportsRepository.history() }
+                                    .getOrDefault(emptyList())
+                            }
+                        }
+                    },
+                    onBackToCatalog = {
+                        reportPreviewId.value = null
+                        reportsStage = ReportsStage.Catalog
+                        reportsError = null
+                        reportExportError = null
+                    },
+                    todayKey = realToday,
+                    goalWeightSet = goalWeightKg != null,
+                    budgetWarning = reportBudgetWarning,
+                    aiUnavailable = !endpointsConfigured,
+                    formError = reportsError,
+                    exportError = reportExportError,
+                    busy = reportBusy,
                 )
             }
         }
