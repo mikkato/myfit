@@ -39,6 +39,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import ru.myfit.model.MealType
@@ -235,9 +236,12 @@ fun DiaryScreen(
             )
         }
         // f/g) Нижний ряд: Вода (узкая) + Приёмы пищи 2x2 (широкая).
+        // IntrinsicSize.Min + fillMaxHeight у обеих карточек — равные высоты
+        // (без этого «Вода» оказывалась ниже и ряд разъезжался по низу).
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .height(IntrinsicSize.Min)
                 .padding(top = MfSpace.s3),
             horizontalArrangement = Arrangement.spacedBy(MfSpace.s2),
         ) {
@@ -664,6 +668,7 @@ private fun WaterCard(
     }
     Column(
         modifier = modifier
+            .fillMaxHeight()
             .glassCard()
             .padding(MfSpace.s4),
         verticalArrangement = Arrangement.spacedBy(MfSpace.s2),
@@ -764,41 +769,45 @@ private fun MealGridCell(
     modifier: Modifier = Modifier,
 ) {
     val palette = LocalMfPalette.current
-    Row(
-        modifier = modifier.heightIn(min = MfSize.hitMin),
-        verticalAlignment = Alignment.CenterVertically,
+    // Вся ячейка — кнопка (размер >> hitMin, хит честный), отдельный 48dp
+    // слот под «+» в узких колонках съедал подпись (обрезал «Завтрак»).
+    // Кругляш «+» — визуальная подсказка справа от строки ккал.
+    Column(
+        modifier = modifier
+            .heightIn(min = MfSize.hitMin)
+            .clip(MfRadius.shapeSm)
+            .clickable(onClick = { onAddMeal(meal) })
+            .padding(vertical = MfSpace.s1),
+        verticalArrangement = Arrangement.spacedBy(MfSpace.s1),
     ) {
-        Column(Modifier.weight(1f)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
             MfGlyph(
                 glyph = glyph,
                 desc = meal.labelRu,
-                size = MfIcon.bar,
+                size = MfIcon.inline,
                 tint = Color(palette.onSurfaceVariant),
             )
+            Spacer(Modifier.size(MfSpace.s1))
             Text(
                 meal.labelRu,
-                style = MfText.bodySmall,
+                style = MfText.labelMedium,
                 maxLines = 1,
-            )
-            Text(
-                DiaryScreenLogic.mealKcalLabel(mealTotals[meal]),
-                style = MfText.bodySmall,
-                color = Color(palette.onSurfaceVariant),
+                overflow = TextOverflow.Ellipsis,
             )
         }
-        // Круглая «+»: визуал 32dp, слот min 48dp (§5.2 — хит ≥ hitMin).
-        // clickable на внешнем слоте: тап ловится всей зоной 48dp, а не кругляшом.
-        Box(
-            modifier = Modifier
-                .heightIn(min = MfSize.hitMin)
-                .widthIn(min = MfSize.hitMin)
-                .clip(MfRadius.circle)
-                .clickable(onClick = { onAddMeal(meal) }),
-            contentAlignment = Alignment.Center,
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
+            Text(
+                DiaryScreenLogic.mealKcalLabel(mealTotals[meal]),
+                style = MfText.labelMedium,
+                color = Color(palette.onSurfaceVariant),
+                modifier = Modifier.weight(1f),
+            )
             Box(
                 modifier = Modifier
-                    .size(32.dp)
+                    .size(28.dp)
                     .clip(CircleShape)
                     .background(Color(palette.primaryContainer)),
                 contentAlignment = Alignment.Center,
