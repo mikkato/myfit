@@ -1,0 +1,61 @@
+{
+ "ok": true,
+ "data": {
+  "product_id": 27695,
+  "total": 2,
+  "products": [
+   {
+    "id": 51256,
+    "name": "Творог 5% 200&nbsp;г",
+    "price": {
+     "current": 142,
+     "currency": "RUB",
+     "old": null,
+     "discount_percent": null,
+     "discount_info": null
+    },
+    "properties": [
+     {
+      "name": "Пищевая и энергетическая ценность в 100 г",
+      "value": "белки 16.5 г, жиры 5 г, углеводы 1.5 г; 117 ккал"
+     }
+    ],
+    "images": [
+     {
+      "small": "https://img.vkusvill.ru/pim/images/site_MiniWebP/47889693-6e2a-4b25-8cc0-0baf12d9a924.webp?1740769889.0384",
+      "medium": "https://img.vkusvill.ru/pim/images/site_BigWebP/47889693-6e2a-4b25-8cc0-0baf12d9a924.webp?1740769886.7199",
+      "large": "https://img.vkusvill.ru/pim/images/site_LargeWebP/47889693-6e2a-4b25-8cc0-0baf12d9a924.webp?1740769890.9889"
+     }
+    ],
+    "url": "https://vkusvill.ru/goods/tvorog-5-200-g-51256/",
+    "unit": "шт"
+   },
+   {
+    "id": 185,
+    "name": "Творог 5%, 400&nbsp;г",
+    "price": {
+     "current": 205,
+     "currency": "RUB",
+     "old": null,
+     "discount_percent": null,
+     "discount_info": null
+    },
+    "properties": [
+     {
+      "name": "Пищевая и энергетическая ценность в 100 г",
+      "value": "ООО \"НИКОН\": белки 16 г, жиры 5 г, углеводы 3 г; 121 ккал<br>ЗАО ЗСМ \"МОЖАЙСКИЙ\": белки 15 г, жиры 5 г, углеводы 3.1 г; 117.4 ккал<br>ООО \"КОСМОЛ\": белки 16 г, жиры 5 г, углеводы 3 г; 121 ккал<br>ООО \"МИЛКЭКСПРЕСС\": белки 15 г, жиры 5 г, углеводы 3 г; 117 ккал<br>ООО  \"МОЛОЧНЫЙ ЗАВОД \"ПРИВОЛЖСКИЙ\": белки 16 г, жиры 5 г, углеводы 3 г; 121 ккал"
+     }
+    ],
+    "images": [
+     {
+      "small": "https://img.vkusvill.ru/pim/images/site/site_MiniWebP/d72f5eb8-dc1e-445b-a4a6-a6021868caa5.webp",
+      "medium": "https://img.vkusvill.ru/pim/images/site/site_BigWebP/d72f5eb8-dc1e-445b-a4a6-a6021868caa5.webp",
+      "large": "https://img.vkusvill.ru/pim/images/site/site_LargeWebP/d72f5eb8-dc1e-445b-a4a6-a6021868caa5.webp"
+     }
+    ],
+    "url": "https://vkusvill.ru/goods/tvorog-5-185/",
+    "unit": "шт"
+   }
+  ]
+ }
+}

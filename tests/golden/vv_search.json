@@ -1,0 +1,68 @@
+{
+ "ok": true,
+ "data": {
+  "meta": {
+   "q": "творог",
+   "limit": 2,
+   "total": 140,
+   "page": 1,
+   "pages": 70,
+   "has_more": true,
+   "personalized": false
+  },
+  "items": [
+   {
+    "id": 27695,
+    "name": "Творог 5%, 180&nbsp;г",
+    "price": {
+     "current": 114,
+     "currency": "RUB",
+     "old": null,
+     "discount_percent": null,
+     "discount_info": null
+    },
+    "properties": [
+     {
+      "name": "Пищевая и энергетическая ценность в 100 г",
+      "value": "ООО \"ЛЕБЕДЯНЬМОЛОКО\": белки 15 г, жиры 5 г, углеводы 3.1 г; 117.4 ккал<br>ООО \"КУРСКОЕ МОЛОКО\": белки 16 г, жиры 5 г, углеводы 1.8 г; 116.2 ккал<br>АО \"ТМК\": белки 17.3 г, жиры 5 г, углеводы 2.7 г; 125 ккал<br>ЗАО ЗСМ \"МОЖАЙСКИЙ\": белки 15 г, жиры 5 г, углеводы 3.1 г; 117.4 ккал<br>ООО \"МИЛКЭКСПРЕСС\": белки 15 г, жиры 5 г, углеводы 3 г; 117 ккал<br>ООО ФИРМА \"КАЛОРИЯ\": белки 15 г, жиры 5 г, углеводы 3 г; 117 ккал<br>ООО \"МОЛОЧНАЯ ФЕРМА\": белки 15 г, жиры 5 г, углеводы 3.1 г; 117.4 ккал"
+     }
+    ],
+    "images": [
+     {
+      "small": "https://img.vkusvill.ru/pim/images/site/site_MiniWebP/daa8cbe3-0f81-4ccc-9a28-ee002327aa89.webp?1790122093",
+      "medium": "https://img.vkusvill.ru/pim/images/site/site_BigWebP/daa8cbe3-0f81-4ccc-9a28-ee002327aa89.webp?1790122094",
+      "large": "https://img.vkusvill.ru/pim/images/site/site_LargeWebP/daa8cbe3-0f81-4ccc-9a28-ee002327aa89.webp?1790122092"
+     }
+    ],
+    "url": "https://vkusvill.ru/goods/tvorog-5-27695/",
+    "unit": "шт"
+   },
+   {
+    "id": 185,
+    "name": "Творог 5%, 400&nbsp;г",
+    "price": {
+     "current": 205,
+     "currency": "RUB",
+     "old": null,
+     "discount_percent": null,
+     "discount_info": null
+    },
+    "properties": [
+     {
+      "name": "Пищевая и энергетическая ценность в 100 г",
+      "value": "ООО \"НИКОН\": белки 16 г, жиры 5 г, углеводы 3 г; 121 ккал<br>ЗАО ЗСМ \"МОЖАЙСКИЙ\": белки 15 г, жиры 5 г, углеводы 3.1 г; 117.4 ккал<br>ООО \"КОСМОЛ\": белки 16 г, жиры 5 г, углеводы 3 г; 121 ккал<br>ООО \"МИЛКЭКСПРЕСС\": белки 15 г, жиры 5 г, углеводы 3 г; 117 ккал<br>ООО  \"МОЛОЧНЫЙ ЗАВОД \"ПРИВОЛЖСКИЙ\": белки 16 г, жиры 5 г, углеводы 3 г; 121 ккал"
+     }
+    ],
+    "images": [
+     {
+      "small": "https://img.vkusvill.ru/pim/images/site/site_MiniWebP/d72f5eb8-dc1e-445b-a4a6-a6021868caa5.webp",
+      "medium": "https://img.vkusvill.ru/pim/images/site/site_BigWebP/d72f5eb8-dc1e-445b-a4a6-a6021868caa5.webp",
+      "large": "https://img.vkusvill.ru/pim/images/site/site_LargeWebP/d72f5eb8-dc1e-445b-a4a6-a6021868caa5.webp"
+     }
+    ],
+    "url": "https://vkusvill.ru/goods/tvorog-5-185/",
+    "unit": "шт"
+   }
+  ]
+ }
+}
