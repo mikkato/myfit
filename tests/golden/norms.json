@@ -1,0 +1,27 @@
+{
+  "_comment": "Эталонные кейсы расчёта норм (ТЗ §15). Синхронизировано с NormsTest; при правке формул править оба источника.",
+  "mifflin": [
+    {"sex": "m", "weight_kg": 80, "height_cm": 180, "age": 30, "bmr": 1780.0},
+    {"sex": "f", "weight_kg": 60, "height_cm": 165, "age": 30, "bmr": 1320.25}
+  ],
+  "harris_benedict_revised": [
+    {"sex": "m", "weight_kg": 80, "height_cm": 180, "age": 30, "bmr": 2656.54},
+    {"sex": "f", "weight_kg": 60, "height_cm": 165, "age": 30, "bmr": 1663.75}
+  ],
+  "katch_mcardle": [
+    {"weight_kg": 80, "body_fat_pct": 20, "lbm": 64.0, "bmr": 1752.4}
+  ],
+  "auto_rule": "katch if body_fat_pct != null else msj",
+  "kfa_scale": {"a14": 1.4, "a155": 1.55, "a17": 1.7, "a20": 2.0, "a24": 2.4},
+  "kfa_cases_msj_m80_180_30": {
+    "a14": 2492.0, "a155": 2759.0, "a17": 3026.0, "a20": 3560.0, "a24": 4272.0
+  },
+  "goal_delta": {
+    "range_pct": [-25, 20],
+    "example_minus20": {"base": 2492.0, "target": 1993.6},
+    "example_plus20": {"base": 2492.0, "target": 2990.4}
+  },
+  "macro_split_pct": {"protein": 30, "fat": 30, "carb": 40},
+  "macro_grams_example_2000kcal": {"protein_g": 150.0, "fat_g": 66.7, "carb_g": 200.0},
+  "stride_formula": "height_cm * 0.415"
+}

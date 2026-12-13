@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Кольцо ккал (белое) по центру безопасной зоны 108×108 (инсет 18 dp). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="10"
+        android:strokeLineCap="round"
+        android:pathData="M54,30 A24,24 0 1 1 33.5,42" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M54,49 L54,59 L63,59 Z" />
+</vector>

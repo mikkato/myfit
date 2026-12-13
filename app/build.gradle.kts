@@ -1,0 +1,82 @@
+plugins {
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.compose)
+}
+
+android {
+    lint {
+        // local.properties — машинный файл с путём SDK; PropertyEscape срабатывает
+        // на любой вариант записи и к коду отношения не имеет (паттерн донора).
+        disable += "PropertyEscape"
+    }
+
+    // ABI-фильтр общий arm64-v8a (ТЗ §2.2); эмулятор x86_64 — через -PmfAbis.
+    val requestedAbis = (project.findProperty("mfAbis") as String?)
+        ?.split(",")?.map { it.trim() }?.filter { it.isNotEmpty() }
+
+    namespace = "ru.myfit"
+    compileSdk = 37
+    compileSdkMinor = 2
+
+    defaultConfig {
+        applicationId = "ru.myfit"
+        minSdk = 31
+        targetSdk = 36
+        versionCode = 1
+        versionName = "0.1.0"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        ndk { abiFilters += requestedAbis ?: listOf("arm64-v8a") }
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = false
+            ndk { abiFilters += requestedAbis ?: listOf("arm64-v8a") }
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    buildFeatures {
+        compose = true
+        // BuildConfig нужен экрану «О программе»: версия видна пользователю.
+        buildConfig = true
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+    }
+}
+
+dependencies {
+    implementation(project(":core:model"))
+    implementation(project(":core:data"))
+    implementation(project(":core:nutrition"))
+    implementation(project(":core:ui"))
+    implementation(project(":feature:diary"))
+    implementation(project(":feature:settings"))
+    // :core:catalog/:core:health/:core:mcp/:core:inference и :feature:scanner/:feature:ai-chat
+    // подключатся к app по мере наполнения (M2–M5, ТЗ §12).
+
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
+
+    implementation(platform(libs.compose.bom))
+    implementation(libs.compose.ui)
+    implementation(libs.compose.ui.graphics)
+    implementation(libs.compose.material3)
+    debugImplementation(libs.compose.ui.tooling)
+
+    testImplementation(libs.junit)
+
+    androidTestImplementation(platform(libs.compose.bom))
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.androidx.test.runner)
+}

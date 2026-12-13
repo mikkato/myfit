@@ -1,0 +1,300 @@
+package ru.myfit.data
+
+/**
+ * Схема V01 (ТЗ §4.1–4.13). Все DDL идемпотентны (CREATE ... IF NOT EXISTS),
+ * один и тот же список исполняют MyFitDb.onCreate/onUpgrade и host-тесты на
+ * sqlite-jdbc (паттерн MyAssist: RagMigrationV10Test). FTS4 — не FTS5
+ * (запрет прецедентом MyAssist v11).
+ */
+object MyFitSchemaV01 {
+
+    val statements: List<String> = listOf(
+
+        // ── §4.1 products — кэш справочных товаров (OFF/дампы/ВВ) ─────────────
+        """
+        CREATE TABLE IF NOT EXISTS products (
+            id            INTEGER PRIMARY KEY AUTOINCREMENT,
+            gtin          TEXT UNIQUE,
+            source        TEXT NOT NULL CHECK (source IN ('dump','off','vv')),
+            external_id   TEXT,
+            name          TEXT NOT NULL,
+            brand         TEXT,
+            kcal_100g     REAL NOT NULL,
+            protein_100g  REAL,
+            fat_100g      REAL,
+            carb_100g     REAL,
+            sugars_100g   REAL,
+            sat_fat_100g  REAL,
+            nutrition_per TEXT NOT NULL DEFAULT '100g',
+            serving_g     REAL,
+            nutriscore    TEXT,
+            image_url     TEXT,
+            source_updated_t INTEGER,
+            fetched_at    INTEGER NOT NULL
+        )
+        """.trimIndent(),
+        "CREATE INDEX IF NOT EXISTS idx_products_source ON products(source, external_id)",
+
+        // FTS4 поверх products (прецедент MyAssist: FTS4, не FTS5) + триггеры синхронизации.
+        // NB: канонические FTS4-команды ('delete', …) в этой сборке sqlite-jdbc 3.41.2 падают
+        // с SQLITE_ERROR (проверено живым прогоном, и на python-3.53 тоже) — синхронизация
+        // делает DELETE FROM products_fts WHERE docid=… (паттерн donor NotesSchemaV15).
+        // Для external-content таблицы обычные DELETE/INSERT в AFTER-триггере видят уже
+        // удалённую/подменённую строку content-таблицы, поэтому ad/au — BEFORE: значения
+        // old.* и content-строка ещё читаемы. INSERT-триггер остаётся AFTER.
+        """
+        CREATE VIRTUAL TABLE IF NOT EXISTS products_fts USING fts4(
+            name,
+            brand,
+            content='products',
+            notindexed=brand
+        )
+        """.trimIndent(),
+        """
+        CREATE TRIGGER IF NOT EXISTS products_fts_ai AFTER INSERT ON products BEGIN
+            INSERT INTO products_fts(docid, name, brand)
+            VALUES (new.id, new.name, COALESCE(new.brand, ''));
+        END
+        """.trimIndent(),
+        """
+        CREATE TRIGGER IF NOT EXISTS products_fts_ad BEFORE DELETE ON products BEGIN
+            DELETE FROM products_fts WHERE docid = old.id;
+        END
+        """.trimIndent(),
+        """
+        CREATE TRIGGER IF NOT EXISTS products_fts_au BEFORE UPDATE ON products BEGIN
+            DELETE FROM products_fts WHERE docid = old.id;
+            INSERT INTO products_fts(docid, name, brand)
+            VALUES (new.id, new.name, COALESCE(new.brand, ''));
+        END
+        """.trimIndent(),
+
+        // ── §4.2 user_products — пользовательские товары (ODbL-изоляция) ──────
+        """
+        CREATE TABLE IF NOT EXISTS user_products (
+            id              INTEGER PRIMARY KEY AUTOINCREMENT,
+            gtin            TEXT,
+            name            TEXT NOT NULL,
+            brand           TEXT,
+            kcal_100g       REAL NOT NULL,
+            protein_100g    REAL,
+            fat_100g        REAL,
+            carb_100g       REAL,
+            sugars_100g     REAL,
+            sat_fat_100g    REAL,
+            nutrition_per   TEXT NOT NULL DEFAULT '100g',
+            serving_g       REAL,
+            off_push_status TEXT,
+            created_at      INTEGER NOT NULL,
+            updated_at      INTEGER NOT NULL
+        )
+        """.trimIndent(),
+        // Частичный индекс: UNIQUE только для непустых gtin.
+        "CREATE UNIQUE INDEX IF NOT EXISTS idx_user_products_gtin ON user_products(gtin) WHERE gtin IS NOT NULL",
+
+        // ── §4.3 product_sources — привязка товара к нескольким источникам ────
+        """
+        CREATE TABLE IF NOT EXISTS product_sources (
+            id           INTEGER PRIMARY KEY AUTOINCREMENT,
+            product_ref  TEXT NOT NULL,
+            source       TEXT NOT NULL,
+            external_id  TEXT NOT NULL,
+            raw_json     TEXT,
+            fetched_at   INTEGER NOT NULL,
+            UNIQUE(source, external_id)
+        )
+        """.trimIndent(),
+
+        // ── §4.4 off_cache — HTTP-кэш ответов OFF (TTL 30 дней) ───────────────
+        """
+        CREATE TABLE IF NOT EXISTS off_cache (
+            code             TEXT PRIMARY KEY,
+            json             TEXT NOT NULL,
+            fetched_at       INTEGER NOT NULL,
+            last_modified_t  INTEGER,
+            hit_count        INTEGER DEFAULT 0
+        )
+        """.trimIndent(),
+
+        // ── §4.5 food_entries — дневник ────────────────────────────────────────
+        """
+        CREATE TABLE IF NOT EXISTS food_entries (
+            id                INTEGER PRIMARY KEY AUTOINCREMENT,
+            day               TEXT NOT NULL,
+            meal_type         TEXT NOT NULL CHECK (meal_type IN ('breakfast','lunch','dinner','snack')),
+            product_ref       TEXT NOT NULL,
+            product_name      TEXT NOT NULL,
+            grams             REAL NOT NULL CHECK (grams > 0),
+            kcal              REAL NOT NULL,
+            protein_g         REAL NOT NULL,
+            fat_g             REAL NOT NULL,
+            carb_g            REAL NOT NULL,
+            per_100g_snapshot INTEGER NOT NULL,
+            created_at        INTEGER NOT NULL,
+            deleted_at        INTEGER
+        )
+        """.trimIndent(),
+        "CREATE INDEX IF NOT EXISTS idx_entries_day ON food_entries(day, meal_type)",
+        "CREATE INDEX IF NOT EXISTS idx_entries_product ON food_entries(product_ref)",
+
+        // ── §4.6 steps_daily ───────────────────────────────────────────────────
+        """
+        CREATE TABLE IF NOT EXISTS steps_daily (
+            day          TEXT PRIMARY KEY,
+            source       TEXT NOT NULL CHECK (source IN ('hc','sensor','zip','manual')),
+            steps        INTEGER NOT NULL CHECK (steps >= 0),
+            distance_m   REAL,
+            active_kcal  REAL,
+            updated_at   INTEGER NOT NULL
+        )
+        """.trimIndent(),
+
+        // ── §4.7 weight_log ────────────────────────────────────────────────────
+        """
+        CREATE TABLE IF NOT EXISTS weight_log (
+            id         INTEGER PRIMARY KEY AUTOINCREMENT,
+            day        TEXT NOT NULL,
+            weight_kg  REAL NOT NULL CHECK (weight_kg BETWEEN 20 AND 400),
+            source     TEXT NOT NULL CHECK (source IN ('manual','hc','zip')),
+            created_at INTEGER NOT NULL,
+            UNIQUE(day, source)
+        )
+        """.trimIndent(),
+
+        // ── §4.7b body_photos — визуальная оценка (запрос владельца 13.12) ─────
+        """
+        CREATE TABLE IF NOT EXISTS body_photos (
+            id                    INTEGER PRIMARY KEY AUTOINCREMENT,
+            kind                  TEXT NOT NULL CHECK (kind IN ('face','front','back')),
+            photo_path            TEXT NOT NULL,
+            taken_at              INTEGER NOT NULL,
+            assess_json           TEXT,
+            assessed_model        TEXT,
+            est_body_fat_pct      REAL,
+            est_bmi_class         TEXT,
+            est_somatype          TEXT,
+            est_measurements_json TEXT,
+            confidence            REAL,
+            applied_at            INTEGER,
+            applied_fields        TEXT,
+            UNIQUE(kind, taken_at)
+        )
+        """.trimIndent(),
+
+        // ── §4.8 profiles (синглтон id=1) ──────────────────────────────────────
+        """
+        CREATE TABLE IF NOT EXISTS profiles (
+            id                 INTEGER PRIMARY KEY CHECK (id = 1),
+            sex                TEXT NOT NULL CHECK (sex IN ('m','f')),
+            birth_date         TEXT NOT NULL,
+            height_cm          REAL NOT NULL,
+            body_fat_pct       REAL,
+            neck_cm            REAL,
+            waist_cm           REAL,
+            hip_cm             REAL,
+            activity           TEXT NOT NULL,
+            formula            TEXT NOT NULL DEFAULT 'auto'
+                               CHECK (formula IN ('auto','msj','hb','katch')),
+            goal               TEXT NOT NULL DEFAULT 'maintain',
+            kcal_delta_pct     INTEGER NOT NULL DEFAULT 0,
+            stride_cm          REAL,
+            target_kcal_override INTEGER,
+            train_experience   TEXT,
+            train_goal         TEXT,
+            equipment          TEXT,
+            train_days_pref    INTEGER,
+            health_notes       TEXT,
+            problem_zones      TEXT,
+            updated_at         INTEGER NOT NULL
+        )
+        """.trimIndent(),
+
+        // ── §4.8 norms_daily ───────────────────────────────────────────────────
+        """
+        CREATE TABLE IF NOT EXISTS norms_daily (
+            day         TEXT PRIMARY KEY,
+            bmr         REAL NOT NULL,
+            kfa         REAL NOT NULL,
+            target_kcal REAL NOT NULL,
+            protein_g   REAL,
+            fat_g       REAL,
+            carb_g      REAL
+        )
+        """.trimIndent(),
+
+        // ── §4.9 mcp_servers ───────────────────────────────────────────────────
+        """
+        CREATE TABLE IF NOT EXISTS mcp_servers (
+            id                   INTEGER PRIMARY KEY AUTOINCREMENT,
+            name                 TEXT NOT NULL,
+            url                  TEXT NOT NULL,
+            token_cipher         TEXT,
+            username             TEXT,
+            auth_scheme          TEXT DEFAULT 'bearer',
+            protocol_version     TEXT DEFAULT '2025-03-26',
+            enabled              INTEGER NOT NULL DEFAULT 1,
+            chat_read_tools_only INTEGER NOT NULL DEFAULT 1,
+            exposed_to_chat      INTEGER NOT NULL DEFAULT 1,
+            tools_cache          TEXT,
+            updated_at           INTEGER NOT NULL
+        )
+        """.trimIndent(),
+
+        // ── §4.10 llm_endpoints ────────────────────────────────────────────────
+        """
+        CREATE TABLE IF NOT EXISTS llm_endpoints (
+            id                INTEGER PRIMARY KEY AUTOINCREMENT,
+            base_url          TEXT NOT NULL,
+            api_key_cipher    TEXT NOT NULL,
+            model             TEXT,
+            context_window    INTEGER NOT NULL,
+            capabilities_json TEXT,
+            temperature       REAL DEFAULT 0.3,
+            max_tokens        INTEGER DEFAULT 4096,
+            enabled           INTEGER NOT NULL DEFAULT 1,
+            last_probe_json   TEXT,
+            last_probe_at     INTEGER,
+            created_at        INTEGER NOT NULL
+        )
+        """.trimIndent(),
+
+        // ── §4.11 write_queue — очередь WRITE в OFF ────────────────────────────
+        """
+        CREATE TABLE IF NOT EXISTS write_queue (
+            id           INTEGER PRIMARY KEY AUTOINCREMENT,
+            kind         TEXT NOT NULL CHECK (kind IN ('off_create','off_edit','off_image')),
+            code         TEXT NOT NULL,
+            payload_json TEXT NOT NULL,
+            images_dir   TEXT,
+            attempts     INTEGER NOT NULL DEFAULT 0,
+            next_try_at  INTEGER NOT NULL,
+            status       TEXT NOT NULL DEFAULT 'pending',
+            last_error   TEXT,
+            created_at   INTEGER NOT NULL
+        )
+        """.trimIndent(),
+
+        // ── §4.12 ai_messages — история чата ассистента ────────────────────────
+        """
+        CREATE TABLE IF NOT EXISTS ai_messages (
+            id         INTEGER PRIMARY KEY AUTOINCREMENT,
+            thread_id  INTEGER NOT NULL DEFAULT 1,
+            role       TEXT NOT NULL CHECK (role IN ('system','user','assistant','tool')),
+            content    TEXT NOT NULL,
+            created_at INTEGER NOT NULL
+        )
+        """.trimIndent(),
+
+        // ── §4.13 step_counter_state — сырьё Tier-0 сенсора ────────────────────
+        """
+        CREATE TABLE IF NOT EXISTS step_counter_state (
+            id              INTEGER PRIMARY KEY CHECK (id = 1),
+            last_raw        INTEGER NOT NULL,
+            boot_count      INTEGER NOT NULL DEFAULT 0,
+            last_day        TEXT NOT NULL,
+            last_day_total  INTEGER NOT NULL,
+            updated_at      INTEGER NOT NULL
+        )
+        """.trimIndent(),
+    )
+}
