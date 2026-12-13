@@ -1,5 +1,6 @@
 package ru.myfit.settings
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -19,6 +20,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import ru.myfit.charts.ChartSpec
 import ru.myfit.charts.compose.MfChart
+import ru.myfit.charts.compose.MfLegendTable
 import ru.myfit.charts.compose.MfRangeChips
 import ru.myfit.charts.compose.rememberMfChartState
 import ru.myfit.data.SleepDay
@@ -30,6 +32,8 @@ import ru.myfit.ui.MfPillChip
 import ru.myfit.ui.MfPlateKind
 import ru.myfit.ui.MfWarnPlate
 import ru.myfit.ui.MfGlyph
+import ru.myfit.ui.MfIcon
+import ru.myfit.ui.MfRadius
 import ru.myfit.ui.MfSize
 import ru.myfit.ui.MfSpace
 import ru.myfit.ui.MfText
@@ -182,7 +186,9 @@ fun TrendsScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .glassCard(),
+                    .glassCard()
+                    .padding(MfSpace.s3),
+                verticalArrangement = Arrangement.spacedBy(MfSpace.s2),
             ) {
                 if (TrendSpecs.hasEnoughData(heroSpec)) {
                     MfChart(
@@ -192,23 +198,54 @@ fun TrendsScreen(
                         onDayTap = onDayTap,
                         height = MfSize.ringD,
                     )
-                    // Легенда — текстом (доступность §8.7, доктрина C-5).
-                    Text(
-                        heroSpec.legend.joinToString(" · ") { it.label },
-                        style = MfText.bodySmall,
-                        color = Color(palette.onSurfaceVariant),
-                    )
-                    // Итог окна («в среднем 7 940 · цель достигнута 4 из 7»).
+                    // Легенда — таблица с пиктограммами (правка 13.12, §8.7).
+                    MfLegendTable(heroSpec.legend)
+                    // Итог окна («в среднем 7 940 · цель достигнута 4 из 7») —
+                    // итоговая плашка под таблицей легенды (правка 13.12: текст
+                    // под графиком аккуратный, не висячая строка).
                     summary?.let {
-                        Text(it, style = MfText.titleMedium)
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(
+                                    Color(palette.surfaceContainer),
+                                    MfRadius.shapeSm,
+                                )
+                                .padding(horizontal = MfSpace.s3, vertical = MfSpace.s2),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(MfSpace.s2),
+                        ) {
+                            MfGlyph(
+                                glyph = MfGlyph.trophy,
+                                desc = "",
+                                size = MfIcon.inline,
+                                tint = Color(palette.primary),
+                            )
+                            Text(
+                                it,
+                                style = MfText.bodyMedium,
+                                color = Color(palette.onSurface),
+                            )
+                        }
                     }
                     // Дыры > 20 % окна — подпись под осью (§3.4).
                     gapText?.let {
-                        Text(
-                            it,
-                            style = MfText.bodySmall,
-                            color = Color(palette.onSurfaceVariant),
-                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(MfSpace.s1),
+                        ) {
+                            MfGlyph(
+                                glyph = MfGlyph.help,
+                                desc = "",
+                                size = MfIcon.inline,
+                                tint = Color(palette.onSurfaceVariant),
+                            )
+                            Text(
+                                it,
+                                style = MfText.bodySmall,
+                                color = Color(palette.onSurfaceVariant),
+                            )
+                        }
                     }
                 } else {
                     Text(
@@ -222,7 +259,6 @@ fun TrendsScreen(
                         color = Color(palette.onSurfaceVariant),
                     )
                 }
-                Spacer(Modifier.height(MfSpace.s2))
             }
 
             // Mini 96dp — только Питание (БЖУ) и Сон (доля глубокого+REM).
@@ -230,7 +266,9 @@ fun TrendsScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .glassCard(),
+                        .glassCard()
+                        .padding(MfSpace.s3),
+                    verticalArrangement = Arrangement.spacedBy(MfSpace.s2),
                 ) {
                     MfChart(
                         spec = miniSpec,
@@ -239,12 +277,7 @@ fun TrendsScreen(
                         onDayTap = null, // мини неинтерактивны (hero — единственный тап-слой)
                         height = MfSize.chartMini,
                     )
-                    Text(
-                        miniSpec.legend.joinToString(" · ") { it.label },
-                        style = MfText.bodySmall,
-                        color = Color(palette.onSurfaceVariant),
-                    )
-                    Spacer(Modifier.height(MfSpace.s2))
+                    MfLegendTable(miniSpec.legend)
                 }
             }
 

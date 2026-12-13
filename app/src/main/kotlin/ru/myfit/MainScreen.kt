@@ -557,14 +557,9 @@ fun MainScreen(
             totalRamBytes = if (mem.totalMem > 0L) mem.totalMem else null,
         )
     }
-    val aboutThemeLabel = remember {
-        when (container.settings.getString("theme_mode", null)) {
-            "light" -> "Светлая"
-            "dark" -> "Тёмная"
-            "amoled" -> "AMOLED"
-            else -> "Системная"
-        }
-    }
+    // Подпись текущей темы для «О программе» (правка 13.12: режим + Omarchy-тема).
+    val themeState = container.themeState
+    val aboutThemeLabel = themeState.label()
 
     // M5 «Визуальная оценка тела»: кадры в cache/body_photos (вне БД),
     // гейт — capabilities.vision включённого эндпоинта (последний снимок).
@@ -1287,6 +1282,11 @@ fun MainScreen(
                 onOpenLlmEndpoints = { overlays.llmEndpointsOpen = true },
                 onOpenLogs = { overlays.logsOpen = true },
                 onOpenAbout = { overlays.aboutOpen = true },
+                // Правка 13.12: оформление — стор темы из контейнера.
+                themeMode = themeState.current.mode,
+                themeId = themeState.current.themeId,
+                onThemeMode = { themeState.setMode(it) },
+                onThemeId = { themeState.setThemeId(it) },
                 aboutVersionName = BuildConfig.VERSION_NAME,
                 updateChecker = container.updateChecker,
                 downloadApk = { url, size, onProgress ->

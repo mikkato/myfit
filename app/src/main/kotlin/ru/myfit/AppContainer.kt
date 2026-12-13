@@ -60,6 +60,9 @@ class AppContainer(private val app: Application) {
 
     val settings: SettingsKv by lazy { SettingsKv(app) }
 
+    /** Выбор оформления (тема + режим) — реактивный, см. [AppThemeState]. */
+    val themeState: AppThemeState by lazy { AppThemeState(settings) }
+
     val normsCalculator: NormsCalculator by lazy { NormsCalculator() }
 
     val diaryRepository: DiaryRepository by lazy {

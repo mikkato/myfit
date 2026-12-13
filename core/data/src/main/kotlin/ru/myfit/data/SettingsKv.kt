@@ -39,6 +39,19 @@ class SettingsKv(context: Context, name: String = PREFS_NAME) {
 
     fun contains(key: String): Boolean = prefs.contains(key)
 
+    /**
+     * Подписка на изменения (правка 13.12, темы): подписчик живёт столько же,
+     * сколько держит ссылку вызывающий (Compose-стор в :app — процесс Activity;
+     * утечки нет, слушатель один на приложение).
+     */
+    fun listen(onChange: (key: String) -> Unit): () -> Unit {
+        val l = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            key?.let(onChange)
+        }
+        prefs.registerOnSharedPreferenceChangeListener(l)
+        return { prefs.unregisterOnSharedPreferenceChangeListener(l) }
+    }
+
     fun remove(key: String) {
         prefs.edit().remove(key).apply()
     }

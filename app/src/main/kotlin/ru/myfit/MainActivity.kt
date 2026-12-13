@@ -14,10 +14,12 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         val container = (application as MyFitApp).container
+        container.themeState.startListening()
         // OAuth-редирект, пришедший холодной строкой (myfit://oauth, SYNC-DESIGN §5.2).
         intent?.dataString?.let { container.offerOAuthRedirect(it) }
         setContent {
-            MyFitTheme {
+            val theme = container.themeState.current
+            MyFitTheme(mode = theme.mode, paletteOverride = theme.palette) {
                 MainScreen(
                     container = container,
                     openDiaryOnStart = intent?.hasExtra(EXTRA_OPEN_DIARY) == true ||

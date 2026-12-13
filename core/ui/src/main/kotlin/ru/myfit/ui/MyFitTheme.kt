@@ -25,6 +25,15 @@ import ru.myfit.model.ThemeMode
  * MfSpace/MfSize (UI-DOC §1.3/§1.7).
  */
 
+/** Относительная яркость фона палитры (для dark-признака override-темы). */
+private fun lumOf(argb: Int): Double {
+    fun lin(sh: Int): Double {
+        val v = (argb shr sh and 0xFF) / 255.0
+        return if (v <= 0.04045) v / 12.92 else Math.pow((v + 0.055) / 1.055, 2.4)
+    }
+    return 0.2126 * lin(16) + 0.7152 * lin(8) + 0.0722 * lin(0)
+}
+
 private fun MyFitPalette.toColorScheme(dark: Boolean) =
     (if (dark) darkColorScheme() else lightColorScheme()).copy(
         primary = Color(primary),
@@ -84,16 +93,21 @@ private val MfShapes = Shapes(
 /**
  * @param mode LIGHT/DARK/AMOLED; null = следовать системной теме
  * (тёмная → dark; AMOLED выбирается явно из настроек — UI-DOC §1.1).
+ * @param paletteOverride палитра темы из [ru.myfit.model.ThemeCatalog]
+ * (правка 13.12: Omarchy-темы). non-null вытесняет [mode]-палитру; dark-признак
+ * выводится по яркости фона (статус-бар/нативные роли).
  */
 @Composable
 fun MyFitTheme(
     mode: ThemeMode? = null,
+    paletteOverride: MyFitPalette? = null,
     content: @Composable () -> Unit,
 ) {
     val systemDark = isSystemInDarkTheme()
     val resolved = mode ?: if (systemDark) ThemeMode.DARK else ThemeMode.LIGHT
-    val palette = MyFitPalettes.forMode(resolved)
-    val scheme = palette.toColorScheme(dark = MyFitPalettes.isDark(resolved))
+    val palette = paletteOverride ?: MyFitPalettes.forMode(resolved)
+    val dark = paletteOverride?.let { lumOf(it.background) < 0.4 } ?: MyFitPalettes.isDark(resolved)
+    val scheme = palette.toColorScheme(dark = dark)
 
     // Статус-бар подхватывает фон темы (порт поведения MaTheme с LocalView).
     val view = androidx.compose.ui.platform.LocalView.current
@@ -101,8 +115,8 @@ fun MyFitTheme(
         val window = (androidx.compose.ui.platform.LocalContext.current as? android.app.Activity)?.window
         if (window != null) {
             val controller = androidx.core.view.WindowCompat.getInsetsController(window, view)
-            controller.isAppearanceLightStatusBars = !MyFitPalettes.isDark(resolved)
-            controller.isAppearanceLightNavigationBars = !MyFitPalettes.isDark(resolved)
+            controller.isAppearanceLightStatusBars = !dark
+            controller.isAppearanceLightNavigationBars = !dark
         }
     }
 

@@ -1,9 +1,14 @@
 package ru.myfit.settings
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,6 +22,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -26,9 +32,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import ru.myfit.model.ThemeCatalog
+import ru.myfit.model.ThemeMode
 import ru.myfit.ui.LocalMfPalette
 import ru.myfit.ui.MfGlyph
 import ru.myfit.ui.MfIcon
@@ -102,6 +112,13 @@ fun SettingsScreen(
     onOpenLogs: () -> Unit = {},
     /** Тап «О программе» — :app открывает оверлей AboutScreen. */
     onOpenAbout: () -> Unit = {},
+    // Правка 13.12: ручное оформление — режим (null = системный) + тема из
+    // каталога Omarchy (null = классическая палитра myfit). Сторы в :app
+    // (AppThemeState), здесь только controlled-строки.
+    themeMode: ThemeMode? = null,
+    themeId: String? = null,
+    onThemeMode: (ThemeMode?) -> Unit = {},
+    onThemeId: (String?) -> Unit = {},
     // M5 «О программе»: чекер обновлений + системная информация (:app поставляет;
     // null — блок «Обновление»/«Система» скрыт, как в превью-режиме AboutScreen).
     aboutVersionName: String = "",
@@ -147,6 +164,19 @@ fun SettingsScreen(
                 subtitle = "Пол, возраст, рост, активность, цель",
                 glyph = MfGlyph.profile,
                 onClick = onOpenProfile,
+            )
+        }
+
+        // Правка 13.12: оформление — режим + палитра Omarchy (своими именами).
+        SettingsGroup {
+            Text("Оформление", style = MfText.titleMedium, modifier = Modifier.padding(bottom = MfSpace.s1))
+            ThemeModeChips(mode = themeMode, onSelect = onThemeMode)
+            ThemeSwatches(selectedId = themeId, onSelect = onThemeId)
+            Text(
+                "Палитры — из каталога Omarchy (MIT); текстовые контрасты " +
+                    "каждой темы проверены WCAG AA.",
+                style = MfText.bodySmall,
+                color = Color(palette.onSurfaceVariant),
             )
         }
 
@@ -563,5 +593,81 @@ private fun SettingsLeadingIcon(glyph: Int) {
             size = MfIcon.bar,
             tint = Color(palette.onSurfaceVariant),
         )
+    }
+}
+/** Чипы режима оформления (Системная/Светлая/Тёмная/AMOLED). */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ThemeModeChips(mode: ThemeMode?, onSelect: (ThemeMode?) -> Unit) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(MfSpace.s2)) {
+        val entries: List<Pair<String, ThemeMode?>> = listOf(
+            "Системная" to null,
+            "Светлая" to ThemeMode.LIGHT,
+            "Тёмная" to ThemeMode.DARK,
+            "AMOLED" to ThemeMode.AMOLED,
+        )
+        entries.forEach { (label, value) ->
+            FilterChip(
+                selected = mode == value,
+                onClick = { onSelect(value) },
+                label = { Text(label) },
+            )
+        }
+    }
+}
+
+/**
+ * Свотчи Omarchy-тем: круглая плашка фон/акцент + собственное имя темы;
+ * первый — «Классическая» (палитра myfit, id = null).
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ThemeSwatches(selectedId: String?, onSelect: (String?) -> Unit) {
+    val palette = LocalMfPalette.current
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(MfSpace.s2),
+        verticalArrangement = Arrangement.spacedBy(MfSpace.s2),
+    ) {
+        val items = listOf<Triple<String, String?, Pair<Int, Int>>>(
+            Triple("Классическая", null, palette.background to palette.primary),
+        ) + ThemeCatalog.themes.map { Triple(it.name, it.id, it.bg to it.accent) }
+        items.forEach { (name, id, sw) ->
+            val selected = selectedId == id
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier
+                    .clip(MfRadius.shapeMd)
+                    .clickable { onSelect(id) }
+                    .padding(MfSpace.s1)
+                    .width(MfSpace.s12),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(MfSpace.s10)
+                        .clip(CircleShape)
+                        .background(Color(sw.first))
+                        .border(
+                            width = if (selected) 2.dp else 1.dp,
+                            color = Color(if (selected) palette.primary else palette.outline),
+                            shape = CircleShape,
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Box(
+                        Modifier
+                            .size(MfSpace.s4)
+                            .clip(CircleShape)
+                            .background(Color(sw.second)),
+                    )
+                }
+                Text(
+                    name,
+                    style = MfText.labelSmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    color = Color(if (selected) palette.primary else palette.onSurfaceVariant),
+                )
+            }
+        }
     }
 }
