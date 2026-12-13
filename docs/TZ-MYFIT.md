@@ -27,6 +27,7 @@
 - Персонализированные тулы ВкусВилла (история заказов, персональные скидки, OAuth 2.0 + PKCE) — фаза 2.
 - Уведомления/accessibility-скрейпинг Huawei Health — не поставляем (Tier 4 лестницы: только как per-user DIY, по умолчанию выключено, в v1 не реализуется).
 - Готовые блюда/рецепты из ингредиентов, подсчёт воды, пульс/сны, тренировки как сущности.
+- ~~Фотораспознавание блюд~~ — **частично пересмотрено 13.12.2026**: распознавание фото **этикетки** через LLM-vision с экраном коррекции — в scope (§5.4); распознавание произвольных готовых блюд по фото — по-прежнему не-цель.
 - iOS, Wear OS, специфика планшетов.
 - Платный слой FoodBase (food-bd.com, от 2 990 ₽/мес) — упомянут как опциональный будущий слой, в v1 не интегрируется.
 - Open Prices API — в v1 не интегрируется (цены, не КБЖУ; RU-покрытие минимально, проект EU-centric).
@@ -325,17 +326,31 @@ updated_at     INTEGER NOT NULL
 2. OFF: off_cache (hit по TTL) → miss: GET https://world.openfoodfacts.org/api/v2/product/{barcode}.json?fields=...
    (RU-зеркало ru.openfoodfacts.org как фолбэк-домен; net/in-зеркала сегодня таймаутят — закладывать retry по зеркалам)
 3. status 0 («product not found») → ВкусВилл MCP vkusvill_product_barcode (валидирует ^\d{13}$)
-4. всё пусто → оффер-экран: «Товара нет — создать?» →
-   a) локальный товар в user_products (всегда, мгновенно, работает офлайн), плюс
-   b) предложение отправить в OFF: карточка КБЖУ с этикетки → write_queue('off_create')
-      (POST /cgi/product_jqm2.pl, user_id+password в POST-теле; если баркода нет — сервер СОЗДАЁТ
-       продукт; ответ {"status":1,"status_verbose":"fields saved"}; фото через v3.3 POST /api/v3/product/{code}/images,
-       мин. 640×160 px, лицензия CC-BY-SA только своих фото). Стенд для тестов: world.openfoodfacts.net (Basic off:off).
-5. Ручной ввод КБЖУ — финальный fallback, доступен с любого шага.
+4. всё пусто → оффер-экран развилка (заморожено): «Товара нет» → две равноправные кнопки:
+   a) **«Сфотографировать этикетку»** → §5.4 распознавание КБЖУ через LLM-vision;
+   b) «Заполнить вручную» — финальный fallback, доступен с любого шага.
+   В обоих случаях результат: локальный товар в user_products (всегда, мгновенно, работает офлайн), плюс
+   предложение отправить в OFF: карточка КБЖУ с этикетки → write_queue('off_create')
+   (POST /cgi/product_jqm2.pl, user_id+password в POST-теле; если баркода нет — сервер СОЗДАЁТ
+    продукт; ответ {"status":1,"status_verbose":"fields saved"}; фото через v3.3 POST /api/v3/product/{code}/images,
+    мин. 640×160 px, лицензия CC-BY-SA только своих фото). Стенд для тестов: world.openfoodfacts.net (Basic off:off).
 ```
 `status 0` показываем не как ошибку, а как приглашение добавить (официальная рекомендация OFF). После выбора товара — экран граммовки (слайдер + числовое поле, порция `serving_quantity` по умолчанию, предпросмотр ккал/Б/Ж/У и вписывание в остаток дневной нормы) → «Добавить в <приём пищи>» с угадыванием приёма по времени суток (заморожено: <11:00 завтрак, 11–16 обед, 16–21 ужин, иначе перекус).
 
 Параллельный поиск по тексту (ручной поиск в дневнике): `products_fts` → `search.openfoodfacts` v2 `/api/v2/search` (только v2: `/api/v3/search` не реализован) по `search_terms`-подобным фильтрам — **search-as-you-type к OFF запрещён лимитами (10 req/min)**: debounce ≥1.5 с, кнопка «Искать», пагинация page_size=24 (помнить ловушку: `page_count` = число товаров в странице, всего страниц = `floor((count-1)/page_size)+1`).
+
+### 5.4 Распознавание КБЖУ по фотографии этикетки (LLM-vision, добавлено по запросу владельца 13.12.2026)
+Триггер: пункт (a) оффер-экрана §5.3.4 ( MISS по баркоду), а также кнопка «Фото этикетки» в ручном поиске и на пустом состоянии дневника.
+
+**Конвейер (заморожен):**
+1. Кадр: тот же `CameraX`-стек, что сканер (`DocScannerScreen`-подобный оверлей с рамкой-гайдом и явной кнопкой «Снять»; в myfit портируется из донора как `LabelCameraScreen`, JPEG + EXIF-поворот, максимум 2048 px по длинной стороне, ~1–2 МБ после даунскейла). Галерея — фолбэк-источник кадра.
+2. **Локальный пре-фильтр:** перед LLM фото не распознаётся офлайн-движков в v1 нет — сразу к эндпоинту пользователя. Если LLM-эндпоинт не настроен или probe не подтвердил `capabilities.vision` — пункт «Сфотографировать этикетку» скрыт/задизейблен с подписью «нужна vision-модель в Настройках»; ручной ввод всегда доступен.
+3. Запрос: один `chat/completions` c image_url (base64 data-URI в `content[].image_url.url`) + жёсткий json_mode-промпт (русы текст): извлечь `{name, brand, serving_size_g, per: "100g", energy_kcal, protein_g, fat_g, carbs_g, sugars_g, saturated_fat_g, confidence: 0..1, warnings: []}` — только значения с этикетки, никаких «средних» догадок; отсутствующее поле = null; отдельный запрос при невалидном JSON — 1 повтор с ужесточающим напоминанием, дальше ошибка по-русски.
+4. **Экран коррекции (обязателен, подтверждение владельца):** сверху — само фото (можно прицельно открыть и провести по строке КБЖУ), снизу — форма: название (обяз.), бренд, порция, ккал, Б, Ж, У, сахара, насыщенные — каждое число в редактируемом поле; рядом чип «уверенность» (confidence < 0.7 → поля с null подсвечены как «не распознано — заполните»); кнопка «Переснять» / «Распознать заново» (второй снимок или повтор запроса). Валидация: ккал>0 обязателен; согласованность Б×4+Ж×9+У×4 в пределах ±25% от ккал → предупреждение «возможна ошибка распознавания», не блокировка.
+5. Подтверждённая форма → `user_products` (`source='label-llm'`, фото сохраняется в `files/label_photos/<id>.jpg`, в `product_sources.raw_json` — сырой JSON LLM + id модели/эндпоинта для аудита) → далее стандартная карточка/граммовка §5.3 и тот же оффер write-back в OFF (фото в OFF уходит только если пользователь явочно отметил «моё фото», лицензия CC-BY-SA §8.3).
+6. Стоимость/приватность: запрос идёт на эндпоинт пользователя (свои ключи), кадр больше никуда; в About — честная строка «фото этикетки отправляется вашему LLM-провайдеру». Лимит: 1 активный запрос, отмена при закрытии экрана.
+7. Кэширование: повторный скан того же GTIN с распознанным товаром попадает в обычный каскад (user_products уровень 1) — LLM повторно не вызывается.
+Тесты (host): парсер JSON-ответа LLM (полный/пустой/мусор/лишние поля), валидатор согласованности КБЖУ, нормализация `per: "serving"→"100g"` при известной порции.
 
 ---
 
@@ -403,7 +418,7 @@ OFF MCP-обёртки (JagjeevanAK/OpenFoodFacts-MCP и др.) — self-hosted 
 3. Каталог моделей из `ModelCatalog.models()` (embeddings/rerank отсеяны). **Выбор модели пользователь делает из каталога эндпоинта — после успешного probe**, не до. Если запрошенной модели нет — probe первой доступной с плашкой fallback (`ModelChoice.fallback`).
 4. При подтверждении модели: `contextLimitFor(selectedId, models, DEFAULT_CONTEXT_WINDOW)` + `clampContextToCap` — контекст извлекается из метаданных модели (`inputTokens`, ключи `MODEL_INFO_CONTEXT_KEYS`: `context_length, max_model_len, context_window, context, max_context_length, max_input_tokens, n_ctx`; размеры из суффиксов id `Nb`/`-aNb`), cap — строго с **подтверждённой выбранной** модели.
 5. `finishReason == "length"` в probe → объяснение «модель израсходовала бюджет на рассуждение», предложить reasoning-off модель.
-6. Способности (`EngineCapabilities.probed`) сохраняются в `capabilities_json`; tool-calling не подтверждён → ассистент работает без tools (обычный чат по контексту дневника), UI честно сообщает.
+6. Способности (`EngineCapabilities.probed`) сохраняются в `capabilities_json`; tool-calling не подтверждён → ассистент работает без tools (обычный чат по контексту дневника), UI честно сообщает. **Vision**: probe-этап vision (мини-изображение-тест 1×1 PNG + «какой цвет?») добавлен пятым этапом; подтверждение `capabilities.vision` включает опцию «Фото этикетки» (§5.4); неподтверждённая vision — пункт задизейблен с подсказкой.
 
 ### 7.3 Ассистент = чат + tools (OpenAI function-calling)
 Локальные tools (спеки в `MyFitToolRegistry`, диспетчер по имени):
@@ -507,7 +522,7 @@ Gradle **9.8.2** · AGP **9.5.1** · Kotlin **2.4.21** · Compose BOM **2026.09.
 | **M2 Сканер + OFF** | порт feature/scanner (4 файла + 2 теста), GTIN-нормализация, OffRepository v2 read + fields=, off_cache TTL, каскад 1→2→5, карточка товара+граммовка, user_products, write-queue + v3 write (стенд), онбординг дампа + GitHub Release артефакт, make_ru_dump.py | `feature/scanner/*`, `core/catalog/{OffRepository,OffCache,GtinNormalizer,WriteQueue,DumpImporter}.kt` |
 | **M3 ВкусВилл MCP + агрегация** | порт core/mcp (McpClient/Models/ChatTools + SSE-парсер), mcp_servers UI «Проверить», VkusvillMcpSource + product_barcode + properties-парсер + token-bucket 60/мин, product_sources, FTS4 поиск, DaData-карточка (выкл.) | `core/mcp/*`, `core/catalog/{VkusvillSource,PropertiesParser,RateLimiter}.kt`, `feature/settings/McpCards.kt` |
 | **M4 Здоровье** | StepSource + HealthConnectSource (aggregate COUNT_TOTAL, permissions-флоу, rationale), HuaweiSensorSource FGS + step_counter_state + battery-онбординг, GdprZipImporter, ManualSource, steps_daily/weight_log вес-график, вес→HC write | `core/health/*`, `app/StepCounterService.kt` |
-| **M5 ИИ-ассистент + релиз** | порт core/inference целиком, экран настроек эндпоинта с probe-UX, ChatContext порт, MyFitToolRegistry (diary/catalog/norms + McpChatTools), ассистент-чат, Play declarations, data safety, about/лицензии, экспорт | `core/inference/*`, `feature/ai-chat/*`, `feature/settings/EndpointSetup.kt`, `app/MyFitToolRegistry.kt` |
+| **M5 ИИ-ассистент + релиз** | порт core/inference целиком, экран настроек эндпоинта с probe-UX, ChatContext порт, MyFitToolRegistry (diary/catalog/norms + McpChatTools), ассистент-чат, **§5.4 фото этикетки: LabelCameraScreen (порт каркаса DocScannerScreen) + LabelVisionClient + экран коррекции**, vision probe (capabilities.vision), Play declarations, data safety, about/лицензии, экспорт | `core/inference/*`, `feature/ai-chat/*`, `feature/settings/EndpointSetup.kt`, `app/MyFitToolRegistry.kt`, `feature/scanner/LabelCameraScreen.kt`, `core/catalog/LabelVision.kt`, `feature/diary/LabelCorrectionSheet.kt` |
 
 Порядок фиксирован: M2 до M3 (каскад работает без ВВ), M4 параллелимо с M3, M5 последний (LLM — надстройка над дневником/каталогом/нормами).
 
