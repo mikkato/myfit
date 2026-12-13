@@ -74,8 +74,11 @@ object NormsFloor {
      * Ж 1200 / М 1500 ккал. Computed-норма ниже пола не опускается; ниже —
      * только ручной override с явным предупреждением (UI-DOC §8.7, плашка
      * bannerErrBg в NormsCard).
+     *
+     * Канон значений — [KcalFloor] (один источник 1200/1500, ТЗ §7.3); здесь
+     * только делегат (M3-замыкание аудита: дубль констант запрещён).
      */
-    fun floorKcal(sex: Sex): Double = if (sex == Sex.MALE) 1500.0 else 1200.0
+    fun floorKcal(sex: Sex): Double = KcalFloor.floorKcal(sex)
 }
 
 class NormsCalculator {

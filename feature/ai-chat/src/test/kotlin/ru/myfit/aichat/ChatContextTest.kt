@@ -1,9 +1,11 @@
-package ru.myfit.inference
+package ru.myfit.aichat
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import ru.myfit.inference.ChatMessage
+import ru.myfit.inference.Role
 
 /**
  * Регулятор контекста (ТЗ §7.4 + v1.1 правило изображений §4.12):

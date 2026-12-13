@@ -1,16 +1,15 @@
-package ru.myfit.inference
+package ru.myfit.aichat
 
 import kotlin.math.ceil
 import kotlin.math.roundToInt
+import ru.myfit.inference.ChatMessage
+import ru.myfit.inference.UsageEstimate
 
 /**
  * Регулятор контекста чата ассистента (ТЗ §7.4; порт ChatContext из
- * `feature/chat` донора в `:core:inference`).
- *
- * ОТКЛОНЕНИЕ ОТ ТЗ (явное): ТЗ §7.4 размещает порт в `:feature:ai-chat`, но
- * этот модуль мне не принадлежит (wave-контракт: владею только core/inference
- * и core/mcp). Логика чистая и зависит только от [ChatMessage]; при переносе в
- * `:feature:ai-chat` родителем файл переезжает без изменений.
+ * `feature/chat` донора). Размещение — `:feature:ai-chat` по ТЗ §7.4
+ * (переехал из `:core:inference`, где лежал как временное отклонение M2);
+ * типы сообщения и оценщик токенов — из `:core:inference`.
  *
  * Правила myfit v1.1 (ТЗ §4.12, правило C-MINOR):
  *  - base64-изображения в историю (ai_messages) НЕ попадают — вместо них

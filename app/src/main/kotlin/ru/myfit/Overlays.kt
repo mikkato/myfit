@@ -21,6 +21,12 @@ class Overlays {
     // M2: подбор товара (CatalogLookup-оверлей) и ручная карточка из MISS-оффера.
     var lookupOpen by mutableStateOf(false)
     var manualOpen by mutableStateOf(false)
+    // M3 (§3.0 FROZEN): Профиль — не таб, а оверлей-«состояние таба» от аватара
+    // TopAppBar; MISS-очередь — оверлей из Настройки → Данные (ТЗ §4.14).
+    var profileOpen by mutableStateOf(false)
+    var missQueueOpen by mutableStateOf(false)
+    /** Код из MISS-очереди, для которого открыта ручная форма (markFilled после сохранения). */
+    var missFillCode by mutableStateOf<String?>(null)
 
     companion object {
         val Saver: Saver<Overlays, Any> = mapSaver(
@@ -31,6 +37,9 @@ class Overlays {
                     "gramsSheet" to it.gramsSheet,
                     "lookupOpen" to it.lookupOpen,
                     "manualOpen" to it.manualOpen,
+                    "profileOpen" to it.profileOpen,
+                    "missQueueOpen" to it.missQueueOpen,
+                    "missFillCode" to it.missFillCode,
                 )
             },
             restore = {
@@ -40,6 +49,9 @@ class Overlays {
                     gramsSheet = it["gramsSheet"] as? String
                     lookupOpen = it["lookupOpen"] as? Boolean ?: false
                     manualOpen = it["manualOpen"] as? Boolean ?: false
+                    profileOpen = it["profileOpen"] as? Boolean ?: false
+                    missQueueOpen = it["missQueueOpen"] as? Boolean ?: false
+                    missFillCode = it["missFillCode"] as? String
                 }
             },
         )

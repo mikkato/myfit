@@ -117,4 +117,22 @@ object MfIcons {
         moveTo(12f, 10f); lineTo(12f, 14.5f)
         moveTo(12f, 17f); lineTo(12f, 17.2f)
     }
+
+    /** «Ассистент»: морда робота с антенной (таб Ассистента, UI-DOC §3.0 smart_toy). */
+    val Assistant: ImageVector = line("Assistant") {
+        moveTo(8f, 8f); lineTo(16f, 8f)
+        curveTo(17.7f, 8f, 19f, 9.3f, 19f, 11f)
+        lineTo(19f, 15f)
+        curveTo(19f, 16.7f, 17.7f, 18f, 16f, 18f)
+        lineTo(8f, 18f)
+        curveTo(6.3f, 18f, 5f, 16.7f, 5f, 15f)
+        lineTo(5f, 11f)
+        curveTo(5f, 9.3f, 6.3f, 8f, 8f, 8f)
+        close()
+        moveTo(12f, 8f); lineTo(12f, 5.4f)
+        circle(12f, 4.4f, 1.0f)
+        moveTo(9.3f, 12.4f); lineTo(9.3f, 12.6f)
+        moveTo(14.7f, 12.4f); lineTo(14.7f, 12.6f)
+        moveTo(9.5f, 15.5f); lineTo(14.5f, 15.5f)
+    }
 }

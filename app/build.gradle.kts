@@ -59,9 +59,16 @@ dependencies {
     implementation(project(":core:nutrition"))
     implementation(project(":core:ui"))
     implementation(project(":core:catalog"))
+    implementation(project(":core:health"))
+    implementation(project(":core:mcp"))
+    implementation(project(":core:inference"))
     implementation(project(":feature:diary"))
     implementation(project(":feature:settings"))
     implementation(project(":feature:scanner"))
+    implementation(project(":feature:ai-chat"))
+    // M3: health-компаньоны (напоминания доставляются WorkManager, ТЗ §4.15).
+    implementation(libs.androidx.work.runtime)
+
     // :core:health/:core:mcp/:core:inference и :feature:ai-chat
     // подключатся к app по мере наполнения (M3–M5, ТЗ §12).
 

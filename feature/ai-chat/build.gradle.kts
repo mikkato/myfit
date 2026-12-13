@@ -31,6 +31,8 @@ kotlin {
 dependencies {
     implementation(project(":core:model"))
     implementation(project(":core:ui"))
+    // ChatContext (переехал из :core:inference по ТЗ §7.4): ChatMessage/UsageEstimate.
+    implementation(project(":core:inference"))
 
     implementation(libs.androidx.core.ktx)
     implementation(platform(libs.compose.bom))
