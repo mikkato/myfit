@@ -1,0 +1,426 @@
+package ru.myfit.settings
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import ru.myfit.ui.LocalMfPalette
+import ru.myfit.ui.MfRadius
+import ru.myfit.ui.MfSize
+import ru.myfit.ui.MfSpace
+import ru.myfit.ui.MfText
+import ru.myfit.ui.glassCard
+
+/**
+ * План «Загрузить с Диска» (замораживает результат `SyncEngine.planPull()`,
+ * маппит :app; даты — русские строки снаружи, экран про формат не знает).
+ *
+ * @param remoteExportedAtLabel дата копии на Диске (`exported_at`), напр. «1 декабря 2026, 14:03».
+ * @param localLabel дата последней локальной выгрузки (null — выгрузок не было).
+ * @param newerRemote true — копия на Диске новее последних локальных выгрузок.
+ */
+data class SyncPullPlanUi(
+    val remoteExportedAtLabel: String,
+    val localLabel: String?,
+    val newerRemote: Boolean,
+)
+
+/** Состояние авторизации панели (С §5.3; состояние считает :app, экран рисует). */
+sealed interface SyncAuthState {
+    /** OAuth-клиент не собран (BuildConfig YANDEX_CLIENT_ID пуст). */
+    object NotConfigured : SyncAuthState
+
+    /** Авторизации нет — видна кнопка входа. */
+    object NotLoggedIn : SyncAuthState
+
+    /** Браузер открыт, ждём возврат `myfit://oauth?code=…` (S §5.2). */
+    object WaitingCode : SyncAuthState
+
+    /** Токены есть; [accountLabel] — имя аккаунта Яндекса. */
+    data class LoggedIn(val accountLabel: String) : SyncAuthState
+}
+
+// ── Замороженные тексты (§5.3/§5.4/§5.5; все русские, без Material-иконок) ──
+
+/** Плашка не настроенного клиента (задача волной B: с указанием, где добавить). */
+const val SYNC_NOT_CONFIGURED_PLATE =
+    "OAuth-клиент не настроен — добавьте YANDEX_CLIENT_ID в local.properties"
+
+/** Вводная + строка R10 (дословно заморожена §5.3 «Не авторизован»). */
+const val SYNC_NOT_LOGGED_IN_LINE =
+    "Копии дневника, веса и шагов на Яндекс Диске. Данные хранятся на Яндекс " +
+        "Диске без дополнительного шифрования."
+
+/** Строка R10 отдельно (§5.3/ТЗ R10): показывается и после входа. */
+const val SYNC_NO_ENCRYPTION_LINE =
+    "Данные хранятся на Яндекс Диске без дополнительного шифрования."
+
+const val SYNC_WAITING_PLATE = "Откройте разрешение в браузере…"
+const val SYNC_LOGIN_BUTTON = "Войти в Yandex.Disk"
+const val SYNC_CANCEL_BUTTON = "Отменить"
+const val SYNC_LOGOUT_BUTTON = "Выйти"
+const val SYNC_PUSH_BUTTON = "Выгрузить на Диск"
+const val SYNC_PUSH_BUTTON_BUSY = "Синхронизация…"
+const val SYNC_PULL_BUTTON = "Загрузить с Диска"
+const val SYNC_CODE_FIELD_LABEL = "Код подтверждения с oauth.yandex.ru/verification_code"
+const val SYNC_CHECK_CODE_BUTTON = "Проверить код"
+const val SYNC_PULL_DIALOG_TITLE = "Загрузить копию с Диска?"
+const val SYNC_PULL_DIALOG_BODY_SUFFIX =
+    " Данные будут слиты: последняя копия побеждает, локальные записи не удаляются."
+const val SYNC_PULL_WARN_OLDER = "Копия на Диске старше ваших последних выгрузок."
+const val SYNC_PULL_CONFIRM_BUTTON = "Загрузить и применить"
+const val SYNC_PULL_DISMISS_BUTTON = "Отмена"
+const val SYNC_LAST_SYNC_PREFIX = "Последняя синхронизация: "
+const val SYNC_NEVER_SYNCED = "Синхронизация ещё не выполнялась"
+
+/** Видимые секции панели (чистая логика — покрыта SyncScreenLogicTest). */
+enum class SyncSection {
+    WARN_NOT_CONFIGURED,
+    LOGIN_BUTTON,
+    WAITING_PLATE,
+    CANCEL_BUTTON,
+    MANUAL_CODE,
+    STATUS_LINE,
+    PUSH_BUTTON,
+    PULL_BUTTON,
+    LOGOUT_BUTTON,
+    PULL_DIALOG,
+}
+
+/** Какие секции показывает панель в данном состоянии (§5.3/§5.4/§5.5). */
+fun syncVisibleSections(
+    authState: SyncAuthState,
+    pullPlan: SyncPullPlanUi? = null,
+): List<SyncSection> {
+    val base = when (authState) {
+        SyncAuthState.NotConfigured ->
+            listOf(SyncSection.WARN_NOT_CONFIGURED, SyncSection.LOGIN_BUTTON)
+        SyncAuthState.NotLoggedIn -> listOf(SyncSection.LOGIN_BUTTON)
+        SyncAuthState.WaitingCode -> listOf(
+            SyncSection.WAITING_PLATE,
+            SyncSection.MANUAL_CODE,
+            SyncSection.CANCEL_BUTTON,
+        )
+        is SyncAuthState.LoggedIn -> listOf(
+            SyncSection.STATUS_LINE,
+            SyncSection.PUSH_BUTTON,
+            SyncSection.PULL_BUTTON,
+            SyncSection.LOGOUT_BUTTON,
+        )
+    }
+    // Диалог подтверждения pull живёт только в авторизованном состоянии (S-7).
+    return if (pullPlan != null && authState is SyncAuthState.LoggedIn) {
+        base + SyncSection.PULL_DIALOG
+    } else {
+        base
+    }
+}
+
+/** Строки статуса под заголовком: состояние + (если есть) русская ошибка (§5.3). */
+fun syncStatusLines(
+    authState: SyncAuthState,
+    lastSyncAt: String?,
+    errorLine: String? = null,
+): List<String> {
+    val lines = when (authState) {
+        SyncAuthState.NotConfigured -> listOf(SYNC_NOT_CONFIGURED_PLATE)
+        SyncAuthState.NotLoggedIn -> listOf(SYNC_NOT_LOGGED_IN_LINE)
+        SyncAuthState.WaitingCode -> listOf(SYNC_WAITING_PLATE)
+        is SyncAuthState.LoggedIn -> listOf(syncStatusLabel(lastSyncAt))
+    }
+    return if (!errorLine.isNullOrBlank()) lines + errorLine else lines
+}
+
+/** Строка «Последняя синхронизация: <дата>» / «Ещё не выполнялась» (§5.3). */
+fun syncStatusLabel(lastSyncAt: String?): String =
+    if (lastSyncAt.isNullOrBlank()) SYNC_NEVER_SYNCED else SYNC_LAST_SYNC_PREFIX + lastSyncAt
+
+/** Кнопка входа активна только при настроенном клиенте и без busy (§5.2 п.1). */
+fun syncLoginEnabled(authState: SyncAuthState, busy: Boolean): Boolean =
+    authState != SyncAuthState.NotConfigured && !busy
+
+/** Кнопки выгрузки/загрузки/выхода блокируются на время операции (§5.3 «Занято»). */
+fun syncActionsEnabled(busy: Boolean): Boolean = !busy
+
+/** «Проверить код» активна с непустым кодом и без busy (§5.4). */
+fun syncManualCodeEnabled(manualCode: String, busy: Boolean): Boolean =
+    manualCode.isNotBlank() && !busy
+
+/** Подпись кнопки push: busy → «Синхронизация…» (паттерн busy HuaweiImportScreen). */
+fun syncPushLabel(busy: Boolean): String =
+    if (busy) SYNC_PUSH_BUTTON_BUSY else SYNC_PUSH_BUTTON
+
+/** Тело диалога pull: «Копия от <дата>. Данные будут слиты…» (§5.5). */
+fun syncPullDialogBody(plan: SyncPullPlanUi): String =
+    "Копия от ${plan.remoteExportedAtLabel}." + SYNC_PULL_DIALOG_BODY_SUFFIX
+
+/** Warn-плашка диалога: копия на Диске старше локальных (S-7/§5.5), null — не нужна. */
+fun syncPullDialogWarn(plan: SyncPullPlanUi): String? =
+    if (!plan.newerRemote) SYNC_PULL_WARN_OLDER else null
+
+/**
+ * Панель «Синхронизация» (SYNC-DESIGN §5, S-12): чистый оверлей-контент —
+ * состояния авторизации, вход/ожидание кода, ручной код (S-14), выгрузка,
+ * диалог подтверждения pull (S-7), выход (S-10). Сеть, Intent'ы, репозитории —
+ * в `:app` (тот же разделитель, что `BackupScreen(onExportTo, onImportFrom)`).
+ *
+ * @param onLogin тап «Войти в Yandex.Disk» — :app строит PKCE и открывает браузер.
+ * @param onCancelLogin «Отменить» в состоянии ожидания — сброс waitingForCode/yd_pkce_*.
+ * @param onPush «Выгрузить на Диск» (push делает :app на IO).
+ * @param onConfirmPull «Загрузить с Диска» — :app считает planPull() и заполняет [pullPlan].
+ * @param onPullConfirmed «Загрузить и применить» в диалоге — метка подтверждённой копии.
+ * @param onManualCode «Проверить код» — тот же exchangeCode(code, verifier) без state-сверки (R2).
+ * @param onLogout «Выйти» — revoke + удаление токенов (файлы на Диске не трогаем).
+ * @param onDismissPull «Отмена» в диалоге pull.
+ * @param authState состояние авторизации (§5.3).
+ * @param statusMessage статус последней операции (по-русски; null — ещё не было).
+ * @param lastSyncAt русская дата+время последней синхронизации ( externally ), null — не выполнялась.
+ * @param busy идёт сетевая операция — все кнопки disabled, push → «Синхронизация…».
+ * @param pullPlan план pull (null — диалог скрыт); показывается, только когда LoggedIn.
+ * @param errorLine русская ошибка последней операции (§5.3 «Ошибка»), null — чисто.
+ */
+@Composable
+fun SyncScreen(
+    onLogin: () -> Unit,
+    onCancelLogin: () -> Unit,
+    onPush: () -> Unit,
+    onConfirmPull: () -> Unit,
+    onPullConfirmed: (String) -> Unit,
+    onManualCode: (String) -> Unit,
+    onLogout: () -> Unit,
+    onDismissPull: () -> Unit,
+    authState: SyncAuthState,
+    busy: Boolean,
+    statusMessage: String? = null,
+    lastSyncAt: String? = null,
+    pullPlan: SyncPullPlanUi? = null,
+    errorLine: String? = null,
+    modifier: Modifier = Modifier,
+) {
+    val palette = LocalMfPalette.current
+    val sections = syncVisibleSections(authState, pullPlan)
+    var manualCode by rememberSaveable { mutableStateOf("") }
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = MfSpace.s4),
+        verticalArrangement = Arrangement.spacedBy(MfSpace.s3),
+    ) {
+        Text(
+            "Синхронизация",
+            style = MfText.titleLarge,
+            modifier = Modifier.padding(vertical = MfSpace.s3),
+        )
+
+        // Вводная + R10 («без дополнительного шифрования» — дословно, §5.3).
+        Text(
+            if (authState == SyncAuthState.NotLoggedIn) {
+                SYNC_NOT_LOGGED_IN_LINE
+            } else {
+                SYNC_NO_ENCRYPTION_LINE
+            },
+            style = MfText.bodyMedium,
+            color = Color(palette.onSurfaceVariant),
+        )
+
+        if (SyncSection.WARN_NOT_CONFIGURED in sections) {
+            SyncWarnPlate(SYNC_NOT_CONFIGURED_PLATE)
+        }
+
+        if (SyncSection.WAITING_PLATE in sections) {
+            SyncWarnPlate(SYNC_WAITING_PLATE)
+        }
+
+        // Плашка статуса (glassCard): последняя синхронизация / аккаунт.
+        if (SyncSection.STATUS_LINE in sections && authState is SyncAuthState.LoggedIn) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .glassCard(),
+                verticalArrangement = Arrangement.spacedBy(MfSpace.s1),
+            ) {
+                Text(
+                    "Аккаунт: ${authState.accountLabel}",
+                    style = MfText.titleMedium,
+                    color = Color(palette.onSurface),
+                )
+                Text(
+                    syncStatusLabel(lastSyncAt),
+                    style = MfText.bodySmall,
+                    color = Color(palette.onSurfaceVariant),
+                )
+            }
+        }
+
+        if (SyncSection.LOGIN_BUTTON in sections) {
+            Button(
+                onClick = onLogin,
+                enabled = syncLoginEnabled(authState, busy),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = MfSize.btnLargeHit),
+            ) { Text(SYNC_LOGIN_BUTTON) }
+        }
+
+        // Ручной ввод кода — fallback R2/S-14: виден в ожидании возврата.
+        if (SyncSection.MANUAL_CODE in sections) {
+            OutlinedTextField(
+                value = manualCode,
+                onValueChange = { manualCode = it },
+                label = { Text(SYNC_CODE_FIELD_LABEL) },
+                singleLine = true,
+                enabled = !busy,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = MfSize.hitMin),
+            )
+            OutlinedButton(
+                onClick = { onManualCode(manualCode.trim()) },
+                enabled = syncManualCodeEnabled(manualCode, busy),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = MfSize.btnLargeHit),
+            ) { Text(SYNC_CHECK_CODE_BUTTON) }
+        }
+
+        if (SyncSection.CANCEL_BUTTON in sections) {
+            OutlinedButton(
+                onClick = onCancelLogin,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = MfSize.btnLargeHit),
+            ) { Text(SYNC_CANCEL_BUTTON) }
+        }
+
+        // Действия авторизованного состояния (§5.3): push / pull / выход.
+        if (SyncSection.PUSH_BUTTON in sections) {
+            Button(
+                onClick = onPush,
+                enabled = syncActionsEnabled(busy),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = MfSize.btnLargeHit),
+            ) { Text(syncPushLabel(busy)) }
+        }
+        if (SyncSection.PULL_BUTTON in sections) {
+            OutlinedButton(
+                onClick = onConfirmPull,
+                enabled = syncActionsEnabled(busy),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = MfSize.btnLargeHit),
+            ) { Text(SYNC_PULL_BUTTON) }
+        }
+        if (SyncSection.LOGOUT_BUTTON in sections) {
+            TextButton(
+                onClick = onLogout,
+                enabled = syncActionsEnabled(busy),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = MfSize.hitMin),
+            ) {
+                Text(
+                    SYNC_LOGOUT_BUTTON,
+                    style = MfText.bodyMedium,
+                    color = Color(palette.onSurfaceVariant),
+                )
+            }
+        }
+
+        // Статус последней операции (по-русски; тот же приём, что BackupScreen).
+        statusMessage?.let {
+            Text(it, style = MfText.bodyMedium, color = Color(palette.onSurfaceVariant))
+        }
+
+        // Русская ошибка под кнопками (§5.3 «Ошибка»), без сырых исключений.
+        errorLine?.let {
+            Text(
+                it,
+                style = MfText.bodyMedium,
+                color = Color(palette.bannerErrText),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(Color(palette.bannerErrBg), MfRadius.shapeSm)
+                    .padding(MfSpace.s3),
+            )
+        }
+
+        Spacer(Modifier.height(MfSpace.s6))
+    }
+
+    // Диалог подтверждения pull (S-7/§5.5): заголовок/тело/warn + 2 кнопки.
+    if (SyncSection.PULL_DIALOG in sections && pullPlan != null) {
+        AlertDialog(
+            onDismissRequest = onDismissPull,
+            title = { Text(SYNC_PULL_DIALOG_TITLE, style = MfText.titleMedium) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(MfSpace.s2)) {
+                    Text(
+                        syncPullDialogBody(pullPlan),
+                        style = MfText.bodyMedium,
+                    )
+                    pullPlan.localLabel?.let {
+                        Text(
+                            "Ваши последние выгрузки: $it",
+                            style = MfText.bodySmall,
+                            color = Color(palette.onSurfaceVariant),
+                        )
+                    }
+                    syncPullDialogWarn(pullPlan)?.let { SyncWarnPlate(it) }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = { onPullConfirmed(pullPlan.remoteExportedAtLabel) },
+                    modifier = Modifier.heightIn(min = MfSize.hitMin),
+                ) { Text(SYNC_PULL_CONFIRM_BUTTON) }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = onDismissPull,
+                    modifier = Modifier.heightIn(min = MfSize.hitMin),
+                ) { Text(SYNC_PULL_DISMISS_BUTTON) }
+            },
+        )
+    }
+}
+
+/** Warn-плашка (тот же приём, что `BackupScreen.kt`: bannerWarn под кнопками). */
+@Composable
+private fun SyncWarnPlate(text: String) {
+    val palette = LocalMfPalette.current
+    Text(
+        text,
+        style = MfText.bodySmall,
+        color = Color(palette.onWarnContainer),
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(
+                Color(palette.warnContainer),
+                RoundedCornerShape(MfRadius.md),
+            )
+            .padding(MfSpace.s3),
+    )
+}
