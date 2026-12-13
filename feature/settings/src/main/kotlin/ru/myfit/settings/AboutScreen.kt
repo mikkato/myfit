@@ -121,7 +121,7 @@ fun AboutScreen(
             // Вложенный verticalScroll запрещён: блок живёт внутри скролла
             // SettingsScreen (иначе «infinity maximum height constraints»).
             .padding(bottom = MfSpace.s4),
-        verticalArrangement = Arrangement.spacedBy(MfSpace.s2),
+        verticalArrangement = Arrangement.spacedBy(MfSpace.s3),
     ) {
         // ── Шапка: глинаф + имя + версия ─────────────────────────────────────
         Row(

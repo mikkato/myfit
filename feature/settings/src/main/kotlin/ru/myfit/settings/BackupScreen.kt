@@ -82,7 +82,7 @@ fun BackupScreen(
             .verticalScroll(rememberScrollState())
             .padding(horizontal = MfSpace.s4)
             .padding(bottom = MfSize.scrollBottomFab),
-        verticalArrangement = Arrangement.spacedBy(MfSpace.s2),
+        verticalArrangement = Arrangement.spacedBy(MfSpace.s3),
     ) {
         Text(
             "Резервная копия — один JSON-файл: дневник, вес, шаги, нормы, мои " +

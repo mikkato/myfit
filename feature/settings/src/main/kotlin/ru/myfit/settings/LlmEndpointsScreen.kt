@@ -103,7 +103,7 @@ fun LlmEndpointsScreen(
             .verticalScroll(rememberScrollState())
             // Запас под навбар поверх оверлея (аудит 13.12).
             .padding(bottom = MfSize.scrollBottomFab),
-        verticalArrangement = Arrangement.spacedBy(MfSpace.s2),
+        verticalArrangement = Arrangement.spacedBy(MfSpace.s3),
     ) {
         if (endpoints.isEmpty()) {
             MfEmptyState(

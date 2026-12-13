@@ -1496,10 +1496,10 @@ fun MainScreen(
                     }
                 }
                 if (analogsError != null) {
-                    Text(
-                        analogsError ?: "",
-                        style = MfText.bodySmall,
-                        color = Color(LocalMfPalette.current.onSurfaceVariant),
+                    // Правка аудита 13.12: ошибка — плашкой, не голым текстом.
+                    MfWarnPlate(
+                        text = analogsError ?: "",
+                        kind = MfPlateKind.ERROR,
                     )
                 }
                 if (analogsShown && analogsError == null && !analogsBusy) {

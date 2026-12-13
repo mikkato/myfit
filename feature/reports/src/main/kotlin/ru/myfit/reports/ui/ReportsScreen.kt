@@ -165,7 +165,7 @@ private fun CatalogPage(
         modifier = modifier
             .fillMaxWidth()
             .verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(MfSpace.s2),
+        verticalArrangement = Arrangement.spacedBy(MfSpace.s3),
     ) {
         if (aiUnavailable) {
             MfWarnPlate("LLM-эндпоинт не настроен — отчёт будет без ИИ-анализа.")

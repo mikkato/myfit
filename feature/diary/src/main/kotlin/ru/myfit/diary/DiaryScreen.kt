@@ -191,7 +191,7 @@ fun DiaryScreen(
             targetCarbG = targetCarbG,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = MfSpace.s2)
+                .padding(top = MfSpace.s3)
                 .glassCard()
                 .padding(MfSpace.s4),
         )
@@ -202,8 +202,8 @@ fun DiaryScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(IntrinsicSize.Min)
-                .padding(top = MfSpace.s2),
-            horizontalArrangement = Arrangement.spacedBy(MfSpace.s2),
+                .padding(top = MfSpace.s3),
+            horizontalArrangement = Arrangement.spacedBy(MfSpace.s3),
         ) {
             ActivityTile(
                 label = "Шаги",
@@ -238,7 +238,7 @@ fun DiaryScreen(
                 weekSteps = weekSteps,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = MfSpace.s2),
+                    .padding(top = MfSpace.s3),
             )
         }
         // f/g) Нижний ряд: Вода (узкая) + Приёмы пищи 2x2 (широкая).
@@ -248,8 +248,8 @@ fun DiaryScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(IntrinsicSize.Min)
-                .padding(top = MfSpace.s2),
-            horizontalArrangement = Arrangement.spacedBy(MfSpace.s2),
+                .padding(top = MfSpace.s3),
+            horizontalArrangement = Arrangement.spacedBy(MfSpace.s3),
         ) {
             WaterCard(
                 waterMl = waterMl,
@@ -273,7 +273,7 @@ fun DiaryScreen(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = MfSpace.s2)
+                .padding(top = MfSpace.s3)
                 .glassCard()
                 .heightIn(min = MfSize.rowListMin)
                 .clickable(onClick = onOpenTrends)
@@ -846,7 +846,7 @@ fun MealSection(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = MfSpace.s2)
+            .padding(top = MfSpace.s3)
             .glassCard(),
     ) {
         Row(
@@ -931,7 +931,7 @@ fun WeightDayRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = MfSpace.s2)
+            .padding(top = MfSpace.s3)
             .glassCard()
             .heightIn(min = MfSize.rowListMin)
             .padding(horizontal = MfSpace.s4, vertical = MfSpace.s2),

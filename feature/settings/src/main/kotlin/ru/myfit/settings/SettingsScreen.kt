@@ -152,7 +152,7 @@ fun SettingsScreen(
             .padding(horizontal = MfSpace.s4)
             // Под плавающим FAB/навбаром (та же норма, что DiaryScreen).
             .padding(bottom = MfSize.scrollBottomFab),
-        verticalArrangement = Arrangement.spacedBy(MfSpace.s2),
+        verticalArrangement = Arrangement.spacedBy(MfSpace.s3),
     ) {
         Text("Настройки", style = MfText.titleLarge, modifier = Modifier.padding(vertical = MfSpace.s4))
 
@@ -537,7 +537,9 @@ private fun SettingsGroup(content: @Composable androidx.compose.foundation.layou
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = MfSpace.s2)
+            // Правка аудита 13.12: зазор между группами держит только
+            // verticalArrangement корневой Column (s3) — padding здесь
+            // удваивал отступ.
             .glassCard()
             .padding(MfSpace.s5),
         verticalArrangement = Arrangement.spacedBy(MfSpace.s1),
