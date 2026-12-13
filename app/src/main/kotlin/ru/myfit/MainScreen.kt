@@ -40,6 +40,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -353,7 +354,10 @@ fun MainScreen(
     Scaffold(
         topBar = {
             if (Tab.entries[tab] == Tab.DIARY && !overlays.profileOpen) {
-                DiaryTopBar(onOpenProfile = { overlays.profileOpen = true })
+                DiaryTopBar(
+                    onOpenProfile = { overlays.profileOpen = true },
+                    avatar = avatar,
+                )
             }
         },
         bottomBar = {
@@ -879,7 +883,11 @@ fun MainScreen(
 
 /** TopAppBar Дневника (UI-DOC §3.1): заголовок + аватар 40/хит 48 → Профиль. */
 @Composable
-private fun DiaryTopBar(onOpenProfile: () -> Unit) {
+private fun DiaryTopBar(
+    onOpenProfile: () -> Unit,
+    /** Фото профиля (AvatarStore): при наличии — круглый аватар вместо глифа. */
+    avatar: android.graphics.Bitmap? = null,
+) {
     val palette = LocalMfPalette.current
     // edge-to-edge: статус-бар прозрачный (enableEdgeToEdge), контент — ПОД ним:
     // отступ по statusBars inset, ниже — строка TopAppBar height topBarH (§3.1).
@@ -915,12 +923,23 @@ private fun DiaryTopBar(onOpenProfile: () -> Unit) {
                         .background(Color(palette.surfaceContainer)),
                     contentAlignment = Alignment.Center,
                 ) {
-                    MfGlyph(
-                        glyph = MfGlyph.profile,
-                        desc = "Профиль",
-                        size = MfSize.tabIcon,
-                        tint = Color(palette.primary),
-                    )
+                    if (avatar != null) {
+                        androidx.compose.foundation.Image(
+                            bitmap = avatar.asImageBitmap(),
+                            contentDescription = "Фото профиля",
+                            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                            modifier = Modifier.matchParentSize(),
+                        )
+                    } else {
+                        // ui3_profile: круглая плашка + монохромный глиф, tint primary
+                        // (роль §1.1 — аватар больше не цветной растр).
+                        MfGlyph(
+                            glyph = MfGlyph.profile,
+                            desc = "Профиль",
+                            size = MfSize.tabIcon,
+                            tint = Color(palette.primary),
+                        )
+                    }
                 }
             }
         }
