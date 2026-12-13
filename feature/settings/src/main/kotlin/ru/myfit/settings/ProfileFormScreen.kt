@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -35,6 +37,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.unit.dp
+import ru.myfit.ui.glassCard
 import ru.myfit.model.ActivityLevel
 import ru.myfit.model.ActivityType
 import ru.myfit.model.Alcohol
@@ -158,8 +161,7 @@ fun ProfileFormScreen(
             .padding(MfSpace.s4),
         verticalArrangement = Arrangement.spacedBy(MfSpace.s3),
     ) {
-        Text("Профиль", style = MfText.titleLarge)
-
+        // Заголовок «Профиль» даёт шапка MfOverlayScreen (с крестом) — внутренний дубль убран.
         // ── Фото профиля: круглый аватар + стандартные диалоги камеры/файла ──
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -222,169 +224,157 @@ fun ProfileFormScreen(
         }
 
         // ── Секция «Основные» ────────────────────────────────────────────────
-        Text("Основные", style = MfText.titleMedium)
-        Row(horizontalArrangement = Arrangement.spacedBy(MfSpace.s2)) {
-            Sex.entries.forEach { s ->
-                FilterChip(
-                    selected = sex == s,
-                    onClick = { sex = s },
-                    label = { Text(if (s == Sex.MALE) "Мужской" else "Женский") },
-                )
-            }
-        }
-        OutlinedTextField(
-            value = birthDate,
-            onValueChange = { birthDate = it },
-            label = { Text("Дата рождения (ГГГГ-ММ-ДД)") },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        OutlinedTextField(
-            value = heightCm,
-            onValueChange = { heightCm = it },
-            label = { Text("Рост, см") },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        Text(
-            text = if (lastWeightKg != null) "Вес: ${lastWeightKg} кг (последнее взвешивание)"
-            else "Вес ещё не записан — норма посчитается после первого взвешивания",
-            style = MfText.bodyMedium,
-            color = Color(palette.onSurfaceVariant),
-        )
-        Text("Активность", style = MfText.titleMedium)
-        // ── «(?)» по правке владельца 13.12: текстовая кнопка (не Material-иконка),
-        //    тап — раскрывающаяся строка пояснений по каждому уровню КФА. ──────
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            TextButton(
-                onClick = { activityHelpOpen = !activityHelpOpen },
-                modifier = Modifier.heightIn(min = MfSize.hitMin),
-            ) {
-                Text(if (activityHelpOpen) "(?) — скрыть" else "(?) — что это?")
-            }
-        }
-        if (activityHelpOpen) {
-            ActivityLevel.entries.forEach { level ->
-                Text(
-                    "${level.labelRu} (×${level.factor}) — ${ProfileFormLogic.activityHelpRu(level)}",
-                    style = MfText.bodySmall,
-                    color = Color(palette.onSurfaceVariant),
-                )
-            }
-        }
-        ActivityLevel.entries.forEach { level ->
-            FilterChip(
-                selected = activity == level,
-                onClick = { activity = level },
-                label = { Text("${level.labelRu} (×${level.factor})") },
-            )
-        }
-        Text("Цель", style = MfText.titleMedium)
-        Row(horizontalArrangement = Arrangement.spacedBy(MfSpace.s2)) {
-            Goal.entries.forEach { g ->
-                FilterChip(
-                    selected = goal == g,
-                    onClick = { goal = g },
-                    label = { Text(g.labelRu) },
-                )
-            }
-        }
-        OutlinedTextField(
-            value = deltaPct,
-            onValueChange = { deltaPct = it },
-            label = { Text("Коррекция нормы, % (−25…+20)") },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-        )
-
-        // ── Секция «Анкета» (ТЗ §4.8 v1.2, необязательна) ────────────────────
-        Text("Анкета для точных оценок (необязательно)", style = MfText.titleMedium)
-        Text(
-            "Заполняйте пошагово — пустые поля не сохраняются",
-            style = MfText.bodySmall,
-            color = Color(palette.onSurfaceVariant),
-        )
-        Text("Тип активности", style = MfText.titleMedium)
-        ChipRow(options = ActivityType.entries, selected = activityType,
-            labelOf = { it.labelRu }, onPick = { activityType = it })
-        StepperRow(
-            label = "Приёмов пищи в день",
-            value = mealFreq, min = 2, max = 6, unit = "",
-            onValue = { mealFreq = it },
-        )
-        Text("Перекусы", style = MfText.titleMedium)
-        ChipRow(options = SnackHabit.entries, selected = snackHabit,
-            labelOf = { it.labelRu }, onPick = { snackHabit = it })
-        StepperRow(
-            label = "Вода, стаканов в день",
-            value = waterCups, min = 0, max = 15, unit = "",
-            onValue = { waterCups = it },
-        )
-        StepperRow(
-            label = "Сон",
-            value = sleepHours, min = 0, max = 14, unit = "часов",
-            onValue = { sleepHours = it },
-        )
-        Text("Алкоголь", style = MfText.titleMedium)
-        ChipRow(options = Alcohol.entries, selected = alcohol,
-            labelOf = { it.labelRu }, onPick = { alcohol = it })
-        Text("Курение", style = MfText.titleMedium)
-        ChipRow(options = Smoking.entries, selected = smoking,
-            labelOf = { it.labelRu }, onPick = { smoking = it })
-        Text("Стиль питания", style = MfText.titleMedium)
-        ChipRow(options = DietStyle.entries, selected = dietStyle,
-            labelOf = { it.labelRu }, onPick = { dietStyle = it })
-        Text("Готовка", style = MfText.titleMedium)
-        ChipRow(options = CookingStyle.entries, selected = cookingStyle,
-            labelOf = { it.labelRu }, onPick = { cookingStyle = it })
-        OutlinedTextField(
-            value = foodDislikes,
-            onValueChange = { foodDislikes = it },
-            label = { Text("Нелюбимые продукты (через запятую)") },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        Text("Типичные блюда", style = MfText.titleMedium)
-        if (meals.isNotEmpty()) {
+        FormSection("Основные") {
             Row(horizontalArrangement = Arrangement.spacedBy(MfSpace.s2)) {
-                meals.forEach { meal ->
+                Sex.entries.forEach { s ->
                     FilterChip(
-                        selected = true,
-                        onClick = {
-                            mealsJoined = meals.filter { it != meal }.joinToString("\u0001")
-                        },
-                        label = { Text(meal) },
+                        selected = sex == s,
+                        onClick = { sex = s },
+                        label = { Text(if (s == Sex.MALE) "Мужской" else "Женский") },
                     )
                 }
             }
-        }
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(MfSpace.s2),
-            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-        ) {
             OutlinedTextField(
-                value = mealDraft,
-                onValueChange = { mealDraft = it },
-                label = { Text("Блюдо") },
+                value = birthDate,
+                onValueChange = { birthDate = it },
+                label = { Text("Дата рождения (ГГГГ-ММ-ДД)") },
                 singleLine = true,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.fillMaxWidth(),
             )
-            Button(onClick = {
-                val merged = meals.toMutableList()
-                ProfileFormLogic.parseMealInput(mealDraft).forEach { m ->
-                    if (m !in merged) merged.add(m)
+            OutlinedTextField(
+                value = heightCm,
+                onValueChange = { heightCm = it },
+                label = { Text("Рост, см") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Text(
+                text = if (lastWeightKg != null) "Вес: ${lastWeightKg} кг (последнее взвешивание)"
+                else "Вес ещё не записан — норма посчитается после первого взвешивания",
+                style = MfText.bodyMedium,
+                color = Color(palette.onSurfaceVariant),
+            )
+        }
+        FormSection("Активность") {
+            // ── «(?)» по правке владельца 13.12: текстовая кнопка (не Material-иконка),
+            //    тап — раскрывающийся список пояснений по каждому уровню КФА. ────
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TextButton(
+                    onClick = { activityHelpOpen = !activityHelpOpen },
+                    modifier = Modifier.heightIn(min = MfSize.hitMin),
+                ) {
+                    Text(if (activityHelpOpen) "(?) — скрыть" else "(?) — что это?")
                 }
-                mealsJoined = merged.joinToString("\u0001")
-                mealDraft = ""
-            }) { Text("Добавить") }
+            }
+            if (activityHelpOpen) {
+                ActivityLevel.entries.forEach { level ->
+                    Text(
+                        "${level.labelRu} (×${level.factor}) — ${ProfileFormLogic.activityHelpRu(level)}",
+                        style = MfText.bodySmall,
+                        color = Color(palette.onSurfaceVariant),
+                    )
+                }
+            }
+            ChipFlowRow(options = ActivityLevel.entries, selected = activity,
+                labelOf = { "${it.labelRu} (×${it.factor})" },
+                onPick = { picked -> activity = picked ?: activity })
+        }
+        FormSection("Цель") {
+            ChipFlowRow(options = Goal.entries, selected = goal,
+                labelOf = { it.labelRu },
+                onPick = { picked -> goal = picked ?: goal })
+            OutlinedTextField(
+                value = deltaPct,
+                onValueChange = { deltaPct = it },
+                label = { Text("Коррекция нормы, % (−25…+20)") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+
+        // ── Секция «Анкета» (ТЗ §4.8 v1.2, необязательна) ────────────────────
+        FormSection("Анкета для точных оценок (необязательно)") {
+            Text(
+                "Заполняйте пошагово — пустые поля не сохраняются",
+                style = MfText.bodySmall,
+                color = Color(palette.onSurfaceVariant),
+            )
+            Question("Тип активности")
+            ChipFlowRow(options = ActivityType.entries, selected = activityType,
+                labelOf = { it.labelRu }, onPick = { activityType = it })
+            StepperRow(
+                label = "Приёмов пищи в день",
+                value = mealFreq, min = 2, max = 6, unit = "",
+                onValue = { mealFreq = it },
+            )
+            Question("Перекусы")
+            ChipFlowRow(options = SnackHabit.entries, selected = snackHabit,
+                labelOf = { it.labelRu }, onPick = { snackHabit = it })
+            StepperRow(
+                label = "Вода, стаканов в день",
+                value = waterCups, min = 0, max = 15, unit = "",
+                onValue = { waterCups = it },
+            )
+            StepperRow(
+                label = "Сон",
+                value = sleepHours, min = 0, max = 14, unit = "часов",
+                onValue = { sleepHours = it },
+            )
+            Question("Алкоголь")
+            ChipFlowRow(options = Alcohol.entries, selected = alcohol,
+                labelOf = { it.labelRu }, onPick = { alcohol = it })
+            Question("Курение")
+            ChipFlowRow(options = Smoking.entries, selected = smoking,
+                labelOf = { it.labelRu }, onPick = { smoking = it })
+            Question("Стиль питания")
+            ChipFlowRow(options = DietStyle.entries, selected = dietStyle,
+                labelOf = { it.labelRu }, onPick = { dietStyle = it })
+            Question("Готовка")
+            ChipFlowRow(options = CookingStyle.entries, selected = cookingStyle,
+                labelOf = { it.labelRu }, onPick = { cookingStyle = it })
+            OutlinedTextField(
+                value = foodDislikes,
+                onValueChange = { foodDislikes = it },
+                label = { Text("Нелюбимые продукты (через запятую)") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Question("Типичные блюда")
+            if (meals.isNotEmpty()) {
+                ChipFlowRow(options = meals, selected = null,
+                    labelOf = { it },
+                    onPick = { meal ->
+                        mealsJoined = meals.filter { it != meal }.joinToString("\u0001")
+                    })
+            }
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(MfSpace.s2),
+                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+            ) {
+                OutlinedTextField(
+                    value = mealDraft,
+                    onValueChange = { mealDraft = it },
+                    label = { Text("Блюдо") },
+                    singleLine = true,
+                    modifier = Modifier.weight(1f),
+                )
+                Button(onClick = {
+                    val merged = meals.toMutableList()
+                    ProfileFormLogic.parseMealInput(mealDraft).forEach { m ->
+                        if (m !in merged) merged.add(m)
+                    }
+                    mealsJoined = merged.joinToString("\u0001")
+                    mealDraft = ""
+                }) { Text("Добавить") }
+            }
         }
 
         // ── Секция «Цели» (Поправки v1.3 §B-1): три nullable-поля + локальные
         //    рекомендации GoalSuggestion (всегда, офлайн) + слот ИИ-уточнения ──
-        Text("Цели (необязательно)", style = MfText.titleMedium)
         val goalsDraft = ProfileFormLogic.validateGoals(
             weightText = goalWeightText, kcalText = goalKcalText, burnText = goalBurnText,
         )
+        FormSection("Цели (необязательно)") {
         // Локальная рекомендация по ТЕКУЩИМ полям анкеты (не только initial):
         // правки «Основные» сразу видны в подсказках. null — данных мало.
         val suggestion = remember(
@@ -462,6 +452,7 @@ fun ProfileFormScreen(
                 }
             }
         }
+        }
 
         // ── Единая кнопка сохранения: валидация только основных полей ────────
         if (error != null) {
@@ -503,7 +494,9 @@ fun ProfileFormScreen(
                 }
             }) { Text("Сохранить") }
         }
-        Spacer(Modifier.height(MfSpace.s6))
+        // Воздух под центральный FAB 56 + навбар: иначе последняя секция/кнопка
+        // уезжает под плавающую кнопку (правка владельца 13.12 «всё разъехалось»).
+        Spacer(Modifier.height(MfSize.fabSize + MfSpace.s8))
     }
 }
 
@@ -555,15 +548,44 @@ private fun GoalField(
     }
 }
 
-/** Поток чипов одиночного выбора (Enum.entries, повторный тап снимает выбор). */
+/**
+ * Стеклянная секция формы (тот же стиль, что группы в «Настройках»):
+ * заголовок + контент в одной карточке, вертикальный воздух между элементами.
+ */
 @Composable
-private fun <T> ChipRow(
+private fun FormSection(title: String, content: @Composable () -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .glassCard()
+            .padding(MfSpace.s3),
+        verticalArrangement = Arrangement.spacedBy(MfSpace.s2),
+    ) {
+        Text(title, style = MfText.titleMedium)
+        content()
+    }
+}
+
+/** Вопрос анкеты внутри секции — крупнее подписей, мельче заголовков секций. */
+@Composable
+private fun Question(text: String) {
+    Text(text, style = MfText.titleSmall)
+}
+
+/**
+ * Поток чипов одиночного выбора (перенос по ширине — Row с 5+ чипами
+ * на узких экранах залезал за край). Повторный тап снимает выбор, если
+ * [selected] совпал (для мультивыборных списков передавайте selected = null).
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun <T> ChipFlowRow(
     options: Iterable<T>,
     selected: T?,
     labelOf: (T) -> String,
     onPick: (T?) -> Unit,
 ) {
-    Row(horizontalArrangement = Arrangement.spacedBy(MfSpace.s2)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(MfSpace.s2)) {
         options.forEach { option ->
             FilterChip(
                 selected = selected == option,
