@@ -10,9 +10,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,7 +29,8 @@ import androidx.compose.ui.text.style.TextAlign
 import ru.myfit.model.MealType
 import ru.myfit.nutrition.DayTotals
 import ru.myfit.ui.LocalMfPalette
-import ru.myfit.ui.MfIcons
+import ru.myfit.ui.MfGlyph
+import ru.myfit.ui.MfIcon
 import ru.myfit.ui.MfRadius
 import ru.myfit.ui.MfSize
 import ru.myfit.ui.MfSpace
@@ -240,10 +241,20 @@ fun MealSection(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                // rowListMin сохранён: глиф 24dp в хит-слоте ≤48 не расширяет
+                // карточку (§5.2 — минимум высоты строки уже выполняется).
+                .heightIn(min = MfSize.rowListMin)
                 .padding(horizontal = MfSpace.s4, vertical = MfSpace.s2),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(MfSpace.s3),
         ) {
+            // Ведущий глиф приёма пищи (ui2_*): 24dp, tint onSurfaceVariant.
+            MfGlyph(
+                glyph = MealGlyphs.of(meal),
+                desc = meal.labelRu,
+                size = MfIcon.bar,
+                tint = Color(palette.onSurfaceVariant),
+            )
             Column(Modifier.weight(1f)) {
                 Text(meal.labelRu, style = MfText.titleMedium)
                 if (isEmpty) {
@@ -256,8 +267,23 @@ fun MealSection(
             }
             Text("${kcal.toInt()} ккал", style = MfText.titleMedium, textAlign = TextAlign.End)
             IconButton(onClick = onAdd, modifier = Modifier.size(MfSize.iconBtnHit)) {
-                Icon(MfIcons.Add, contentDescription = "Добавить в «${meal.labelRu}»")
+                MfGlyph(
+                    glyph = MfGlyph.plus,
+                    desc = "Добавить в «${meal.labelRu}»",
+                    size = MfIcon.bar,
+                    tint = Color(palette.primary),
+                )
             }
         }
+    }
+}
+
+/** Ведущие глифы секций приёмов пищи (пак ui2_*): по смыслу блюда. */
+private object MealGlyphs {
+    fun of(meal: MealType): Int = when (meal) {
+        MealType.BREAKFAST -> MfGlyph.egg
+        MealType.LUNCH -> MfGlyph.salad
+        MealType.DINNER -> MfGlyph.steak
+        MealType.SNACK -> MfGlyph.apple
     }
 }

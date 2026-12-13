@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -31,7 +30,7 @@ import androidx.compose.ui.graphics.Color
 import ru.myfit.ui.LocalMfPalette
 import ru.myfit.ui.MfConfirm
 import ru.myfit.ui.MfIcon
-import ru.myfit.ui.MfIcons
+import ru.myfit.ui.MfGlyph
 import ru.myfit.ui.MfRadius
 import ru.myfit.ui.MfSize
 import ru.myfit.ui.MfSpace
@@ -100,10 +99,10 @@ fun MyProductsScreen(
                 onClick = onAdd,
                 modifier = Modifier.heightIn(min = MfSize.btnHit),
             ) {
-                Icon(
-                    MfIcons.Add,
-                    contentDescription = "Добавить товар",
-                    modifier = Modifier.size(MfIcon.bar),
+                MfGlyph(
+                    glyph = MfGlyph.plus,
+                    desc = "Добавить товар",
+                    size = MfIcon.bar,
                     tint = Color(palette.primary),
                 )
             }
@@ -116,15 +115,26 @@ fun MyProductsScreen(
                     .padding(top = MfSpace.s10),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(
-                    if (query.isBlank()) {
-                        "Своих товаров пока нет. Добавьте первый — он будет важнее справочных данных."
-                    } else {
-                        "Ничего не найдено."
-                    },
-                    style = MfText.bodyMedium,
-                    color = Color(palette.onSurfaceVariant),
-                )
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    // Пустое состояние — ui2_plate (та же тарелка, что «Мои
+                    // товары» в Настройках), глушёный акцент §1.8.
+                    MfGlyph(
+                        glyph = MfGlyph.plate,
+                        desc = "",
+                        size = MfIcon.heroEmpty,
+                        tint = Color(palette.primary).copy(alpha = 0.6f),
+                    )
+                    Spacer(Modifier.height(MfSpace.s3))
+                    Text(
+                        if (query.isBlank()) {
+                            "Своих товаров пока нет. Добавьте первый — он будет важнее справочных данных."
+                        } else {
+                            "Ничего не найдено."
+                        },
+                        style = MfText.bodyMedium,
+                        color = Color(palette.onSurfaceVariant),
+                    )
+                }
             }
         } else {
             Text(
@@ -213,16 +223,13 @@ private fun MyProductRow(
         TextButton(onClick = onCopy, modifier = Modifier.heightIn(min = MfSize.btnHit)) {
             Text("Копировать", style = MfText.labelLarge)
         }
+        // Кнопка «Удалить» — текстовая (как «Копировать»): корзины в паке
+        // ui2_* нет, Material-вектор из интерфейса убран совсем.
         TextButton(
             onClick = onDelete,
             modifier = Modifier.heightIn(min = MfSize.btnHit),
         ) {
-            Icon(
-                MfIcons.Delete,
-                contentDescription = "Удалить товар",
-                modifier = Modifier.size(MfIcon.inline),
-                tint = Color(palette.onSurfaceVariant),
-            )
+            Text("Удалить", style = MfText.labelLarge, color = Color(palette.onSurfaceVariant))
         }
     }
 }

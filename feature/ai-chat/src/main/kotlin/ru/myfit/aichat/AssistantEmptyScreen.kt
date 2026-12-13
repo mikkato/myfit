@@ -9,13 +9,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import ru.myfit.ui.LocalMfPalette
-import ru.myfit.ui.MfIcons
+import ru.myfit.ui.MfGlyph
 import ru.myfit.ui.MfIcon
 import ru.myfit.ui.MfSize
 import ru.myfit.ui.MfSpace
@@ -42,11 +41,13 @@ fun AssistantEmptyScreen(
             verticalArrangement = Arrangement.spacedBy(MfSpace.s3),
             modifier = Modifier.padding(MfSpace.s4),
         ) {
-            Icon(
-                MfIcons.Assistant,
-                contentDescription = null,
-                tint = Color(palette.onSurfaceVariant),
-                modifier = Modifier.size(MfIcon.hero),
+            // Hero пустого состояния — ui2_sparkles 64dp, primary ×0.6 (§1.8
+            // «воздух»: глушёный акцент, не роль onSurfaceVariant).
+            MfGlyph(
+                glyph = MfGlyph.sparkles,
+                desc = "Ассистент",
+                size = MfIcon.heroEmpty,
+                tint = Color(palette.primary).copy(alpha = 0.6f),
             )
             Text("Ассистент не настроен", style = MfText.titleMedium)
             Text(

@@ -26,8 +26,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import ru.myfit.model.MealType
 import ru.myfit.model.Product
-import ru.myfit.ui.MfIcons
-import androidx.compose.material3.Icon
+import ru.myfit.ui.MfGlyph
+import ru.myfit.ui.MfIcon
 import androidx.compose.material3.IconButton
 import ru.myfit.ui.MfSize
 import ru.myfit.ui.MfSpace
@@ -68,7 +68,7 @@ fun CatalogLookupScreen(
             )
             // Сканировать ещё — хит ≥48 dp (MfSize.iconBtnHit).
             IconButton(onClick = onScanMore, modifier = Modifier.heightIn(min = MfSize.hitMin)) {
-                Icon(MfIcons.Scan, contentDescription = "Сканировать ещё")
+                MfGlyph(glyph = MfGlyph.barcode, desc = "Сканировать ещё", size = MfIcon.bar)
             }
         }
         Spacer(Modifier.height(MfSpace.s2))

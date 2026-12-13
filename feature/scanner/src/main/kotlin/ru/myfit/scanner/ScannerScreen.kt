@@ -66,6 +66,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import ru.myfit.ui.MfGlyph
 import ru.myfit.ui.MfIcons
 import ru.myfit.ui.MfSpace
 import ru.myfit.ui.MfText
@@ -122,9 +123,11 @@ private fun PermissionGate(denied: Boolean, onRequest: () -> Unit, onClose: () -
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Icon(
-            MfIcons.Scan, contentDescription = null,
-            tint = Color.White, modifier = Modifier.size(MfSpace.xl),
+        // ui2_barcode вместо Material-сканера: белая форма на чёрном фоне
+        // permission-gate — tint белый.
+        MfGlyph(
+            glyph = MfGlyph.barcode, desc = "Сканирование",
+            size = MfSpace.xl, tint = Color.White,
         )
         Spacer(Modifier.height(MfSpace.lg))
         Text(
@@ -323,6 +326,7 @@ private fun ScannerCamera(onClose: () -> Unit, onDecoded: (ScanHit) -> Unit) {
                             .background(Color.White.copy(alpha = 0.18f)),
                         contentAlignment = Alignment.Center,
                     ) {
+                        // Оставлено Material: креста «Закрыть» в паке ui2_* нет
                         Icon(MfIcons.Close, "Закрыть", tint = Color.White)
                     }
                 }

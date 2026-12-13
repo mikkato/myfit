@@ -1,6 +1,5 @@
 package ru.myfit.settings
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,7 +13,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -22,15 +20,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import ru.myfit.ui.LocalMfPalette
+import ru.myfit.ui.MfGlyph
 import ru.myfit.ui.MfIcon
-import ru.myfit.ui.MfIcons
 import ru.myfit.ui.MfSize
 import ru.myfit.ui.MfSpace
 import ru.myfit.ui.MfText
-import ru.myfit.ui.R as UiR
 import ru.myfit.ui.glassCard
 
 /**
@@ -41,10 +36,8 @@ import ru.myfit.ui.glassCard
  *
  * §1.8 «стекло и воздух» (вставка декабря 2026): группы лежат на стеклянных
  * подложках (glassCard) вместо строк на фоне; вертикальные паддинги групп s5.
- * Оригинальные пиктограммы пака myfit_ui_* — где есть соответствие пункту
- * («Профиль и нормы»=profile, «Считать шаги»=steps); для пунктов без тайла
- * (Незаполненные коды, Мои товары, Резервная копия, ИИ-заглушка) иконки не
- * выдумываются — строки остаются как есть (§3.5).
+ * Пак ui2_* (декабрь 2026): у всех строк ведущие глифы по смыслу; хвостовой
+ * chevron «i» убран (галф-стрелки в паке нет — Cleaner без неё).
  */
 @Composable
 fun SettingsScreen(
@@ -73,7 +66,7 @@ fun SettingsScreen(
             SettingsRow(
                 title = "Профиль и нормы",
                 subtitle = "Пол, возраст, рост, активность, цель",
-                iconRes = UiR.drawable.myfit_ui_profile,
+                glyph = MfGlyph.profile,
                 onClick = onOpenProfile,
             )
         }
@@ -88,7 +81,7 @@ fun SettingsScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                    SettingsLeadingIcon(UiR.drawable.myfit_ui_steps)
+                    SettingsLeadingIcon(MfGlyph.steps)
                     Column(Modifier.weight(1f)) {
                         Text("Считать шаги", style = MfText.bodyLarge)
                         Text(
@@ -107,17 +100,20 @@ fun SettingsScreen(
             SettingsRow(
                 title = "Незаполненные коды",
                 subtitle = if (missQueueCount > 0) "В очереди: $missQueueCount" else "Очередь пуста",
+                glyph = MfGlyph.barcode,
                 onClick = onOpenMissQueue,
             )
             // M3 «Данные» (ТЗ §9.1.5): свои товары и резервная копия — оверлеи (:app).
             SettingsRow(
                 title = "Мои товары",
                 subtitle = "Свои карточки и переопределения справочных данных",
+                glyph = MfGlyph.plate,
                 onClick = onOpenMyProducts,
             )
             SettingsRow(
                 title = "Резервная копия",
                 subtitle = "Экспорт и импорт данных в JSON-файл",
+                glyph = MfGlyph.chip,
                 onClick = onOpenBackup,
             )
         }
@@ -157,7 +153,7 @@ fun SettingsRow(
     title: String,
     subtitle: String?,
     onClick: () -> Unit,
-    iconRes: Int? = null,
+    glyph: Int? = null,
 ) {
     val palette = LocalMfPalette.current
     TextButton(
@@ -170,7 +166,7 @@ fun SettingsRow(
                 .heightIn(min = MfSize.rowListMin),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (iconRes != null) SettingsLeadingIcon(iconRes)
+            if (glyph != null) SettingsLeadingIcon(glyph)
             Column(Modifier.weight(1f)) {
                 Text(title, style = MfText.bodyLarge)
                 if (subtitle != null) {
@@ -181,27 +177,23 @@ fun SettingsRow(
                     )
                 }
             }
-            Icon(
-                MfIcons.Info,
-                contentDescription = null,
-                modifier = Modifier.size(MfIcon.bar),
-            )
         }
     }
 }
 
-/** Оригинальная пиктограмма пака в начале строки (§1.8): 27dp в хите 48, без tint. */
+/** Ведущий ui2-глиф строки (§1.6): 24dp в хите 48, tint onSurfaceVariant. */
 @Composable
-private fun SettingsLeadingIcon(iconRes: Int) {
+private fun SettingsLeadingIcon(glyph: Int) {
+    val palette = LocalMfPalette.current
     Box(
         modifier = Modifier.size(MfSize.hitMin),
         contentAlignment = Alignment.Center,
     ) {
-        Image(
-            painter = painterResource(iconRes),
-            contentDescription = null,
-            contentScale = ContentScale.Fit,
-            modifier = Modifier.size(MfSize.tabIcon),
+        MfGlyph(
+            glyph = glyph,
+            desc = "",
+            size = MfIcon.bar,
+            tint = Color(palette.onSurfaceVariant),
         )
     }
 }

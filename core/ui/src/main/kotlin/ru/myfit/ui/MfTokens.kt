@@ -57,6 +57,9 @@ object MfIcon {
     val inline = 16.dp
     val bar = 24.dp
     val hero = 40.dp
+    // §1.8 вставка (пак ui2_*): hero пустых состояний (sparkles/plate) — 64dp;
+    // существующие значения не менялись (токены FROZEN, только новое поле).
+    val heroEmpty = 64.dp
 }
 
 /**
