@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- AMENDMENTS-V1.3 §C-2 (exact-гибрид напоминаний, ТЗ §4.15):
+         SCHEDULE_EXACT_ALARM — гейт canScheduleExactAlarms() в ReminderAlarm
+         (USE_EXACT_ALARM не используем — только для будильник-приложений);
+         RECEIVE_BOOT_COMPLETED — AlarmManager-алармы теряются при reboot,
+         ReminderReceiver переставляет их по включённым строкам ReminderStore. -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
+    <application>
+        <!-- Приёмник напоминаний (:core:health, ReminderAlarm/ReminderReceiver):
+             BOOT_COMPLETED — системная вещалка (exported=true обязателен);
+             exact-fire приходит эксплицитным интентом тому же компоненту. -->
+        <receiver
+            android:name="ru.myfit.health.ReminderReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>

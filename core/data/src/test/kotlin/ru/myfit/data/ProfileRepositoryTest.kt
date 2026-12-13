@@ -1,6 +1,8 @@
 package ru.myfit.data
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -228,6 +230,34 @@ class ProfileRepositoryTest {
             listOf("Каша"),
             ProfileRepository.parseMealsJson("""["Каша","  ",""]"""),
         )
+    }
+
+    @Test
+    fun `update_goal_weight writes only goal column and round-trips`() {
+        val f = Fixture()
+        f.repo.save(profile())
+        // save() до этого не трогал goal_weight_kg; точечный UPDATE — единственный путь.
+        assertTrue(f.repo.updateGoalWeight(78.5))
+        assertEquals(78.5, f.repo.loadGoalWeightKg()!!, 1e-9)
+        // save() после записи цели её сохраняет AS IS (контракт не-затирания).
+        f.repo.save(profile(delta = 0))
+        assertEquals(78.5, f.repo.loadGoalWeightKg()!!, 1e-9)
+        // null — цель снимается; load() профиля не меняется.
+        assertTrue(f.repo.updateGoalWeight(null))
+        assertNull(f.repo.loadGoalWeightKg())
+        assertNotNull(f.repo.load())
+    }
+
+    @Test
+    fun `update_goal_weight without profile row returns false and creates nothing`() {
+        val f = Fixture()
+        // Профиль-синглтон ещё не создан — создавать row «на цели» нельзя.
+        assertFalse(f.repo.updateGoalWeight(70.0))
+        assertNull(f.repo.load())
+        val rows = f.conn.createStatement().use { s ->
+            s.executeQuery("SELECT COUNT(*) FROM profiles").let { it.next(); it.getInt(1) }
+        }
+        assertEquals(0, rows)
     }
 
     @Test

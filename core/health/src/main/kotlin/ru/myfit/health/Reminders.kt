@@ -14,6 +14,11 @@ import java.time.ZoneId
 enum class ReminderKind(val dbKey: String, val defaultTime: String) {
     DINNER_LOG("dinner_log", "21:30"),
     WEIGH_IN("weigh_in", "08:00"),
+
+    // AMENDMENTS-V1.3 §C-3: ritual-напоминания «по привычке» (учёта воды и
+    // журнала тренировок в v1 нет) — нейтральные тексты, мягкий канал (§C-4).
+    WATER_LOG("water_log", "15:00"),
+    WORKOUT_LOG("workout_log", "18:00"),
     ;
 
     companion object {

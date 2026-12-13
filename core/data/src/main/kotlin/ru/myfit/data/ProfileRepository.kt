@@ -160,6 +160,29 @@ class ProfileRepository(private val gateway: SqlGateway) {
     }
 
     /**
+     * Точечная запись целевого веса (profiles.goal_weight_kg, колонка есть в
+     * V01; Поправки v1.3 §B-4): save() чужие колонки не трогает, поэтому цель
+     * веса — отдельный UPDATE (контракт ProfileRepositoryTest
+     * «save keeps out_of_model columns untouched» остаётся в силе).
+     * null — цель снимается. false — профиль-синглтон ещё не создан
+     * (UPDATE по id=1 не задевал ни одной строки; создавать row «на цели»
+     * нельзя — NOT NULL-колонки профиля).
+     */
+    fun updateGoalWeight(weightKg: Double?): Boolean {
+        if (!profileExists()) return false
+        gateway.exec("UPDATE profiles SET goal_weight_kg = ? WHERE id = 1", listOf(weightKg))
+        return true
+    }
+
+    /** Целевой вес из profiles (только чтение; дублирует WeightRepository.goalWeightKg). */
+    fun loadGoalWeightKg(): Double? =
+        (gateway.query("SELECT goal_weight_kg FROM profiles WHERE id = 1")
+            .firstOrNull()?.firstOrNull() as? Number)?.toDouble()
+
+    private fun profileExists(): Boolean =
+        gateway.query("SELECT 1 FROM profiles WHERE id = 1").isNotEmpty()
+
+    /**
      * Норма на день (norms_daily, ТЗ §4.8). Пересчёт при правках профиля —
      * только с сегодня, прошедшие дни не переписываются (ТЗ §3.3 v1.1 A-MINOR),
      * но вызывающий решает, за какой день писать upsert.

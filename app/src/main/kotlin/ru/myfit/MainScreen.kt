@@ -60,6 +60,8 @@ import ru.myfit.catalog.ui.ProductCardSheet
 import ru.myfit.catalog.vv.errorOrNull
 import ru.myfit.catalog.vv.valueOrNull
 import ru.myfit.data.BackupExportImport
+import ru.myfit.data.ProfileGoals
+import ru.myfit.data.asGoalsKv
 import ru.myfit.diary.AnalogItem
 import ru.myfit.diary.AnalogsSheet
 import ru.myfit.diary.DiaryScreen
@@ -201,6 +203,22 @@ fun MainScreen(
                 ?: runCatching { container.profileRepository.loadNorms(todayKey) }.getOrNull()
         }
     }
+    // AMENDMENTS-V1.3 A-3 «нагрузка»: шаги ПРОСМАТРИВАЕМОГО дня одним днём
+    // (steps_daily через trendRepository, тем же LaunchedEffect-ключом, что
+    // данные дня — дублей загрузки нет). null = день — дыра (нет строк
+    // hc/sensor/zip/manual): чип не показывается, ноль не выдумываем
+    // (research §3, C-4).
+    var stepsOfDay by remember {
+        mutableStateOf<ru.myfit.data.TrendRepository.StepsDay?>(null)
+    }
+    var stepsRev by rememberSaveable { mutableIntStateOf(0) }
+    LaunchedEffect(todayKey, stepsRev) {
+        stepsOfDay = withContext(Dispatchers.IO) {
+            runCatching {
+                container.trendRepository.stepsRange(todayKey, todayKey).firstOrNull()
+            }.getOrNull()
+        }
+    }
     LaunchedEffect(openDiaryOnStart) {
         if (openDiaryOnStart) {
             tab = Tab.DIARY.ordinal
@@ -246,6 +264,66 @@ fun MainScreen(
         ActivityResultContracts.GetContent(),
     ) { uri -> applyAvatar(uri) }
 
+    // ── §B «Цели профиля»: предзаполнение + ИИ-уточнение (одно запрос-уточнение) ─
+    var goalPrefill by remember { mutableStateOf<Double?>(null) }
+    var goalsPrefillKcal by remember { mutableStateOf<Int?>(null) }
+    var goalsPrefillBurn by remember { mutableStateOf<Int?>(null) }
+    var goalAiNote by remember { mutableStateOf<String?>(null) }
+    var goalAiRunning by remember { mutableStateOf(false) }
+    LaunchedEffect(overlays.profileOpen) {
+        if (!overlays.profileOpen) return@LaunchedEffect
+        val (wKg, kcal, burn) = withContext(Dispatchers.IO) {
+            Triple(
+                runCatching { container.profileRepository.loadGoalWeightKg() }.getOrNull(),
+                runCatching { ru.myfit.data.ProfileGoals(container.settings.asGoalsKv()).targetKcal() }.getOrNull(),
+                runCatching { ru.myfit.data.ProfileGoals(container.settings.asGoalsKv()).targetBurnKcal() }.getOrNull(),
+            )
+        }
+        goalPrefill = wKg
+        goalsPrefillKcal = kcal
+        goalsPrefillBurn = burn
+        // ИИ-уточнение: один запрос, если профиль и вес есть и эндпоинт настроен.
+        val weightNow = withContext(Dispatchers.IO) { runCatching { container.lastWeightKg() }.getOrNull() }
+        val p = profile
+        if (p != null && weightNow != null && !goalAiRunning) {
+            goalAiRunning = true
+            goalAiNote = null
+            val note = withContext(Dispatchers.IO) {
+                runCatching {
+                    val engine = container.reportsEngine() ?: return@runCatching null
+                    val age = ru.myfit.model.ageYears(
+                        p.birthDate, DayBoundary.todayKey(LocalDateTime.now()).toString(),
+                    )
+                    val local = ru.myfit.nutrition.GoalSuggestion.suggest(
+                        profile = p, weightKg = weightNow, ageYears = age,
+                        targetWeightKg = goalPrefill, stepsActiveKcal = null,
+                    )
+                    val request = ru.myfit.inference.ChatRequest(
+                        messages = listOf(
+                            ru.myfit.inference.ChatMessage(
+                                role = ru.myfit.inference.Role.USER,
+                                content = "Профиль: ${p.sex}, ${age} лет, ${p.heightCm} см, " +
+                                    "вес ${weightNow} кг, целевой вес ${goalPrefill ?: "не задан"} кг. " +
+                                    "Локальный расчёт: поддержание ${local.maintainKcal} ккал, " +
+                                    "цель рациона ${local.targetKcal} ккал, затраты ${local.burnKcal} ккал. " +
+                                    "Дай короткий (до 3 предложений) комментарий по-русски об этих целях " +
+                                    "для здорового взрослого; числа менять не нужно.",
+                            ),
+                        ),
+                        maxTokens = 220,
+                    )
+                    val sb = StringBuilder()
+                    engine.stream(request).collect { ev ->
+                        if (ev is ru.myfit.inference.EngineEvent.Token) sb.append(ev.text)
+                    }
+                    sb.toString().trim().takeIf { it.isNotBlank() && it.length < 700 }
+                }.getOrNull()
+            }
+            goalAiNote = note
+            goalAiRunning = false
+        }
+    }
+
     // ── M4-A «Вес»: журнал/график (оверлей) и напоминания (Настройки) ────────
     var weightRev by rememberSaveable { mutableIntStateOf(0) }
     var weightEntries by remember { mutableStateOf<List<WeightTrend.Entry>>(emptyList()) }
@@ -285,6 +363,10 @@ fun MainScreen(
             StepCounterService.start(context)
         }
     }
+    // §C-5: POST_NOTIFICATIONS — запрос при первом включении тумблера напоминания.
+    val notificationsLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { /* отказ — тумблеры живые, подсказка в строках Настроек не нужна v1 */ }
     var missItems by remember { mutableStateOf<List<MissQueue.MissItem>?>(null) }
     // M4-B Health Connect (:app-проводка ТЗ §6.1): статус + запрос разрешений
     // контрактом из :core:health; после granting — опрос шагов hc за сегодня.
@@ -367,6 +449,9 @@ fun MainScreen(
     // ── M4-A «Напоминания» (Настройки, ТЗ §4.15): состояние из ReminderStore ──
     var dinnerReminder by remember { mutableStateOf(ReminderRowUi(false, ReminderKind.DINNER_LOG.defaultTime)) }
     var weighInReminder by remember { mutableStateOf(ReminderRowUi(false, ReminderKind.WEIGH_IN.defaultTime)) }
+    // AMENDMENTS-V1.3 §C-3: ритуальные напоминания о воде и движении.
+    var waterReminder by remember { mutableStateOf(ReminderRowUi(false, ReminderKind.WATER_LOG.defaultTime)) }
+    var workoutReminder by remember { mutableStateOf(ReminderRowUi(false, ReminderKind.WORKOUT_LOG.defaultTime)) }
     var remindersRev by rememberSaveable { mutableIntStateOf(0) }
     LaunchedEffect(tab, remindersRev) {
         if (tab == Tab.SETTINGS.ordinal) {
@@ -376,6 +461,12 @@ fun MainScreen(
             }
             dinnerReminder = ReminderRowUi(dinner.first, dinner.second)
             weighInReminder = ReminderRowUi(weighIn.first, weighIn.second)
+            val (water, workout) = withContext(Dispatchers.IO) {
+                container.reminderState(ReminderKind.WATER_LOG) to
+                    container.reminderState(ReminderKind.WORKOUT_LOG)
+            }
+            waterReminder = ReminderRowUi(water.first, water.second)
+            workoutReminder = ReminderRowUi(workout.first, workout.second)
         }
     }
 
@@ -785,6 +876,23 @@ fun MainScreen(
                 onWeighIn = { overlays.weighInOpen = true },
                 onOpenTrends = { overlays.trendsOpen = true },
                 onOpenWeight = { overlays.weightOpen = true },
+                // AMENDMENTS-V1.3 A: нормы Б/Ж/У целиком (раньше в Дневник
+                // обрезалось только targetKcal) + шаги дня для чипа «нагрузка»
+                // + карточки доступа Скан/Подбор (остальные — существующие
+                // onWeighIn/onOpenTrends).
+                targetProteinG = norms?.proteinG ?: 0.0,
+                targetFatG = norms?.fatG ?: 0.0,
+                targetCarbG = norms?.carbG ?: 0.0,
+                stepsOfDay = stepsOfDay?.steps,
+                stepsSource = stepsOfDay?.source,
+                onScan = {
+                    overlays.lookupOpen = false
+                    overlays.scannerOpen = MyFitFlags.SCANNER_ENABLED
+                },
+                onLookup = {
+                    overlays.lookupOpen = true
+                    overlays.scannerOpen = false
+                },
             )
             Tab.ASSISTANT -> AssistantEmptyScreen(
                 endpointConfigured = endpointsConfigured,
@@ -842,6 +950,28 @@ fun MainScreen(
                     container.setReminder(ReminderKind.WEIGH_IN, weighInReminder.enabled, hhmm)
                     weighInReminder = weighInReminder.copy(timeLocal = hhmm)
                 },
+                // §C-3/C-5: ритуалы вода/движение + запрос POST_NOTIFICATIONS при включении.
+                waterReminder = waterReminder,
+                workoutReminder = workoutReminder,
+                onWaterToggle = { want ->
+                    container.setReminder(ReminderKind.WATER_LOG, want, waterReminder.timeLocal)
+                    waterReminder = waterReminder.copy(enabled = want)
+                },
+                onWorkoutToggle = { want ->
+                    container.setReminder(ReminderKind.WORKOUT_LOG, want, workoutReminder.timeLocal)
+                    workoutReminder = workoutReminder.copy(enabled = want)
+                },
+                onWaterTime = { hhmm ->
+                    container.setReminder(ReminderKind.WATER_LOG, waterReminder.enabled, hhmm)
+                    waterReminder = waterReminder.copy(timeLocal = hhmm)
+                },
+                onWorkoutTime = { hhmm ->
+                    container.setReminder(ReminderKind.WORKOUT_LOG, workoutReminder.enabled, hhmm)
+                    workoutReminder = workoutReminder.copy(timeLocal = hhmm)
+                },
+                onRequestNotifications = {
+                    notificationsLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                },
                 modifier = content,
             )
         }
@@ -854,6 +984,25 @@ fun MainScreen(
                     lastWeightKg = lastWeightKg,
                     avatar = avatar,
                     avatarError = avatarError,
+                    // §B: цели — абсолютные значения; предзаполнение из колонок/Kv.
+                    initialGoalWeightKg = goalPrefill,
+                    initialGoalKcal = goalsPrefillKcal,
+                    initialGoalBurnKcal = goalsPrefillBurn,
+                    stepsActiveKcal = null, // steps_daily.active_kcal почти всегда NULL (research); честнее null
+                    aiSuggestion = goalAiNote,
+                    onApplyAi = { _, _ -> goalAiNote = null },
+                    onSaveGoals = { wKg, kcal, burn ->
+                        scope.launch(Dispatchers.IO) {
+                            runCatching { container.profileRepository.updateGoalWeight(wKg) }
+                            ru.myfit.data.ProfileGoals(container.settings.asGoalsKv()).let { g ->
+                                g.setTargetKcal(kcal)
+                                g.setTargetBurnKcal(burn)
+                            }
+                            goalPrefill = wKg
+                            goalsPrefillKcal = kcal
+                            goalsPrefillBurn = burn
+                        }
+                    },
                     onPickCamera = {
                         val file = AvatarStore.newCameraTarget(context)
                         val uri = androidx.core.content.FileProvider.getUriForFile(

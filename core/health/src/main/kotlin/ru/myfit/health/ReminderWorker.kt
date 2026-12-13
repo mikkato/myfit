@@ -11,20 +11,19 @@ import java.time.ZoneId
 import java.util.concurrent.TimeUnit
 
 /**
- * Напоминания mf_reminders (ТЗ §4.15, A-M2): доставка — WorkManager,
- * daily-периодический запуск (exact-канал не обязателен, решение родителя для
- * M4-подготовки; `ExistingPeriodicWorkPolicy.UPDATE` = «replacement» — при смене
- * времени пересчёт расписания одним повторным [ReminderScheduler.schedule]).
+ * Напоминания mf_reminders (ТЗ §4.15, AMENDMENTS-V1.3 §C): доставка — гибрид
+ * `AlarmManager.setExactAndAllowWhileIdle` на точку ([ReminderAlarm]) через
+ * [ReminderReceiver] + WorkManager daily-periodic как резерв (окно ~15 мин).
+ * Оба пути приходят сюда; правило [ReminderLogic.shouldNotify] с lastFired в
+ * [lastFiredStore] (SettingsKv из :app) даёт ровно ОДНО уведомление за сутки,
+ * даже если alarm и periodic-резерв разбудили воркер дважды.
  *
- * Один периодический воркер на вид напоминания (unique name = kind.dbKey): каждое
- * пробуждение проверяет чистым правилом [shouldFireToday], наступило ли локальное
- * время и не срабатывали ли сегодня; показ уведомления и клик-навигация
- * (Дневник / «Взвеситься») — ответственность :app через [ReminderNotifier],
- * который устанавливает приложение (паттерн зависимости как в StepCounterService).
+ * После срабатывания exact-будильник переставляется на следующие сутки
+ * ([ReminderAlarm.scheduleAtNextTrigger]); без гранта exact гейт тихо
+ * возвращает false и остаётся periodic-резерв (запрос разрешения — не здесь).
  *
- * TODO(M4): точность до минуты требует exact alarm (SCHEDULE_EXACT_ALARM) —
- *   ТЗ §4.15 допускает и его; здесь сознательно EXISTING_PERIODIC_UPDATE
- *   (окно запуска WorkManager ~15 мин), решение о переходе — на вехе M4.
+ * Показ уведомления и клик-навигация — ответственность :app через
+ * [ReminderNotifier] (паттерн зависимости как [ReminderLastFiredStore]).
  */
 class ReminderWorker(
     appContext: Context,
@@ -41,41 +40,55 @@ class ReminderWorker(
         val zone = ZoneId.systemDefault()
         val now = LocalDateTime.now(zone)
         val today = now.toLocalDate().toString()
-        if (!shouldFireToday(time, now, lastFiredDay(kind))) return Result.success()
-        notifier.show(kind)
-        lastFired[kind] = today
+        if (ReminderLogic.shouldNotify(time, now, lastFiredDay(kind))) {
+            notifier.show(kind)
+            markFired(kind, today)
+        }
+        // Exact-цикл: после суточного срабатывания будимся завтра в то же время
+        // (periodic UNIQUE остаётся резервом и переставляется ReminderScheduler).
+        ReminderAlarm.scheduleAtNextTrigger(applicationContext, kind, row.timeLocal)
         return Result.success()
     }
 
-    private fun lastFiredDay(kind: ReminderKind): String? = lastFired[kind]
+    /** lastFired: SettingsKv (:app) переживает kill; in-process — резерв. */
+    private fun lastFiredDay(kind: ReminderKind): String? =
+        lastFiredStore?.day(kind) ?: lastFired[kind]
+
+    private fun markFired(kind: ReminderKind, day: String) {
+        lastFired[kind] = day
+        lastFiredStore?.mark(kind, day)
+    }
 
     companion object {
         const val KEY_KIND = "kind"
 
         /**
-         * «Последний день срабатывания» — in-process кэш (перезапуск приложения
-         * допускается как одно лишнее срабатывание только если время ещё не
-         * прошло повторно за сутки — приемлемо для daily-напоминаний;
-         * TODO(M4): перенести в SettingsKv при проводке в :app).
+         * In-process резерв дедупа, если :app не поставил [lastFiredStore]
+         * (TODO(M4) закрыт переносом в SettingsKv — §C-2; карта осталась
+         * fallback'ом для тестов/ранней проводки).
          */
         internal val lastFired = java.util.concurrent.ConcurrentHashMap<ReminderKind, String>()
 
         /** Провайдер SqlGateway — устанавливает :app (AppContainer). */
         @Volatile
         var gatewayProvider: (() -> SqlGateway)? = null
+
+        /** Хранилище lastFired (SettingsKv `reminder_last_fired_<kind>`) — :app. */
+        @Volatile
+        var lastFiredStore: ReminderLastFiredStore? = null
     }
 }
 
 /**
- * Интерфейс показа уведомления: реализует :app (канал, клик → Дневник для
- * dinner_log / диалог «Взвеситься» для weigh_in, нейтральные заголовки ТЗ §4.15,
- * POST_NOTIFICATIONS-гейт).
+ * Интерфейс показа уведомления: реализует :app (канал по [ReminderLogic.channelFor],
+ * клик → Дневник для dinner_log / диалог «Взвеситься» для weigh_in, нейтральные
+ * заголовки ТЗ §4.15, POST_NOTIFICATIONS-гейт).
  */
 fun interface ReminderNotifier {
     fun show(kind: ReminderKind)
 }
 
-/** Проводка периодических воркеров напоминаний (вызывает :app: при старте и при смене настроек). */
+/** Проводка напоминаний (вызывает :app: при старте и при смене настроек). */
 object ReminderScheduler {
 
     /** Устанавливает :app до первого [schedule]. */
@@ -83,14 +96,16 @@ object ReminderScheduler {
     var notifier: ReminderNotifier? = null
 
     /**
-     * Постановка/пересчёт расписания вида [kind] (идемпотентно):
-     * UPDATE перезаписывает период по актуальной настройке (ТЗ §4.15 «при смене
-     * времени — пересчёт расписания»). Выключенное напоминание — cancel.
+     * Постановка/пересчёт расписания вида [kind] (идемпотентно): периодический
+     * воркер — UPDATE (резерв), поверх — exact-аларм на ближайшую точку
+     * (§C-2 гибрид; без гранта exact — тихая деградация, periodic остаётся).
+     * Выключенное напоминание — cancel того и другого.
      */
     fun schedule(context: Context, kind: ReminderKind, enabled: Boolean, timeLocal: String?) {
         val wm = WorkManager.getInstance(context)
         if (!enabled) {
             wm.cancelUniqueWork(kind.dbKey)
+            ReminderAlarm.cancel(context, kind)
             return
         }
         // timeLocal участвует в idempotency-ключе лишь опосредованно: период фиксирован
@@ -103,10 +118,12 @@ object ReminderScheduler {
             )
             .build()
         wm.enqueueUniquePeriodicWork(kind.dbKey, ExistingPeriodicWorkPolicy.UPDATE, request)
+        ReminderAlarm.scheduleAtNextTrigger(context, kind, timeLocal)
     }
 
     fun cancel(context: Context, kind: ReminderKind) {
         WorkManager.getInstance(context).cancelUniqueWork(kind.dbKey)
+        ReminderAlarm.cancel(context, kind)
     }
 
     /** Задержка до ближайшего срабатывания (чистая [nextTriggerMs]). */
@@ -116,7 +133,7 @@ object ReminderScheduler {
         return (next - System.currentTimeMillis()).coerceAtLeast(0L)
     }
 
-    /** Дефолтная постановка обеих строк ТЗ §4.15 (dinner_log 21:30, weigh_in 08:00). */
+    /** Дефолтная постановка всех строк ТЗ §4.15 + §C-3 (четыре вида). */
     fun scheduleDefaults(context: Context, store: ReminderStore) {
         for (kind in ReminderKind.entries) {
             val row = store.find(kind)

@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -31,20 +33,25 @@ import androidx.compose.ui.text.style.TextAlign
 import ru.myfit.model.MealType
 import ru.myfit.nutrition.DayTotals
 import ru.myfit.ui.LocalMfPalette
+import ru.myfit.ui.MfDonutChip
 import ru.myfit.ui.MfGlyph
 import ru.myfit.ui.MfIcon
 import ru.myfit.ui.MfRadius
 import ru.myfit.ui.MfSize
 import ru.myfit.ui.MfSpace
 import ru.myfit.ui.MfText
+import ru.myfit.ui.MfType
 import ru.myfit.ui.glassCard
+import ru.myfit.ui.glassIconPlaque
 
 /**
- * Экран дневника (ТЗ §9.1.1, UI-DOC §3.1): кольцо ккал (факт/норма), Б/Ж/У,
- * секции приёмов пищи. Ключ дня («сегодня», сутки 04:00) вычисляет вызывающий
- * через DayBoundary и передаёт итоги — экран не знает про часы.
- * Список записей и переход по дням наращиваются далее; «+» секции открывает
- * подбор (лист «+» по §3.1 — M3 далее).
+ * Экран дневника (ТЗ §9.1.1, UI-DOC §3.1): шапка-дашборд AMENDMENTS-V1.3 A
+ * (приветствие по wall-clock, кольцо ккал (факт/норма), ряд чипов-пончиков
+ * ккал/Б/Ж/У «потреблено/осталось» + чип «нагрузка» шаги/цель с источником,
+ * ряд плашек Скан/Подбор/Взвеситься/Динамика), секции приёмов пищи.
+ * Ключ дня («сегодня», сутки 04:00) вычисляет вызывающий через DayBoundary и
+ * передаёт итоги — экран не знает про часы; приветствие — по wall-clock-часу
+ * (два разных часа, research §7).
  */
 
 @Composable
@@ -61,7 +68,24 @@ fun DiaryScreen(
     onOpenWeight: () -> Unit = {},
     // Ярлык «Динамика» (CHARTS-DESIGN §5): тап ведёт в оверлей графиков (:app).
     onOpenTrends: () -> Unit = {},
+    // ── AMENDMENTS-V1.3 A (шапка-дашборд): нормы Б/Ж/У целиком (раньше в
+    // экран обрезалось только targetKcal; <= 0 — норма не загружена, чип
+    // честно показывает факт без «остатка»). ────────────────────────────────
+    targetProteinG: Double = 0.0,
+    targetFatG: Double = 0.0,
+    targetCarbG: Double = 0.0,
+    // Шаги просматриваемого дня (steps_daily одним днём, TrendRepository):
+    // null — строки нет в БД/репозиторий не поднял — чип «нагрузка» не
+    // показывается (врать про ноль нельзя, research §3 «дыра C-4»).
+    stepsOfDay: Int? = null,
+    stepsSource: String? = null,
+    stepGoal: Int = DiaryScreenLogic.STEP_GOAL,
+    // Карточки доступа A-4: Скан/Подбор (Взвеситься/Динамика — существующие
+    // onWeighIn/onOpenTrends).
+    onScan: () -> Unit = {},
+    onLookup: () -> Unit = {},
 ) {
+    val palette = LocalMfPalette.current
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -69,6 +93,13 @@ fun DiaryScreen(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text("Дневник", style = MfText.headline)
+        Spacer(Modifier.height(MfSpace.s1))
+        // A-2: приветствие по wall-clock-часу (не по ключу дня DayBoundary).
+        Text(
+            DiaryScreenLogic.greetingForHour(java.time.LocalTime.now().hour),
+            style = MfText.bodyMedium,
+            color = Color(palette.onSurfaceVariant),
+        )
         Spacer(Modifier.height(MfSpace.s4))
         // §1.8 «стекло»: кольцо + Б/Ж/У — единый стеклянный блок.
         KcalRing(
@@ -81,6 +112,87 @@ fun DiaryScreen(
                 .glassCard()
                 .padding(MfSpace.s5),
         )
+        // A-3: ряд чипов-пончиков «потреблено/осталось» (ккал — компактное
+        // отражение числа кольца, не новый факт; FD-5 кольцо остаётся).
+        // horizontalScroll — FD-20: при fontScale 200 чипы не обрезаются.
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = MfSpace.s3)
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(MfSpace.s3),
+        ) {
+            val kcalRatio = if (targetKcal > 0) totals.kcal / targetKcal else 0.0
+            val kcalArc = when {
+                kcalRatio <= 0.8 -> Color(palette.kcalGood)
+                kcalRatio <= 1.0 -> Color(palette.kcalWarning)
+                else -> Color(palette.kcalOver)
+            }
+            MfDonutChip(
+                label = "ккал",
+                consumed = totals.kcal,
+                target = targetKcal,
+                arcColor = kcalArc,
+                overColor = Color(palette.kcalOver),
+                a11yLabel = "Калории: съедено ${totals.kcal.toInt()}, " +
+                    "норма ${targetKcal.toInt()}",
+            )
+            MfDonutChip(
+                label = "Б",
+                consumed = totals.proteinG,
+                target = targetProteinG,
+                arcColor = Color(palette.protein),
+                overColor = Color(palette.kcalOver),
+                a11yLabel = "Белки: съедено ${totals.proteinG.toInt()} г, " +
+                    "норма ${targetProteinG.toInt()} г",
+            )
+            MfDonutChip(
+                label = "Ж",
+                consumed = totals.fatG,
+                target = targetFatG,
+                arcColor = Color(palette.fat),
+                overColor = Color(palette.kcalOver),
+                a11yLabel = "Жиры: съедено ${totals.fatG.toInt()} г, " +
+                    "норма ${targetFatG.toInt()} г",
+            )
+            MfDonutChip(
+                label = "У",
+                consumed = totals.carbG,
+                target = targetCarbG,
+                arcColor = Color(palette.carbs),
+                overColor = Color(palette.kcalOver),
+                a11yLabel = "Углеводы: съедено ${totals.carbG.toInt()} г, " +
+                    "норма ${targetCarbG.toInt()} г",
+            )
+            // A-3/A-5 «нагрузка» v1 = шаги/цель (данные есть; тренировок нет —
+            // A-5). Дня нет в steps_daily — чип не показываем (не вралём).
+            if (stepsOfDay != null) {
+                MfDonutChip(
+                    label = "Нагрузка",
+                    consumed = stepsOfDay.toDouble(),
+                    target = stepGoal.toDouble(),
+                    arcColor = Color(palette.stepsAccent),
+                    overColor = Color(palette.kcalOver),
+                    subLabel = stepsSource?.let {
+                        DiaryScreenLogic.sourceLabelRu(it)
+                    },
+                    a11yLabel = "Шаги: $stepsOfDay из $stepGoal",
+                )
+            }
+        }
+        // A-4: карточки доступа — один ряд плашек glassIconPlaque (частотные
+        // входы; Сон/Вода/Тренировки не показываем — функциональности нет).
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = MfSpace.s4),
+            horizontalArrangement = Arrangement.spacedBy(MfSpace.s2),
+        ) {
+            AccessPlaque("Скан", MfGlyph.barcode, onClick = onScan, modifier = Modifier.weight(1f))
+            AccessPlaque("Подбор", MfGlyph.chat, onClick = onLookup, modifier = Modifier.weight(1f))
+            AccessPlaque("Взвеситься", MfGlyph.scale, onClick = onWeighIn, modifier = Modifier.weight(1f))
+            AccessPlaque("Динамика", MfGlyph.linechart, onClick = onOpenTrends, modifier = Modifier.weight(1f))
+        }
         // A-M4: строка веса под кольцом (тап уведомления weigh_in ведёт в
         // Дневник — кнопка «Взвеситься» достижима одним касанием).
         WeightDayRow(
@@ -260,6 +372,51 @@ private fun MacroLabel(letter: String, grams: Double) {
         style = MfText.labelInline,
         color = Color(LocalMfPalette.current.onSurfaceVariant),
     )
+}
+
+/**
+ * Плашка доступа шапки-дашборда (AMENDMENTS-V1.3 A-4): глиф ui3_* на
+ * glassIconPlaque + русская подпись, вся карточка — clickable (хит ≥ hitMin,
+ * §5.2). Четыре частотных входа ряда: Скан/Подбор/Взвеситься/Динамика.
+ */
+@Composable
+private fun AccessPlaque(
+    label: String,
+    glyph: Int,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val palette = LocalMfPalette.current
+    Column(
+        modifier = modifier
+            .heightIn(min = MfSize.hitMin)
+            .glassCard()
+            .clickable(onClick = onClick)
+            .padding(vertical = MfSpace.s2, horizontal = MfSpace.s1),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(MfSpace.s1),
+    ) {
+        Box(
+            modifier = Modifier
+                .size(MfSize.btnVisual)
+                .glassIconPlaque(plaque = MfSize.btnVisual),
+            contentAlignment = Alignment.Center,
+        ) {
+            MfGlyph(
+                glyph = glyph,
+                desc = label,
+                size = MfIcon.bar,
+                tint = Color(palette.primary),
+            )
+        }
+        Text(
+            text = label,
+            style = MfType.labelInline,
+            color = Color(palette.onSurfaceVariant),
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+        )
+    }
 }
 
 /**

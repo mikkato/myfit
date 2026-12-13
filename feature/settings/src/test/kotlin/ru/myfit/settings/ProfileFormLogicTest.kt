@@ -3,6 +3,7 @@ package ru.myfit.settings
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import ru.myfit.model.ActivityLevel
 import ru.myfit.model.ActivityType
@@ -180,5 +181,102 @@ class ProfileFormLogicTest {
         assertNull(ProfileFormLogic.mealsToJsonOrNull(emptyList()))
         val json = ProfileFormLogic.mealsToJsonOrNull(listOf("Борщ", "Плов"))
         assertEquals("""["Борщ","Плов"]""", json)
+    }
+
+    // ── Секция «Цели» (Поправки v1.3 §B-1): валидация полей + рекомендация ───
+
+    @Test
+    fun `validateGoals blank fields are nulls`() {
+        val d = ProfileFormLogic.validateGoals("", "", "")
+        assertNull(d.weightKg)
+        assertNull(d.kcal)
+        assertNull(d.burnKcal)
+    }
+
+    @Test
+    fun `validateGoals accepts comma decimals and bounds 20-400`() {
+        val d = ProfileFormLogic.validateGoals("78,5", "1850", "620")
+        assertEquals(78.5, d.weightKg!!, 1e-9)
+        assertEquals(1850, d.kcal)
+        assertEquals(620, d.burnKcal)
+        assertNull(ProfileFormLogic.validateGoals("19", "", "").weightKg)
+        assertNull(ProfileFormLogic.validateGoals("401", "", "").weightKg)
+        assertNull(ProfileFormLogic.validateGoals("", "abc", "").kcal)
+        assertNull(ProfileFormLogic.validateGoals("", "", "499").burnKcal)
+        assertNull(ProfileFormLogic.validateGoals("", "18.5", "").kcal) // дробные ккал — не целые
+    }
+
+    @Test
+    fun `suggestGoals needs weight and valid basics`() {
+        // Нет взвешивания — рекомендации нет (не падаем).
+        assertNull(
+            ProfileFormLogic.suggestGoals(
+                sex = Sex.FEMALE, birthDate = "1990-05-04", heightCmText = "170",
+                activity = ActivityLevel.LIGHT, goal = Goal.LOSS,
+                initial = null, lastWeightKg = null,
+                goalWeightText = "", stepsActiveKcal = 0, today = "2026-12-13",
+            ),
+        )
+        // Невалидные основные поля — тоже null.
+        assertNull(
+            ProfileFormLogic.suggestGoals(
+                sex = Sex.FEMALE, birthDate = "мусор", heightCmText = "170",
+                activity = ActivityLevel.LIGHT, goal = Goal.LOSS,
+                initial = null, lastWeightKg = 70.0,
+                goalWeightText = "", stepsActiveKcal = 0, today = "2026-12-13",
+            ),
+        )
+        val s = ProfileFormLogic.suggestGoals(
+            sex = Sex.FEMALE, birthDate = "1990-05-04", heightCmText = "170",
+            activity = ActivityLevel.LIGHT, goal = Goal.LOSS,
+            initial = null, lastWeightKg = 70.0,
+            goalWeightText = "65", stepsActiveKcal = 200, today = "2026-12-13",
+        )
+        assertNotNull(s)
+        assertEquals(65.0, s!!.targetWeightKg!!, 1e-9)
+        // Дельта цели LOSS = дефолт −15 (поле «Коррекция, %» не читается):
+        // BMR = 700 + 1062.5 − 180 − 161 = 1421.5; maint = 2203.325; target = 1872.8 → 1873
+        assertEquals(2203, s.maintainKcal)
+        assertEquals(1873, s.targetKcal)
+        assertTrue(s.targetKcal < s.maintainKcal)
+        assertTrue(s.notes.isEmpty()) // пол 1200 не нарушен, активные ккал есть
+    }
+
+    @Test
+    fun `suggestGoals ignores percent correction field`() {
+        // Правка владельца: рекомендации целей считаются от дефолта цели, а не
+        // от поля «Коррекция нормы, %»: MAINTAIN → дельта 0 → target == поддержание
+        // (если бы читался initial/поле −%, target уехал бы на 25 % ниже).
+        val loss = ProfileFormLogic.suggestGoals(
+            sex = Sex.FEMALE, birthDate = "1990-05-04", heightCmText = "170",
+            activity = ActivityLevel.LIGHT, goal = Goal.MAINTAIN,
+            initial = null, lastWeightKg = 70.0,
+            goalWeightText = "", stepsActiveKcal = 0, today = "2026-12-13",
+        )!!
+        assertEquals(loss.maintainKcal, loss.targetKcal)
+    }
+
+    @Test
+    fun `activityHelpRu covers all five levels in russian`() {
+        // Покрытие всех 5 уровней замороженной КФА-шкалы (правка владельца 13.12).
+        assertEquals(5, ActivityLevel.entries.size)
+        val texts = ActivityLevel.entries.associateWith { ProfileFormLogic.activityHelpRu(it) }
+        assertEquals(5, texts.values.distinct().size) // без дублей/заглушек
+        texts.forEach { (level, text) ->
+            assertTrue("${level.name}: пустой текст", text.isNotBlank())
+            assertTrue("${level.name}: нет отсылки к движению", text.contains("шагов") || text.contains("движения"))
+        }
+        // Риск опечатки в факторах замороженной шкалы: сверка множителей.
+        assertEquals(1.4, ActivityLevel.LOW.factor, 1e-9)
+        assertEquals(1.55, ActivityLevel.LIGHT.factor, 1e-9)
+        assertEquals(1.7, ActivityLevel.MODERATE.factor, 1e-9)
+        assertEquals(2.0, ActivityLevel.HIGH.factor, 1e-9)
+        assertEquals(2.4, ActivityLevel.VERY_HIGH.factor, 1e-9)
+    }
+
+    @Test
+    fun `formatKg drops trailing zero and uses comma`() {
+        assertEquals("75", formatKg(75.0))
+        assertEquals("75,5", formatKg(75.5))
     }
 }

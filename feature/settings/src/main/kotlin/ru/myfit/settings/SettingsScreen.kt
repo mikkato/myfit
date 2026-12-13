@@ -68,10 +68,22 @@ fun SettingsScreen(
     // зависит от :core:health — строки приходят как ReminderRowUi.
     dinnerReminder: ReminderRowUi = ReminderRowUi(false, "21:30"),
     weighInReminder: ReminderRowUi = ReminderRowUi(false, "08:00"),
+    // A-M4 D3 (AMENDMENTS-V1.3 §C-3): мягкие ритуалы — вода 15:00, движение 18:00.
+    waterReminder: ReminderRowUi = ReminderRowUi(false, "15:00"),
+    workoutReminder: ReminderRowUi = ReminderRowUi(false, "18:00"),
     onDinnerToggle: (Boolean) -> Unit = {},
     onWeighInToggle: (Boolean) -> Unit = {},
+    onWaterToggle: (Boolean) -> Unit = {},
+    onWorkoutToggle: (Boolean) -> Unit = {},
     onDinnerTime: (String) -> Unit = {},
     onWeighInTime: (String) -> Unit = {},
+    onWaterTime: (String) -> Unit = {},
+    onWorkoutTime: (String) -> Unit = {},
+    // §C-5 POST_NOTIFICATIONS: колбэк при включении ЛЮБОГО тумблера напоминания
+    // (первый запрос — здесь, не в онбординге). Сам системный запрос делает
+    // :app-родитель (launcher); тумблер при неотданном разрешении всё равно
+    // включает логику (уведомления молча не покажутся до гранта).
+    onRequestNotifications: () -> Unit = {},
     // M4-B Health Connect (ТЗ §6.1 Tier hc): строка «Здоровье (Health Connect)»
     // в «Активности», только если HC доступен на устройстве (:app поставляет
     // статус; запрос разрешений — launcher в :app, feature не знает про HC).
@@ -85,6 +97,12 @@ fun SettingsScreen(
         androidx.compose.runtime.mutableStateOf(false)
     }
     var weighInTimeDialog by androidx.compose.runtime.remember {
+        androidx.compose.runtime.mutableStateOf(false)
+    }
+    var waterTimeDialog by androidx.compose.runtime.remember {
+        androidx.compose.runtime.mutableStateOf(false)
+    }
+    var workoutTimeDialog by androidx.compose.runtime.remember {
         androidx.compose.runtime.mutableStateOf(false)
     }
     Column(
@@ -143,19 +161,48 @@ fun SettingsScreen(
 
         // A-M4 «Напоминания» (ТЗ §4.15, UI-DOC §8.6) — после «Активности»:
         // тумблер + time-chip (тап — диалог HH/ММ), формулировки нейтральные.
+        // §C-5: включение любого тумблера дёргает [onRequestNotifications]
+        // (первый запрос POST_NOTIFICATIONS делает :app-родитель).
         SettingsGroup {
             Text("Напоминания", style = MfText.titleMedium, modifier = Modifier.padding(bottom = MfSpace.s1))
             ReminderLine(
                 title = "Записать ужин",
                 row = dinnerReminder,
-                onToggle = onDinnerToggle,
+                onToggle = { want ->
+                    if (want) onRequestNotifications()
+                    onDinnerToggle(want)
+                },
                 onTimeTap = { dinnerTimeDialog = true },
             )
             ReminderLine(
                 title = "Данные на сегодня",
                 row = weighInReminder,
-                onToggle = onWeighInToggle,
+                onToggle = { want ->
+                    if (want) onRequestNotifications()
+                    onWeighInToggle(want)
+                },
                 onTimeTap = { weighInTimeDialog = true },
+            )
+            // §C-3 мягкие ритуалы (тихий канал, без давления).
+            ReminderLine(
+                title = "Напомнить про воду",
+                row = waterReminder,
+                glyph = MfGlyph.drop,
+                onToggle = { want ->
+                    if (want) onRequestNotifications()
+                    onWaterToggle(want)
+                },
+                onTimeTap = { waterTimeDialog = true },
+            )
+            ReminderLine(
+                title = "Время подвигаться",
+                row = workoutReminder,
+                glyph = MfGlyph.run,
+                onToggle = { want ->
+                    if (want) onRequestNotifications()
+                    onWorkoutToggle(want)
+                },
+                onTimeTap = { workoutTimeDialog = true },
             )
             Text(
                 "Не требуют интернета. Формулировки уведомлений нейтральные.",
@@ -249,6 +296,26 @@ fun SettingsScreen(
             },
         )
     }
+    if (waterTimeDialog) {
+        ReminderTimeDialog(
+            initial = waterReminder.timeLocal,
+            onDismiss = { waterTimeDialog = false },
+            onPick = {
+                onWaterTime(it)
+                waterTimeDialog = false
+            },
+        )
+    }
+    if (workoutTimeDialog) {
+        ReminderTimeDialog(
+            initial = workoutReminder.timeLocal,
+            onDismiss = { workoutTimeDialog = false },
+            onPick = {
+                onWorkoutTime(it)
+                workoutTimeDialog = false
+            },
+        )
+    }
 }
 
 /** Строка напоминания в UI (feature:settings не зависит от :core:health). */
@@ -265,6 +332,7 @@ fun ReminderLine(
     row: ReminderRowUi,
     onToggle: (Boolean) -> Unit,
     onTimeTap: () -> Unit,
+    glyph: Int? = null,
 ) {
     val palette = LocalMfPalette.current
     Row(
@@ -274,7 +342,7 @@ fun ReminderLine(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(MfSpace.s2),
     ) {
-        SettingsLeadingIcon(MfGlyph.bell)
+        SettingsLeadingIcon(glyph ?: MfGlyph.bell)
         Text(title, style = MfText.bodyLarge, modifier = Modifier.weight(1f))
         TextButton(
             onClick = onTimeTap,

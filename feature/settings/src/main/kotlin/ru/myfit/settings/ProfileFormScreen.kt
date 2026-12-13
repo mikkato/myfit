@@ -1,6 +1,7 @@
 package ru.myfit.settings
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,6 +27,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -44,7 +46,9 @@ import ru.myfit.model.Goal
 import ru.myfit.model.Profile
 import ru.myfit.model.SnackHabit
 import ru.myfit.model.Smoking
+import ru.myfit.model.ageYears
 import ru.myfit.model.Sex
+import ru.myfit.nutrition.GoalSuggestion
 import ru.myfit.ui.LocalMfPalette
 import ru.myfit.ui.MfGlyph
 import ru.myfit.ui.MfSize
@@ -52,6 +56,7 @@ import ru.myfit.ui.MfSpace
 import ru.myfit.ui.MfText
 import java.time.LocalDate
 import java.time.format.DateTimeParseException
+import kotlin.math.roundToInt
 import org.json.JSONArray
 import org.json.JSONException
 
@@ -82,6 +87,32 @@ fun ProfileFormScreen(
     onClearAvatar: () -> Unit = {},
     /** Русская строка ошибки установки фото (null — без ошибки). */
     avatarError: String? = null,
+    // ── Секция «Цели» (Поправки v1.3 §B-1): текущие значения целей для предзаполнения ──
+    /** profiles.goal_weight_kg (UPDATE-метод репозитория, не save()). */
+    initialGoalWeightKg: Double? = null,
+    /** SettingsKv goal_kcal_override_kcal (ProfileGoals в :core:data). */
+    initialGoalKcal: Int? = null,
+    /** SettingsKv goal_burn_override_kcal. */
+    initialGoalBurnKcal: Int? = null,
+    /** Активные ккал дня из steps_daily (nullable — в рекомендацию ляжет пометка). */
+    stepsActiveKcal: Int? = null,
+    /**
+     * Запись целей после успешного сохранения профиля (:app: profileExists
+     * гарантирован — save() отработал первым). Порядок вызовов: onSave →
+     * onSaveGoals → onSaved (цель веса — ProfileRepository.updateGoalWeight,
+     * ккал/затраты — ProfileGoals KV; §B-4).
+     */
+    onSaveGoals: (targetWeightKg: Double?, targetKcal: Int?, targetBurnKcal: Int?) -> Unit = { _, _, _ -> },
+    // ── Слот ИИ-уточнения (шаг 2, wire'ит :app; engine оттуда недоступен) ────
+    /** Русская строка-комментарий ИИ (null — слот не рисуется; офлайн — null). */
+    aiSuggestion: String? = null,
+    /**
+     * Тап «Принять» в слоте ИИ: форма подставляет рекомендации в поля и зовёт
+     * колбэк с локальными числами [targetKcal]/[burnKcal]; замыкание :app
+     * применяет собственные ИИ-числа через гейты §B-3 (propose ±20 %, пол)
+     * и пишет их в ProfileGoals. Молчаливой подмены чисел ИИ нет.
+     */
+    onApplyAi: ((targetKcal: Int, burnKcal: Int) -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val palette = LocalMfPalette.current
@@ -105,6 +136,14 @@ fun ProfileFormScreen(
     var sleepHours by rememberSaveable { mutableStateOf(initial?.sleepHours) }
     var foodDislikes by rememberSaveable { mutableStateOf(initial?.foodDislikes ?: "") }
     var mealDraft by rememberSaveable { mutableStateOf("") }
+    // ── Состояние секции «Цели» (v1.3 §B-1): numeric держим String-канонами ──
+    // heightCm/deltaPct (поверток-безопасность rememberSaveable); пустое = null.
+    var goalWeightText by rememberSaveable {
+        mutableStateOf(initialGoalWeightKg?.let { formatKg(it) } ?: "")
+    }
+    var goalKcalText by rememberSaveable { mutableStateOf(initialGoalKcal?.toString() ?: "") }
+    var goalBurnText by rememberSaveable { mutableStateOf(initialGoalBurnKcal?.toString() ?: "") }
+    var activityHelpOpen by rememberSaveable { mutableStateOf(false) }
     // Список блюд хранится склеенным по сепаратору — rememberSaveable без
     // listSaver (делегат MutableList не инферится compose-плагином).
     var mealsJoined by rememberSaveable {
@@ -214,6 +253,25 @@ fun ProfileFormScreen(
             color = Color(palette.onSurfaceVariant),
         )
         Text("Активность", style = MfText.titleMedium)
+        // ── «(?)» по правке владельца 13.12: текстовая кнопка (не Material-иконка),
+        //    тап — раскрывающаяся строка пояснений по каждому уровню КФА. ──────
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            TextButton(
+                onClick = { activityHelpOpen = !activityHelpOpen },
+                modifier = Modifier.heightIn(min = MfSize.hitMin),
+            ) {
+                Text(if (activityHelpOpen) "(?) — скрыть" else "(?) — что это?")
+            }
+        }
+        if (activityHelpOpen) {
+            ActivityLevel.entries.forEach { level ->
+                Text(
+                    "${level.labelRu} (×${level.factor}) — ${ProfileFormLogic.activityHelpRu(level)}",
+                    style = MfText.bodySmall,
+                    color = Color(palette.onSurfaceVariant),
+                )
+            }
+        }
         ActivityLevel.entries.forEach { level ->
             FilterChip(
                 selected = activity == level,
@@ -321,6 +379,90 @@ fun ProfileFormScreen(
             }) { Text("Добавить") }
         }
 
+        // ── Секция «Цели» (Поправки v1.3 §B-1): три nullable-поля + локальные
+        //    рекомендации GoalSuggestion (всегда, офлайн) + слот ИИ-уточнения ──
+        Text("Цели (необязательно)", style = MfText.titleMedium)
+        val goalsDraft = ProfileFormLogic.validateGoals(
+            weightText = goalWeightText, kcalText = goalKcalText, burnText = goalBurnText,
+        )
+        // Локальная рекомендация по ТЕКУЩИМ полям анкеты (не только initial):
+        // правки «Основные» сразу видны в подсказках. null — данных мало.
+        val suggestion = remember(
+            sex, birthDate, heightCm, activity, goal,
+            lastWeightKg, goalWeightText, stepsActiveKcal,
+        ) {
+            ProfileFormLogic.suggestGoals(
+                sex = sex, birthDate = birthDate, heightCmText = heightCm,
+                activity = activity, goal = goal,
+                initial = initial, lastWeightKg = lastWeightKg,
+                goalWeightText = goalWeightText, stepsActiveKcal = stepsActiveKcal,
+            )
+        }
+        GoalField(
+            label = "Целевой вес, кг",
+            value = goalWeightText,
+            onValueChange = { goalWeightText = it },
+            invalid = goalWeightText.isNotBlank() && goalsDraft.weightKg == null,
+            // Рекомендации «с нуля» для веса нет (цель задаёт пользователь);
+            // подсказка = принятое формой значение + безопасный темп/срок.
+            suggestion = suggestion?.targetWeightKg?.let { formatKg(it) },
+            suggestionSuffix = suggestion?.let { s ->
+                s.weeklyRateKg?.let {
+                    "темп $it кг/нед" + (s.weeksToTarget?.let { w -> ", срок $w нед" } ?: "")
+                }
+            },
+            onPickSuggestion = { suggestion?.targetWeightKg?.let { goalWeightText = formatKg(it) } },
+        )
+        GoalField(
+            label = "Целевая калорийность, ккал/сут",
+            value = goalKcalText,
+            onValueChange = { goalKcalText = it },
+            invalid = goalKcalText.isNotBlank() && goalsDraft.kcal == null,
+            suggestion = suggestion?.targetKcal?.toString(),
+            suggestionSuffix = suggestion?.maintainKcal?.let { "поддержание $it ккал" },
+            onPickSuggestion = { suggestion?.let { goalKcalText = it.targetKcal.toString() } },
+        )
+        GoalField(
+            label = "Целевые затраты, ккал/сут",
+            value = goalBurnText,
+            onValueChange = { goalBurnText = it },
+            invalid = goalBurnText.isNotBlank() && goalsDraft.burnKcal == null,
+            suggestion = suggestion?.burnKcal?.toString(),
+            suggestionSuffix = null,
+            onPickSuggestion = { suggestion?.let { goalBurnText = it.burnKcal.toString() } },
+        )
+        suggestion?.notes?.forEach { note ->
+            Text(
+                note,
+                style = MfText.bodySmall,
+                color = Color(palette.onSurfaceVariant),
+            )
+        }
+        if (aiSuggestion != null) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = MfSize.hitMin)
+                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(MfSpace.s2))
+                    .background(Color(palette.surfaceContainer))
+                    .padding(MfSpace.s3),
+                verticalArrangement = Arrangement.spacedBy(MfSpace.s1),
+            ) {
+                Text("Уточнение ИИ", style = MfText.titleMedium)
+                Text(aiSuggestion, style = MfText.bodyMedium)
+                if (onApplyAi != null && suggestion != null) {
+                    TextButton(
+                        onClick = {
+                            goalKcalText = suggestion.targetKcal.toString()
+                            goalBurnText = suggestion.burnKcal.toString()
+                            onApplyAi(suggestion.targetKcal, suggestion.burnKcal)
+                        },
+                        modifier = Modifier.heightIn(min = MfSize.hitMin),
+                    ) { Text("Принять") }
+                }
+            }
+        }
+
         // ── Единая кнопка сохранения: валидация только основных полей ────────
         if (error != null) {
             Text(error!!, style = MfText.bodySmall, color = Color(palette.bannerErrText))
@@ -345,14 +487,71 @@ fun ProfileFormScreen(
                 )
                 if (profile == null) {
                     error = "Проверьте поля: дата ГГГГ-ММ-ДД, рост 100–250 см, дельта −25…+20."
+                } else if (goalWeightText.isNotBlank() && goalsDraft.weightKg == null) {
+                    error = "Проверьте целевой вес: число 20–400 кг."
+                } else if (goalKcalText.isNotBlank() && goalsDraft.kcal == null) {
+                    error = "Проверьте целевую калорийность: целое число ккал."
+                } else if (goalBurnText.isNotBlank() && goalsDraft.burnKcal == null) {
+                    error = "Проверьте целевые затраты: целое число ккал."
                 } else {
                     error = null
                     onSave(profile)
+                    // Цели — отдельным колбэком (§B-4): после save() профиль
+                    // точно есть, UPDATE goal_weight_kg и KV-запись безопасны.
+                    onSaveGoals(goalsDraft.weightKg, goalsDraft.kcal, goalsDraft.burnKcal)
                     onSaved()
                 }
             }) { Text("Сохранить") }
         }
         Spacer(Modifier.height(MfSpace.s6))
+    }
+}
+
+/**
+ * Поле цели (nullable) + строка-подсказка «Рекомендует приложение» (тап =
+ * подставить значение; подпись «по вашим параметрам»). hitMin — зона тапа
+ * подсказки (хит-зона UI-DOC §1). Числовая валидация — у вызывающего
+ * (`invalid` → красная подпись ошибки не нужна: единая строка error внизу).
+ */
+@Composable
+private fun GoalField(
+    label: String,
+    value: String,
+    onValueChange: (String) -> Unit,
+    invalid: Boolean,
+    suggestion: String?,
+    suggestionSuffix: String?,
+    onPickSuggestion: () -> Unit,
+) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        label = { Text(label) },
+        singleLine = true,
+        isError = invalid,
+        modifier = Modifier.fillMaxWidth(),
+    )
+    if (suggestion != null) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = MfSize.hitMin)
+                .clip(androidx.compose.foundation.shape.RoundedCornerShape(MfSpace.s2))
+                .clickable(onClick = onPickSuggestion)
+                .padding(MfSpace.s1),
+        ) {
+            Text(
+                "Рекомендует приложение: $suggestion" +
+                    (suggestionSuffix?.let { " ($it)" } ?: ""),
+                style = MfText.bodySmall,
+                color = Color(LocalMfPalette.current.primary),
+            )
+            Text(
+                "по вашим параметрам",
+                style = MfText.bodySmall,
+                color = Color(LocalMfPalette.current.onSurfaceVariant),
+            )
+        }
     }
 }
 
@@ -506,7 +705,98 @@ object ProfileFormLogic {
         Goal.MAINTAIN -> 0
         Goal.GAIN -> 10
     }
+
+    /**
+     * Пояснение уровня КФА для кнопки «(?)» в анкете (правка владельца 13.12):
+     * что означает уровень в бытовых терминах + ориентир по шагам. Тексты
+     * русские, покрытие всех 5 уровней — host-тест (шаги: цель приложения
+     * 8000, ТЗ §9.1 — градации вокруг неё). Факторы — замороженная шкала
+     * ActivityLevel (1.4/1.55/1.7/2.0/2.4, Norms.kt:51-55).
+     */
+    fun activityHelpRu(level: ActivityLevel): String = when (level) {
+        ActivityLevel.LOW ->
+            "сидячая работа, почти нет движения, меньше ~4000 шагов в день"
+        ActivityLevel.LIGHT ->
+            "сидячая работа с короткими прогулками, ~4000–6000 шагов в день"
+        ActivityLevel.MODERATE ->
+            "активная работа или регулярные тренировки 2–3 раза в неделю, ~6000–9000 шагов"
+        ActivityLevel.HIGH ->
+            "физический труд или ежедневные тренировки, ~9000–12000 шагов в день"
+        ActivityLevel.VERY_HIGH ->
+            "тяжёлый физический труд или спортивная подготовка, больше ~12000 шагов"
+    }
+
+    /**
+     * Разбор трёх nullable-полей секции «Цели» (Поправки v1.3 §B-1).
+     * Пустая строка = null (цель снята). Целевой вес — 20..400 кг (CHECK
+     * weight_log схемы V01; запятая допустима как в WeightTrend.parseKg);
+     * ккал-поля — целые 500..10000 (пол РПП ниже не пускает и рекомендация,
+     * и нормы; верх — правдоподобный потолок). Неформат при НЕпустом вводе →
+     * соответствующее поле null (UI красит isError и блокит сохранение).
+     */
+    data class GoalsDraft(
+        val weightKg: Double?,
+        val kcal: Int?,
+        val burnKcal: Int?,
+    )
+
+    fun validateGoals(weightText: String, kcalText: String, burnText: String): GoalsDraft =
+        GoalsDraft(
+            weightKg = weightText.trim().takeIf { it.isNotEmpty() }?.let { raw ->
+                raw.replace(',', '.').toDoubleOrNull()?.takeIf { it in 20.0..400.0 }
+            },
+            kcal = parseKcal(kcalText),
+            burnKcal = parseKcal(burnText),
+        )
+
+    private fun parseKcal(raw: String): Int? =
+        raw.trim().takeIf { it.isNotEmpty() }?.toIntOrNull()?.takeIf { it in 500..10000 }
+
+    /**
+     * Локальная рекомендация по текущим полям формы ([GoalSuggestion.suggest],
+     * Поправки v1.3 §B-2 + правка владельца 13.12: цели — ТОЛЬКО абсолютные
+     * значения). Процентная дельта (поле «Коррекция нормы, %») в контуре целей
+     * НЕ участвует — для расчёта берётся дефолт цели LOSS −15 / MAINTAIN 0 /
+     * GAIN +10 (ТЗ §4.8), вывод — абсолютные ккал/сут и кг. Поле «Коррекция»
+     * в «Основных» живёт своей жизнью (save() пишет его как есть).
+     * null — данных мало: нет взвешивания или основные поля ещё невалидны.
+     */
+    fun suggestGoals(
+        sex: Sex,
+        birthDate: String,
+        heightCmText: String,
+        activity: ActivityLevel,
+        goal: Goal,
+        initial: Profile?,
+        lastWeightKg: Double?,
+        goalWeightText: String,
+        stepsActiveKcal: Int?,
+        today: String = LocalDate.now().toString(),
+    ): GoalSuggestion? {
+        if (lastWeightKg == null) return null
+        val profile = buildProfile(
+            sex = sex, birthDate = birthDate, heightCmText = heightCmText,
+            activity = activity, goal = goal,
+            deltaPctText = defaultDeltaPct(goal).toString(),
+            initial = initial, nowMs = 0L,
+        ) ?: return null
+        val age = runCatching { ageYears(profile.birthDate, today) }.getOrNull() ?: return null
+        val targetW = goalWeightText.trim().takeIf { it.isNotEmpty() }
+            ?.replace(',', '.')?.toDoubleOrNull()?.takeIf { it in 20.0..400.0 }
+        return GoalSuggestion.suggest(
+            profile = profile,
+            weightKg = lastWeightKg,
+            ageYears = age,
+            targetWeightKg = targetW,
+            stepsActiveKcal = stepsActiveKcal,
+        )
+    }
 }
+
+/** Ккг-число без хвостового «.0» (75.0 → «75», 75.5 → «75,5» — русская запятая). */
+internal fun formatKg(value: Double): String =
+    if (value == value.roundToInt().toDouble()) value.roundToInt().toString()
+    else value.toString().replace('.', ',')
 
 private val Goal.labelRu: String
     get() = when (this) {

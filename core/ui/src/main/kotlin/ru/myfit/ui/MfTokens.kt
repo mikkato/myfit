@@ -102,6 +102,11 @@ object MfSize {
     // паддингов, потому и крупнее визуала-вектора 40.
     val tabIcon = 27.dp
     val avatarIcon = 36.dp
+    // AMENDMENTS-V1.3 A-3 (новые поля, существующие не меняются): чип-пончик
+    // MfDonutChip — диаметр кольца и его stroke. Визуал масштабируется вызывающим
+    // по той же доктрине, что кольцо: ×min(fontScale, 1.5).
+    val chipDonutD = 44.dp
+    val chipDonutStroke = 4.dp
 }
 
 /**
