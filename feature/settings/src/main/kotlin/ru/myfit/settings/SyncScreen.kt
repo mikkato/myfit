@@ -227,7 +227,7 @@ fun SyncScreen(
             .verticalScroll(rememberScrollState())
             .padding(horizontal = MfSpace.s4)
             .padding(bottom = MfSize.scrollBottomFab),
-        verticalArrangement = Arrangement.spacedBy(MfSpace.s3),
+        verticalArrangement = Arrangement.spacedBy(MfSpace.s2),
     ) {
         // Вводная + R10 («без дополнительного шифрования» — дословно, §5.3).
         Text(

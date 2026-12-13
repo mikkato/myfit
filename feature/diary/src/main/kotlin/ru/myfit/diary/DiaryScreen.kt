@@ -191,7 +191,7 @@ fun DiaryScreen(
             targetCarbG = targetCarbG,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = MfSpace.s3)
+                .padding(top = MfSpace.s2)
                 .glassCard()
                 .padding(MfSpace.s4),
         )
@@ -202,7 +202,7 @@ fun DiaryScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(IntrinsicSize.Min)
-                .padding(top = MfSpace.s3),
+                .padding(top = MfSpace.s2),
             horizontalArrangement = Arrangement.spacedBy(MfSpace.s2),
         ) {
             ActivityTile(
@@ -238,7 +238,7 @@ fun DiaryScreen(
                 weekSteps = weekSteps,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = MfSpace.s3),
+                    .padding(top = MfSpace.s2),
             )
         }
         // f/g) Нижний ряд: Вода (узкая) + Приёмы пищи 2x2 (широкая).
@@ -248,7 +248,7 @@ fun DiaryScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(IntrinsicSize.Min)
-                .padding(top = MfSpace.s3),
+                .padding(top = MfSpace.s2),
             horizontalArrangement = Arrangement.spacedBy(MfSpace.s2),
         ) {
             WaterCard(
@@ -273,7 +273,7 @@ fun DiaryScreen(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = MfSpace.s3)
+                .padding(top = MfSpace.s2)
                 .glassCard()
                 .heightIn(min = MfSize.rowListMin)
                 .clickable(onClick = onOpenTrends)
@@ -296,8 +296,7 @@ fun DiaryScreen(
                 )
             }
         }
-        // §1.8 «воздух»: ритм секций увеличен (s6→s6+s2=s8 под первым блоком).
-        Spacer(Modifier.height(MfSpace.s8))
+        // Приёмы пищи: первый MealSection сам даёт зазор s2 — Spacer не нужен.
         MealSection(MealType.BREAKFAST, kcal = 0.0, isEmpty = true, onAdd = { onAddMeal(MealType.BREAKFAST) })
         MealSection(MealType.LUNCH, kcal = 0.0, isEmpty = true, onAdd = { onAddMeal(MealType.LUNCH) })
         MealSection(MealType.DINNER, kcal = 0.0, isEmpty = true, onAdd = { onAddMeal(MealType.DINNER) })
@@ -841,12 +840,11 @@ fun MealSection(
     onAdd: () -> Unit = {},
 ) {
     val palette = LocalMfPalette.current
-    // §1.8 «стекло + воздух»: стеклянная подложка (glassCard) вместо Card с
-    // бордером; межсекционный отступ s1→s3 (+s2), внутренние паддинги +s1.
+    // Ритм карточек выровнен: единый зазор s2 (8) сверху, без двойного отступа.
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = MfSpace.s3)
+            .padding(top = MfSpace.s2)
             .glassCard(),
     ) {
         Row(
@@ -929,7 +927,7 @@ fun WeightDayRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = MfSpace.s3)
+            .padding(top = MfSpace.s2)
             .glassCard()
             .heightIn(min = MfSize.rowListMin)
             .padding(horizontal = MfSpace.s4, vertical = MfSpace.s2),

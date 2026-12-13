@@ -96,7 +96,7 @@ fun TrendsScreen(
             .verticalScroll(rememberScrollState())
             .padding(horizontal = MfSpace.s4)
             .padding(bottom = MfSize.scrollBottomFab),
-        verticalArrangement = Arrangement.spacedBy(MfSpace.s3),
+        verticalArrangement = Arrangement.spacedBy(MfSpace.s2),
     ) {
         TrendTabs(selected = selectedTab, onSelect = onTab)
         MfRangeChips(selectedDays = rangeDays, onSelect = onRange)

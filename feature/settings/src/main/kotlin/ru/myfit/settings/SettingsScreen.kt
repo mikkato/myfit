@@ -315,7 +315,6 @@ fun SettingsScreen(
             )
         }
 
-        Spacer(Modifier.height(MfSpace.s2))
         // «О программе» — отдельная стеклянная карточка; тап открывает
         // полноэкранный оверлей (:app) с версиями/обновлением/системой.
         SettingsGroup {
@@ -508,7 +507,7 @@ private fun SettingsGroup(content: @Composable androidx.compose.foundation.layou
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = MfSpace.s2)
+            .padding(top = MfSpace.s2)
             .glassCard()
             .padding(MfSpace.s5),
         verticalArrangement = Arrangement.spacedBy(MfSpace.s1),

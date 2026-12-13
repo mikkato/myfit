@@ -71,7 +71,7 @@ fun WeightScreen(
             .verticalScroll(rememberScrollState())
             // Под плавающим FAB (дашборд-норма 13.12).
             .padding(bottom = MfSize.scrollBottomFab),
-        verticalArrangement = Arrangement.spacedBy(MfSpace.s3),
+        verticalArrangement = Arrangement.spacedBy(MfSpace.s2),
     ) {
         // Чипы-переключатель окна (визуал chipVisual 32 в хите chipHit 48).
         Row(horizontalArrangement = Arrangement.spacedBy(MfSpace.s2)) {

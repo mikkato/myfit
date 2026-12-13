@@ -80,7 +80,7 @@ fun HuaweiImportScreen(
             .verticalScroll(rememberScrollState())
             .padding(horizontal = MfSpace.s4)
             .padding(bottom = MfSize.scrollBottomFab),
-        verticalArrangement = Arrangement.spacedBy(MfSpace.s3),
+        verticalArrangement = Arrangement.spacedBy(MfSpace.s2),
     ) {
         Text(
             "Выберите ZIP-архив полной выгрузки данных Huawei Health " +
