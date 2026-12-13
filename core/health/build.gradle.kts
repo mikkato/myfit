@@ -37,10 +37,14 @@ dependencies {
     compileOnly(libs.json)
     // M4 (ТЗ §6.1): Health Connect-клиент (Tier hc, Pixel-ветка).
     implementation(libs.health.connect)
+    // M4-fix: GDPR-ZIP Huawei Health бывает с паролем AES — zip4j (Apache-2.0).
+    implementation(libs.zip4j)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.json)
+    // Тесты AES-дампа пишут ZIP с паролем самим zip4j.
+    testImplementation(libs.zip4j)
     // Host-тесты state-store/импортёра на реальном SQLite поверх MyFitSchemaV01
     // (паттерн :core:data SchemaV01Test / :core:nutrition DiaryRepoTest).
     testImplementation(libs.sqlite.jdbc)

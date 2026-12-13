@@ -101,6 +101,22 @@ class AppContainer(private val app: Application) {
     suspend fun healthConnectGranted(): Boolean =
         runCatching { HealthConnectPermissions.hasPermissions(hcGateway) }.getOrDefault(false)
 
+    // M4.5 «Все данные телефона» (DATA-SOURCES §4.2): сон/витальные из HC в
+    // sleep_daily/vitals_daily. Рефрешер сам себя гейтит (HC недоступен / нет
+    // разрешений → 0, исключений наружу нет — §2.3).
+    val sleepRepository: ru.myfit.data.SleepRepository by lazy { ru.myfit.data.SleepRepository(dataGateway) }
+
+    val vitalsRepository: ru.myfit.data.VitalsRepository by lazy { ru.myfit.data.VitalsRepository(dataGateway) }
+
+    private val hcM45Refresher by lazy {
+        ru.myfit.health.HcDailyMetricsRefresher(hcGateway, sleepRepository, vitalsRepository)
+    }
+
+    /** Сон + витальные за сегодня/вчера из Health Connect (boot и после granting). */
+    fun refreshHcDailyMetrics() {
+        containerScope.launch { runCatching { hcM45Refresher.refreshHcDailyMetrics() } }
+    }
+
     // M3 «Данные» (ТЗ §9.1.5/§8.2): CRUD «Мои товаров» и MISS-очередь поверх
     // :core:data (дубль MissQueue см. KDoc MissQueueRepository — TODO родителю
     // там же: свести на один репозиторий).
@@ -193,13 +209,70 @@ class AppContainer(private val app: Application) {
      * последней записи веса, как в StepCounterService. Исключения импорта
      * (битый ZIP/JSON) не перехватывает — их маппит в русскую строку UI-слой.
      */
-    fun importHuaweiZip(input: java.io.InputStream): HuaweiHealthZipImporter.ImportReport {
-        val importer = HuaweiHealthZipImporter(healthGateway) {
-            runCatching { profileRepository.load() }.getOrNull()?.let {
-                HuaweiHealthZipImporter.ImportProfile(it.heightCm, lastWeightKg())
-            }
-        }
-        return importer.import(input)
+    fun importHuaweiZip(
+        input: java.io.InputStream,
+        password: String? = null,
+    ): HuaweiHealthZipImporter.ImportReport {
+        // M4.6 стык: суточные метрики дампа (сон/жир/SpO2/RHR) пишутся в те же
+        // sleep_daily/vitals_daily, provenance 'zip' (HC-рефрешер — 'hc'; HC-агрегат
+        // богаче стадийно, поэтому сон из ZIP не перезаписывает HC-строку, а
+        // заполняет только отсутствующие). Вода/стресс/HR-усреднения пока без
+        // колонок — остаются в ImportReport.metrics для UI.
+        val importer = HuaweiHealthZipImporter(
+            gateway = healthGateway,
+            profile = {
+                runCatching { profileRepository.load() }.getOrNull()?.let {
+                    HuaweiHealthZipImporter.ImportProfile(it.heightCm, lastWeightKg())
+                }
+            },
+            metricsWriter = ru.myfit.health.HuaweiMetricsWriter { m ->
+                runCatching {
+                    for ((day, s) in m.sleepByDay) {
+                        if (sleepRepository.forDay(day) == null) {
+                            val deep = s.deepMin.takeIf { it > 0 }?.toLong()
+                            val light = (s.shallowMin + s.napMin).takeIf { it > 0 }?.toLong()
+                            val rem = s.remMin.takeIf { it > 0 }?.toLong()
+                            val awake = s.awakeMin.takeIf { it > 0 }?.toLong()
+                            val duration = (deep ?: 0L) + (light ?: 0L) + (rem ?: 0L)
+                            if (duration > 0L || awake != null) {
+                                sleepRepository.upsert(
+                                    ru.myfit.data.SleepDay(day, duration, deep, light, rem, awake, null, null, "zip"),
+                                )
+                            }
+                        }
+                    }
+                    val days = buildSet {
+                        addAll(m.restingHeartRateByDay.keys)
+                        addAll(m.bodyFatPctByDay.keys)
+                        addAll(m.spo2ByDay.keys)
+                    }
+                    for (day in days) {
+                        val rhr = m.restingHeartRateByDay[day]
+                        val fat = m.bodyFatPctByDay[day]
+                        val spo2 = m.spo2ByDay[day]
+                        if (rhr == null && fat == null && spo2 == null) continue
+                        val old = vitalsRepository.forDay(day)
+                        // HC('hc') не перетираем; 'zip' дополняем пустые поля.
+                        if (old != null && old.source == "hc" && old.restingHr != null &&
+                            fat == null && spo2 == null
+                        ) continue
+                        vitalsRepository.upsert(
+                            ru.myfit.data.VitalsDay(
+                                day,
+                                restingHr = old?.restingHr ?: rhr?.toInt(),
+                                hrvMs = old?.hrvMs,
+                                spo2Avg = old?.spo2Avg ?: spo2,
+                                bodyFatPct = old?.bodyFatPct ?: fat,
+                                vo2Max = old?.vo2Max,
+                                heightCm = old?.heightCm,
+                                source = if (old?.source == "hc") "hc" else "zip",
+                            ),
+                        )
+                    }
+                }
+            },
+        )
+        return importer.import(input, password = password)
     }
 
     /**
@@ -263,6 +336,8 @@ class AppContainer(private val app: Application) {
         // M4-B: фоновый опрос Tier hc за сегодня (самогейтится доступностью HC —
         // на Huawei без GMS тихий no-op, §2.3).
         runCatching { refreshHcStepsToday() }
+        // M4.5: сон/витальные за сегодня-вчера (рефрешер тихий без HC/разрешений).
+        runCatching { refreshHcDailyMetrics() }
         // MCP-пресеты (ТЗ §6.3): ВкусВилл/ДаData, идемпотентно по url.
         runCatching { mcpRepository.prefillPresets() }
         // «Считать шаги» было включено до перезапуска — поднимаем сервис, если

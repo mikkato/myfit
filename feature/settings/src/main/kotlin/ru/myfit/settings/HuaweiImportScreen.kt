@@ -17,8 +17,14 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 import ru.myfit.ui.LocalMfPalette
 import ru.myfit.ui.MfRadius
 import ru.myfit.ui.MfSize
@@ -34,6 +40,10 @@ data class HuaweiImportSummary(
     val weightDays: Int,
     val recognizedFiles: List<String>,
     val unrecognized: List<String>,
+    /** Русские пометки импорта (÷100 калории, пропущенный .xls, битые файлы). */
+    val warnings: List<String> = emptyList(),
+    /** Краткая строка суточных метрик (сон/жир/SpO2) — сколько суток дополнено. */
+    val metricsLine: String? = null,
 )
 
 /**
@@ -45,8 +55,9 @@ data class HuaweiImportSummary(
  */
 @Composable
 fun HuaweiImportScreen(
-    /** ZIP выбран (ACTION_OPEN_DOCUMENT) — импорт запускает вызывающий. */
-    onPickZip: (Uri) -> Unit,
+    /** ZIP выбран (ACTION_OPEN_DOCUMENT) — импорт запускает вызывающий;
+     *  второй параметр — пароль AES-дампа (Huawei присылает его письмом), null/пусто — без пароля. */
+    onPickZip: (Uri, String?) -> Unit,
     /** Идёт фоновый импорт — кнопка заблокирована, статус «Импорт…». */
     busy: Boolean,
     /** Русский статус/ошибка последней операции (null — ещё не запускали). */
@@ -56,10 +67,11 @@ fun HuaweiImportScreen(
     modifier: Modifier = Modifier,
 ) {
     val palette = LocalMfPalette.current
+    var password by rememberSaveable { mutableStateOf("") }
 
     val zipLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument(),
-    ) { uri -> uri?.let(onPickZip) }
+    ) { uri -> uri?.let { onPickZip(it, password.trim().ifEmpty { null }) } }
 
     Column(
         modifier = modifier
@@ -80,6 +92,18 @@ fun HuaweiImportScreen(
                 "записи, внесённые вручную, не перезаписываются.",
             style = MfText.bodyMedium,
             color = Color(palette.onSurfaceVariant),
+        )
+        // Пароль AES-дампа: Huawei присылает его письмом со ссылкой на выгрузку.
+        androidx.compose.material3.OutlinedTextField(
+            value = password,
+            onValueChange = { password = it },
+            label = { Text("Пароль архива (если прислан письмом)") },
+            singleLine = true,
+            enabled = !busy,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = MfSize.hitMin),
         )
         Button(
             onClick = { zipLauncher.launch(arrayOf("application/zip", "application/x-zip-compressed", "*/*")) },
@@ -125,6 +149,23 @@ fun HuaweiImportScreen(
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text("Распознано файлов", style = MfText.bodyMedium)
                     Text("${r.recognizedFiles.size}", style = MfText.numberTable)
+                }
+                r.metricsLine?.let { line ->
+                    Text(
+                        line,
+                        style = MfText.bodySmall,
+                        color = Color(palette.onSurfaceVariant),
+                    )
+                }
+            }
+            if (r.warnings.isNotEmpty()) {
+                // Русские пометки импорта (калории ÷100, пропущенная .xls-сводка).
+                r.warnings.forEach { w ->
+                    Text(
+                        w,
+                        style = MfText.bodySmall,
+                        color = Color(palette.onSurfaceVariant),
+                    )
                 }
             }
             if (r.unrecognized.isNotEmpty()) {

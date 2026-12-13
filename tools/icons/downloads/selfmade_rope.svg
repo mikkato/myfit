@@ -1,0 +1,11 @@
+<!-- Самоделка myfit v2: скакалка (rope). 24-грид, stroke 2.0, round cap/join.
+     Причина: tabler jump-rope не читается скакалкой (vision-проверка), MDI — fill-силуэт.
+     v2: широкая петля + явные ручки-штрихи под наклоном наружу. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
+  fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <!-- петля-дуга через почти всю ширину live-area -->
+  <path d="M6 14C6 4 18 4 18 14"/>
+  <!-- ручки: короче дуги, расходятся наружу вниз -->
+  <path d="M6 14L4.5 20"/>
+  <path d="M18 14L19.5 20"/>
+</svg>

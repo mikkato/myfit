@@ -25,6 +25,8 @@ zb = "3.2.1"
 healthConnect = "1.1.0"
 # Только host-тесты на реальном SQLite (ТЗ §11.1).
 sqliteJdbc = "3.41.2.2"
+# M4-fix: чтение GDPR-ZIP Huawei Health с паролем AES (net.lingala.zip4j, Apache-2.0).
+zip4j = "2.12.0"
 
 [libraries]
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "coreKtx" }
@@ -52,6 +54,7 @@ camera-view = { module = "androidx.camera:camera-view", version.ref = "camera" }
 zxing-cpp-android = { module = "io.github.zxing-cpp:android", version.ref = "zb" }
 health-connect = { module = "androidx.health.connect:connect-client", version.ref = "healthConnect" }
 sqlite-jdbc = { module = "org.xerial:sqlite-jdbc", version.ref = "sqliteJdbc" }
+zip4j = { module = "net.lingala.zip4j:zip4j", version.ref = "zip4j" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

@@ -233,6 +233,8 @@ fun MainScreen(
             hcGranted = withContext(Dispatchers.IO) { container.healthConnectGranted() }
         }
         container.refreshHcStepsToday()
+        // M4.5: те же granting-разрешения открывают сон/витальные — тянем их сразу.
+        container.refreshHcDailyMetrics()
     }
     LaunchedEffect(Unit) {
         hcAvailable = withContext(Dispatchers.IO) { container.healthConnectAvailable() }
@@ -776,7 +778,7 @@ fun MainScreen(
                     busy = huaweiBusy,
                     statusMessage = huaweiStatus,
                     report = huaweiReport,
-                    onPickZip = { uri ->
+                    onPickZip = { uri, password ->
                         huaweiBusy = true
                         huaweiStatus = null
                         huaweiReport = null
@@ -784,7 +786,7 @@ fun MainScreen(
                             val result = runCatching {
                                 val input = context.contentResolver.openInputStream(uri)
                                     ?: error("Не удалось открыть файл")
-                                input.use { container.importHuaweiZip(it) }
+                                input.use { container.importHuaweiZip(it, password) }
                             }
                             withContext(Dispatchers.Main) {
                                 huaweiBusy = false
@@ -795,6 +797,17 @@ fun MainScreen(
                                             weightDays = r.weightDays,
                                             recognizedFiles = r.recognizedFiles,
                                             unrecognized = r.unrecognized,
+                                            warnings = r.warnings,
+                                            metricsLine = r.metrics.let { m ->
+                                                val parts = buildList {
+                                                    if (m.sleepByDay.isNotEmpty()) add("сон: ${m.sleepByDay.size} сут.")
+                                                    if (m.bodyFatPctByDay.isNotEmpty()) add("жир: ${m.bodyFatPctByDay.size} сут.")
+                                                    if (m.spo2ByDay.isNotEmpty()) add("SpO2: ${m.spo2ByDay.size} сут.")
+                                                    if (m.workouts.isNotEmpty()) add("тренировок: ${m.workouts.size}")
+                                                }
+                                                parts.takeIf { it.isNotEmpty() }
+                                                    ?.joinToString(", ", "Метрики архива — ")
+                                            },
                                         )
                                         huaweiStatus = if (r.stepDays == 0 && r.weightDays == 0) {
                                             "В архиве не найдено записей шагов или веса."

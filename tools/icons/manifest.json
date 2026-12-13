@@ -1,0 +1,334 @@
+{
+  "schema": 1,
+  "date": "2026-12-13",
+  "licenses": {
+    "lucide": "ISC (c) Lucide Icons and Contributors, https://github.com/lucide-icons/lucide",
+    "tabler": "MIT (c) 2020-2026 Pawel Kuna, https://github.com/tabler/tabler-icons",
+    "selfmade": "myfit — собственная отрисовка по 24-гриду stroke 2.0, без заимствований"
+  },
+  "icons": {
+    "plate": {
+      "lib": "tabler",
+      "file": "outline/bowl.svg",
+      "dl": "tabler_bowl.svg",
+      "license": "MIT"
+    },
+    "chat": {
+      "lib": "tabler",
+      "file": "outline/message.svg",
+      "dl": "tabler_message.svg",
+      "license": "MIT"
+    },
+    "gear": {
+      "lib": "tabler",
+      "file": "outline/settings.svg",
+      "dl": "tabler_settings.svg",
+      "license": "MIT"
+    },
+    "barcode": {
+      "lib": "lucide",
+      "file": "scan-barcode.svg",
+      "dl": "lucide_scan-barcode.svg",
+      "license": "ISC"
+    },
+    "profile": {
+      "lib": "lucide",
+      "file": "circle-user.svg",
+      "dl": "lucide_circle-user.svg",
+      "license": "ISC"
+    },
+    "egg": {
+      "lib": "selfmade",
+      "file": "selfmade_egg.svg",
+      "dl": "selfmade_egg.svg",
+      "license": "myfit",
+      "note": "risky-лист: библиотечный egg = голый овал (2/5 читаемости), самоделка с бликом"
+    },
+    "salad": {
+      "lib": "lucide",
+      "file": "salad.svg",
+      "dl": "lucide_salad.svg",
+      "license": "ISC"
+    },
+    "steak": {
+      "lib": "lucide",
+      "file": "beef.svg",
+      "dl": "lucide_beef.svg",
+      "license": "ISC"
+    },
+    "apple": {
+      "lib": "lucide",
+      "file": "apple.svg",
+      "dl": "lucide_apple.svg",
+      "license": "ISC"
+    },
+    "plus": {
+      "lib": "lucide",
+      "file": "plus.svg",
+      "dl": "lucide_plus.svg",
+      "license": "ISC"
+    },
+    "steps": {
+      "lib": "lucide",
+      "file": "footprints.svg",
+      "dl": "lucide_footprints.svg",
+      "license": "ISC"
+    },
+    "scale": {
+      "lib": "lucide",
+      "file": "weight.svg",
+      "dl": "lucide_weight.svg",
+      "license": "ISC",
+      "note": "контракт: напольные весы, НЕ lucide scale (чашечные)"
+    },
+    "chip": {
+      "lib": "lucide",
+      "file": "cpu.svg",
+      "dl": "lucide_cpu.svg",
+      "license": "ISC",
+      "note": "контракт: только кремниевый cpu"
+    },
+    "sparkles": {
+      "lib": "lucide",
+      "file": "sparkles.svg",
+      "dl": "lucide_sparkles.svg",
+      "license": "ISC"
+    },
+    "moon": {
+      "lib": "lucide",
+      "file": "moon.svg",
+      "dl": "lucide_moon.svg",
+      "license": "ISC"
+    },
+    "glass": {
+      "lib": "lucide",
+      "file": "glass-water.svg",
+      "dl": "lucide_glass-water.svg",
+      "license": "ISC",
+      "note": "стакан с волной = вода (таблица 16)"
+    },
+    "flame": {
+      "lib": "lucide",
+      "file": "flame.svg",
+      "dl": "lucide_flame.svg",
+      "license": "ISC"
+    },
+    "target": {
+      "lib": "lucide",
+      "file": "target.svg",
+      "dl": "lucide_target.svg",
+      "license": "ISC"
+    },
+    "linechart": {
+      "lib": "lucide",
+      "file": "chart-line.svg",
+      "dl": "lucide_chart-line.svg",
+      "license": "ISC"
+    },
+    "barchart": {
+      "lib": "lucide",
+      "file": "chart-column.svg",
+      "dl": "lucide_chart-column.svg",
+      "license": "ISC"
+    },
+    "heart": {
+      "lib": "lucide",
+      "file": "heart.svg",
+      "dl": "lucide_heart.svg",
+      "license": "ISC"
+    },
+    "heart_ecg": {
+      "lib": "lucide",
+      "file": "heart-pulse.svg",
+      "dl": "lucide_heart-pulse.svg",
+      "license": "ISC",
+      "note": "составной смысл (сердце+ЭКГ) закрыт библиотечным heart-pulse"
+    },
+    "run": {
+      "lib": "lucide",
+      "file": "person-running.svg",
+      "dl": "lucide_person-running.svg",
+      "license": "ISC"
+    },
+    "camera": {
+      "lib": "lucide",
+      "file": "camera.svg",
+      "dl": "lucide_camera.svg",
+      "license": "ISC"
+    },
+    "calendar": {
+      "lib": "lucide",
+      "file": "calendar-days.svg",
+      "dl": "lucide_calendar-days.svg",
+      "license": "ISC"
+    },
+    "bell": {
+      "lib": "lucide",
+      "file": "bell.svg",
+      "dl": "lucide_bell.svg",
+      "license": "ISC"
+    },
+    "timer": {
+      "lib": "lucide",
+      "file": "timer.svg",
+      "dl": "lucide_timer.svg",
+      "license": "ISC",
+      "note": "контракт: timer=циферблат (lucide)"
+    },
+    "stopwatch": {
+      "lib": "tabler",
+      "file": "outline/stopwatch.svg",
+      "dl": "tabler_stopwatch.svg",
+      "license": "MIT",
+      "note": "контракт: stopwatch=корпус с кнопкой (tabler)"
+    },
+    "battery": {
+      "lib": "lucide",
+      "file": "battery-medium.svg",
+      "dl": "lucide_battery-medium.svg",
+      "license": "ISC",
+      "note": "контракт: ступенчатый заряд"
+    },
+    "trophy": {
+      "lib": "lucide",
+      "file": "trophy.svg",
+      "dl": "lucide_trophy.svg",
+      "license": "ISC"
+    },
+    "drop": {
+      "lib": "lucide",
+      "file": "droplet.svg",
+      "dl": "lucide_droplet.svg",
+      "license": "ISC"
+    },
+    "cup": {
+      "lib": "tabler",
+      "file": "outline/coffee.svg",
+      "dl": "tabler_coffee.svg",
+      "license": "MIT",
+      "note": "таблица слала в solar cup-hot (антирекомендация); tabler coffee = чашка с паром, 5/5 vision"
+    },
+    "watch": {
+      "lib": "tabler",
+      "file": "outline/device-watch.svg",
+      "dl": "tabler_device-watch.svg",
+      "license": "MIT"
+    },
+    "mappin": {
+      "lib": "lucide",
+      "file": "map-pin.svg",
+      "dl": "lucide_map-pin.svg",
+      "license": "ISC"
+    },
+    "mountain": {
+      "lib": "lucide",
+      "file": "mountain.svg",
+      "dl": "lucide_mountain.svg",
+      "license": "ISC"
+    },
+    "dumbbell": {
+      "lib": "lucide",
+      "file": "dumbbell.svg",
+      "dl": "lucide_dumbbell.svg",
+      "license": "ISC"
+    },
+    "kettlebell": {
+      "lib": "selfmade",
+      "file": "selfmade_kettlebell.svg",
+      "dl": "selfmade_kettlebell.svg",
+      "license": "myfit",
+      "note": "нет outline у Lucide/Tabler; MDI kettlebell — fill-силуэт; самоделка v2 (4/5 vision)"
+    },
+    "bike": {
+      "lib": "lucide",
+      "file": "bike.svg",
+      "dl": "lucide_bike.svg",
+      "license": "ISC",
+      "note": "lucide main ветка переименовала bike — взят из lucide-static (lucide-static v1.91)"
+    },
+    "swim": {
+      "lib": "lucide",
+      "file": "person-swimming.svg",
+      "dl": "lucide_person-swimming.svg",
+      "license": "ISC"
+    },
+    "rope": {
+      "lib": "selfmade",
+      "file": "selfmade_rope.svg",
+      "dl": "selfmade_rope.svg",
+      "license": "myfit",
+      "note": "tabler jump-rope нечитаем (vision), MDI fill; самоделка v2 (4/5)"
+    },
+    "meditate": {
+      "lib": "selfmade",
+      "file": "selfmade_meditate.svg",
+      "dl": "selfmade_meditate.svg",
+      "license": "myfit",
+      "note": "лотос: MDI только fill, Solar антирекомендован; самоделка v2 (4/5)"
+    },
+    "bread": {
+      "lib": "lucide",
+      "file": "croissant.svg",
+      "dl": "lucide_croissant.svg",
+      "license": "ISC"
+    },
+    "fish": {
+      "lib": "lucide",
+      "file": "fish.svg",
+      "dl": "lucide_fish.svg",
+      "license": "ISC"
+    },
+    "avocado": {
+      "lib": "lucide",
+      "file": "avocado.svg",
+      "dl": "lucide_avocado.svg",
+      "license": "ISC"
+    },
+    "carrot": {
+      "lib": "lucide",
+      "file": "carrot.svg",
+      "dl": "lucide_carrot.svg",
+      "license": "ISC"
+    },
+    "banana": {
+      "lib": "lucide",
+      "file": "banana.svg",
+      "dl": "lucide_banana.svg",
+      "license": "ISC"
+    },
+    "pie": {
+      "lib": "lucide",
+      "file": "chart-pie.svg",
+      "dl": "lucide_chart-pie.svg",
+      "license": "ISC",
+      "note": "таблица 47: официально диаграмма БЖУ = chart-pie"
+    },
+    "pizza": {
+      "lib": "lucide",
+      "file": "pizza.svg",
+      "dl": "lucide_pizza.svg",
+      "license": "ISC"
+    },
+    "plate_filled": {
+      "lib": "tabler",
+      "file": "filled/bowl.svg",
+      "dl": "tabler_bowl-filled.svg",
+      "license": "MIT",
+      "status": "filled"
+    },
+    "chat_filled": {
+      "lib": "tabler",
+      "file": "filled/message.svg",
+      "dl": "tabler_message-filled.svg",
+      "license": "MIT",
+      "status": "filled"
+    },
+    "gear_filled": {
+      "lib": "tabler",
+      "file": "filled/settings.svg",
+      "dl": "tabler_settings-filled.svg",
+      "license": "MIT",
+      "status": "filled"
+    }
+  }
+}

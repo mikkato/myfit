@@ -66,6 +66,12 @@ object MfGlyph {
     val banana: Int = UiR.drawable.ui3_banana
     val pie: Int = UiR.drawable.ui3_pie
     val pizza: Int = UiR.drawable.ui3_pizza
+    // Filled-двойники трёх табов нижней навигации (duum: неактивный — outline
+    // ui3_*, активный — ui3f_*; см. docs/research/2026-12-13-icon-style-research.md §4.1).
+    // Пак сгенерирован tools/icons (manifest.json), имена концептов сохранены.
+    val plateFilled: Int = UiR.drawable.ui3f_plate
+    val chatFilled: Int = UiR.drawable.ui3f_chat
+    val gearFilled: Int = UiR.drawable.ui3f_gear
 }
 
 /**

@@ -58,6 +58,7 @@ class SchemaV01Test {
                 "profiles", "norms_daily", "mcp_servers", "llm_endpoints",
                 "write_queue", "ai_messages", "step_counter_state",
                 "scan_miss_queue", "mf_reminders",
+                "sleep_daily", "vitals_daily", // M4.5 (DATA-SOURCES §4.2)
             )
             val missing = expected - tables
             assertTrue("нет таблиц: $missing", missing.isEmpty())
@@ -140,6 +141,15 @@ class SchemaV01Test {
             // sanity: ожидаемые новые объекты на месте
             assertTrue(first.containsKey("scan_miss_queue"))
             assertTrue(first.containsKey("mf_reminders"))
+            // M4.5: контракты колонок sleep_daily/vitals_daily на месте
+            assertTrue(first.getValue("sleep_daily") == listOf(
+                "day", "duration_min", "deep_min", "light_min", "rem_min",
+                "awake_min", "bed_time", "wake_time", "source",
+            ))
+            assertTrue(first.getValue("vitals_daily") == listOf(
+                "day", "resting_hr", "hrv_ms", "spo2_avg", "body_fat_pct",
+                "vo2max", "height_cm", "source",
+            ))
             assertTrue(first.getValue("body_photos").contains("prompt_ver"))
             // анкета владельца (v1.2, 13.12) — колонки profiles на месте
             assertTrue(first.getValue("profiles").containsAll(listOf(

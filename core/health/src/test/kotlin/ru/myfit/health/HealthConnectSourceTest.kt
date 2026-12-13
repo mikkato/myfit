@@ -161,16 +161,32 @@ class HealthConnectSourceTest {
     }
 }
 
-/** Гейт permissions-обёртки (чистая часть) и набора READ_STEPS + WRITE_WEIGHT. */
+/** Гейт permissions-обёртки (чистая часть) и полного набора M4+M4.5. */
 class HealthConnectPermissionsTest {
 
     private val readSteps = "android.permission.health.READ_STEPS"
     private val writeWeight = "android.permission.health.WRITE_WEIGHT"
+    private val readSleep = "android.permission.health.READ_SLEEP"
+    private val readRhr = "android.permission.health.READ_RESTING_HEART_RATE"
+    private val readHrv = "android.permission.health.READ_HEART_RATE_VARIABILITY"
+    private val readSpo2 = "android.permission.health.READ_OXYGEN_SATURATION"
+    private val readBodyFat = "android.permission.health.READ_BODY_FAT"
+    private val readVo2 = "android.permission.health.READ_VO2_MAX"
+    private val readHeight = "android.permission.health.READ_HEIGHT"
 
     @Test
-    fun `permission set is exactly read steps plus write weight`() {
-        assertEquals(setOf(readSteps, writeWeight), HealthConnectPermissions.permissions)
+    fun `permission set covers M4 core plus M4_5 reads`() {
+        // M4-ядро не поехало: шаги+вес всё ещё внутри (requestContract принимает
+        // произвольный Set<String> — расширение набора контракт переживает).
+        val core = setOf(readSteps, writeWeight)
+        assertTrue(HealthConnectPermissions.permissions.containsAll(core))
+        // M4.5 (DATA-SOURCES §4.2): имена констант сверены с HealthPermission 1.1.0.
+        val m45 = setOf(readSleep, readRhr, readHrv, readSpo2, readBodyFat, readVo2, readHeight)
+        assertTrue(HealthConnectPermissions.permissions.containsAll(m45))
+        assertEquals(core + m45, HealthConnectPermissions.permissions)
         assertEquals(setOf(readSteps), HealthConnectPermissions.readStepsPermissions)
+        assertEquals(setOf(readSleep), HealthConnectPermissions.readSleepPermissions)
+        assertEquals(m45 - readSleep, HealthConnectPermissions.readVitalsPermissions)
     }
 
     @Test
@@ -178,10 +194,22 @@ class HealthConnectPermissionsTest {
         val gw = FakeHcGateway().apply { granted = setOf(readSteps) }
         assertTrue(HealthConnectPermissions.hasReadSteps(gw))
         assertFalse(HealthConnectPermissions.hasPermissions(gw))
-        gw.granted = setOf(readSteps, writeWeight)
+        gw.granted = HealthConnectPermissions.permissions
         assertTrue(HealthConnectPermissions.hasPermissions(gw))
         gw.granted = emptySet()
         assertFalse(HealthConnectPermissions.hasReadSteps(gw))
+    }
+
+    @Test
+    fun `sleep and vitals gates open independently`() = runTest {
+        val gw = FakeHcGateway().apply { granted = setOf(readSleep) }
+        assertTrue(HealthConnectPermissions.hasReadSleep(gw))
+        assertFalse(HealthConnectPermissions.hasReadVitals(gw))
+        gw.granted = setOf(readRhr, readSpo2)
+        assertFalse(HealthConnectPermissions.hasReadVitals(gw))
+        assertEquals(setOf(readRhr, readSpo2), HealthConnectPermissions.grantedVitalsPermissions(gw))
+        gw.granted = HealthConnectPermissions.readVitalsPermissions
+        assertTrue(HealthConnectPermissions.hasReadVitals(gw))
     }
 }
 

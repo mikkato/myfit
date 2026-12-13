@@ -1,0 +1,257 @@
+=== plate ← tabler:outline/bowl.svg → ui3_plate.xml
+  гейт aapt2: aapt2 ok
+  гейт IoU: ui3_plate.xml 0.9969 0.0002 PASS
+  гейт cmp: cmp: идентично
+  ИТОГ: replaced
+=== chat ← tabler:outline/message.svg → ui3_chat.xml
+  гейт aapt2: aapt2 ok
+  гейт IoU: ui3_chat.xml 0.9989 0.0005 PASS
+  гейт cmp: cmp: идентично
+  ИТОГ: replaced
+=== gear ← tabler:outline/settings.svg → ui3_gear.xml
+  гейт aapt2: aapt2 ok
+  гейт IoU: ui3_gear.xml 0.9870 0.0113 PASS
+  гейт cmp: cmp: идентично
+  ИТОГ: replaced
+=== barcode ← lucide:scan-barcode.svg → ui3_barcode.xml
+  гейт aapt2: aapt2 ok
+  гейт IoU: ui3_barcode.xml 0.9989 0.0002 PASS
+  гейт cmp: cmp: идентично
+  ИТОГ: replaced
+=== profile ← lucide:circle-user.svg → ui3_profile.xml
+  гейт aapt2: aapt2 ok
+  гейт IoU: ui3_profile.xml 0.9973 0.0003 PASS
+  гейт cmp: cmp: идентично
+  ИТОГ: replaced
+=== egg ← selfmade:selfmade_egg.svg → ui3_egg.xml
+  гейт aapt2: aapt2 ok
+  гейт IoU: ui3_egg.xml 0.9904 0.0041 PASS
+  гейт cmp: cmp: идентично
+  ИТОГ: replaced
+=== salad ← lucide:salad.svg → ui3_salad.xml
+  гейт aapt2: aapt2 ok
+  гейт IoU: ui3_salad.xml 0.9976 0.0002 PASS
+  гейт cmp: cmp: идентично
+  ИТОГ: replaced
+=== steak ← lucide:beef.svg → ui3_steak.xml
+  гейт aapt2: aapt2 ok
+  гейт IoU: ui3_steak.xml 0.9827 0.0003 PASS
+  гейт cmp: cmp: идентично
+  ИТОГ: replaced
+=== apple ← lucide:apple.svg → ui3_apple.xml
+  гейт aapt2: aapt2 ok
+  гейт IoU: ui3_apple.xml 0.9976 0.0002 PASS
+  гейт cmp: cmp: идентично
+  ИТОГ: replaced
+=== plus ← lucide:plus.svg → ui3_plus.xml
+  гейт aapt2: aapt2 ok
+  гейт IoU: ui3_plus.xml 0.9998 0.0002 PASS
+  гейт cmp: cmp: идентично
+  ИТОГ: replaced
+=== steps ← lucide:footprints.svg → ui3_steps.xml
+  гейт aapt2: aapt2 ok
+  гейт IoU: ui3_steps.xml 0.9815 0.0043 PASS
+  гейт cmp: cmp: идентично
+  ИТОГ: replaced
+=== scale ← lucide:weight.svg → ui3_scale.xml
+  гейт aapt2: aapt2 ok
+  гейт IoU: ui3_scale.xml 0.9985 0.0002 PASS
+  гейт cmp: cmp: идентично
+  ИТОГ: replaced
+=== chip ← lucide:cpu.svg → ui3_chip.xml
+  гейт aapt2: aapt2 ok
+  гейт IoU: ui3_chip.xml 0.9992 0.0002 PASS
+  гейт cmp: cmp: идентично
+  ИТОГ: replaced
+=== sparkles ← lucide:sparkles.svg → ui3_sparkles.xml
+  гейт aapt2: aapt2 ok
+  гейт IoU: ui3_sparkles.xml 0.9969 0.0013 PASS
+  гейт cmp: cmp: идентично
+  ИТОГ: replaced
+=== moon ← lucide:moon.svg → ui3_moon.xml
+  гейт aapt2: aapt2 ok
+  гейт IoU: ui3_moon.xml 0.9954 0.0013 PASS
+  гейт cmp: cmp: идентично
+  ИТОГ: replaced
+=== glass ← lucide:glass-water.svg → ui3_glass.xml
+  гейт aapt2: aapt2 ok
+  гейт IoU: ui3_glass.xml 0.9976 0.0017 PASS
+  гейт cmp: cmp: идентично
+  ИТОГ: replaced
+=== flame ← lucide:flame.svg → ui3_flame.xml
+  гейт aapt2: aapt2 ok
+  гейт IoU: ui3_flame.xml 0.9918 0.0037 PASS
+  гейт cmp: cmp: идентично
+  ИТОГ: replaced
+=== target ← lucide:target.svg → ui3_target.xml
+  гейт aapt2: aapt2 ok
+  гейт IoU: ui3_target.xml 0.9972 0.0008 PASS
+  гейт cmp: cmp: идентично
+  ИТОГ: replaced
+=== linechart ← lucide:chart-line.svg → ui3_linechart.xml
+  гейт aapt2: aapt2 ok
+  гейт IoU: ui3_linechart.xml 0.9996 0.0001 PASS
+  гейт cmp: cmp: идентично
+  ИТОГ: replaced
+=== barchart ← lucide:chart-column.svg → ui3_barchart.xml
+  гейт aapt2: aapt2 ok
+  гейт IoU: ui3_barchart.xml 0.9995 0.0001 PASS
+  гейт cmp: cmp: идентично
+  ИТОГ: replaced
+=== heart ← lucide:heart.svg → ui3_heart.xml
+  гейт aapt2: aapt2 ok
+  гейт IoU: ui3_heart.xml 0.9917 0.0003 PASS
+  гейт cmp: cmp: идентично
+  ИТОГ: replaced
+=== heart_ecg ← lucide:heart-pulse.svg → ui3_heart_ecg.xml
+  гейт aapt2: aapt2 ok
+  гейт IoU: ui3_heart_ecg.xml 0.9948 0.0004 PASS
+  гейт cmp: cmp: идентично
+  ИТОГ: replaced
+=== run ← lucide:person-running.svg → ui3_run.xml
+  гейт aapt2: aapt2 ok
+  гейт IoU: ui3_run.xml 0.9983 0.0000 PASS
+  гейт cmp: cmp: идентично
+  ИТОГ: replaced
+=== camera ← lucide:camera.svg → ui3_camera.xml
+  гейт aapt2: aapt2 ok
+  гейт IoU: ui3_camera.xml 0.9978 0.0006 PASS
+  гейт cmp: cmp: идентично
+  ИТОГ: replaced
+=== calendar ← lucide:calendar-days.svg → ui3_calendar.xml
+  гейт aapt2: aapt2 ok
+  гейт IoU: ui3_calendar.xml 0.9990 0.0000 PASS
+  гейт cmp: cmp: идентично
+  ИТОГ: replaced
+=== bell ← lucide:bell.svg → ui3_bell.xml
+  гейт aapt2: aapt2 ok
+  гейт IoU: ui3_bell.xml 0.9838 0.0004 PASS
+  гейт cmp: cmp: идентично
+  ИТОГ: replaced
+=== timer ← lucide:timer.svg → ui3_timer.xml
+  гейт aapt2: aapt2 ok
+  гейт IoU: ui3_timer.xml 0.9973 0.0018 PASS
+  гейт cmp: cmp: идентично
+  ИТОГ: replaced
+=== stopwatch ← tabler:outline/stopwatch.svg → ui3_stopwatch.xml
+  гейт aapt2: aapt2 ok
+  гейт IoU: ui3_stopwatch.xml 0.9962 0.0007 PASS
+  гейт cmp: cmp: идентично
+  ИТОГ: replaced
+=== battery ← lucide:battery-medium.svg → ui3_battery.xml
+  гейт aapt2: aapt2 ok
+  гейт IoU: ui3_battery.xml 0.9988 0.0005 PASS
+  гейт cmp: cmp: идентично
+  ИТОГ: replaced
+=== trophy ← lucide:trophy.svg → ui3_trophy.xml
+  гейт aapt2: aapt2 ok
+  гейт IoU: ui3_trophy.xml 0.9984 0.0007 PASS
+  гейт cmp: cmp: идентично
+  ИТОГ: replaced
+=== drop ← lucide:droplet.svg → ui3_drop.xml
+  гейт aapt2: aapt2 ok
+  гейт IoU: ui3_drop.xml 0.9906 0.0008 PASS
+  гейт cmp: cmp: идентично
+  ИТОГ: replaced
+=== cup ← tabler:outline/coffee.svg → ui3_cup.xml
+  гейт aapt2: aapt2 ok
+  гейт IoU: ui3_cup.xml 0.9971 0.0001 PASS
+  гейт cmp: cmp: идентично
+  ИТОГ: replaced
+=== watch ← tabler:outline/device-watch.svg → ui3_watch.xml
+  гейт aapt2: aapt2 ok
+  гейт IoU: ui3_watch.xml 0.9987 0.0008 PASS
+  гейт cmp: cmp: идентично
+  ИТОГ: replaced
+=== mappin ← lucide:map-pin.svg → ui3_mappin.xml
+  гейт aapt2: aapt2 ok
+  гейт IoU: ui3_mappin.xml 0.9823 0.0008 PASS
+  гейт cmp: cmp: идентично
+  ИТОГ: replaced
+=== mountain ← lucide:mountain.svg → ui3_mountain.xml
+  гейт aapt2: aapt2 ok
+  гейт IoU: ui3_mountain.xml 0.9972 0.0003 PASS
+  гейт cmp: cmp: идентично
+  ИТОГ: replaced
+=== dumbbell ← lucide:dumbbell.svg → ui3_dumbbell.xml
+  гейт aapt2: aapt2 ok
+  гейт IoU: ui3_dumbbell.xml 0.9977 0.0013 PASS
+  гейт cmp: cmp: идентично
+  ИТОГ: replaced
+=== kettlebell ← selfmade:selfmade_kettlebell.svg → ui3_kettlebell.xml
+  гейт aapt2: aapt2 ok
+  гейт IoU: ui3_kettlebell.xml 0.9967 0.0000 PASS
+  гейт cmp: cmp: идентично
+  ИТОГ: replaced
+=== bike ← lucide:bike.svg → ui3_bike.xml
+  гейт aapt2: aapt2 ok
+  гейт IoU: ui3_bike.xml 0.9973 0.0003 PASS
+  гейт cmp: cmp: идентично
+  ИТОГ: replaced
+=== swim ← lucide:person-swimming.svg → ui3_swim.xml
+  гейт aapt2: aapt2 ok
+  гейт IoU: ui3_swim.xml 0.9854 0.0046 PASS
+  гейт cmp: cmp: идентично
+  ИТОГ: replaced
+=== rope ← selfmade:selfmade_rope.svg → ui3_rope.xml
+  гейт aapt2: aapt2 ok
+  гейт IoU: ui3_rope.xml 0.9963 0.0024 PASS
+  гейт cmp: cmp: идентично
+  ИТОГ: replaced
+=== meditate ← selfmade:selfmade_meditate.svg → ui3_meditate.xml
+  гейт aapt2: aapt2 ok
+  гейт IoU: ui3_meditate.xml 0.9875 0.0026 PASS
+  гейт cmp: cmp: идентично
+  ИТОГ: replaced
+=== bread ← lucide:croissant.svg → ui3_bread.xml
+  гейт aapt2: aapt2 ok
+  гейт IoU: ui3_bread.xml 0.9971 0.0009 PASS
+  гейт cmp: cmp: идентично
+  ИТОГ: replaced
+=== fish ← lucide:fish.svg → ui3_fish.xml
+  гейт aapt2: aapt2 ok
+  гейт IoU: ui3_fish.xml 0.9800 0.0071 PASS
+  гейт cmp: cmp: идентично
+  ИТОГ: replaced
+=== avocado ← lucide:avocado.svg → ui3_avocado.xml
+  гейт aapt2: aapt2 ok
+  гейт IoU: ui3_avocado.xml 0.9943 0.0001 PASS
+  гейт cmp: cmp: идентично
+  ИТОГ: replaced
+=== carrot ← lucide:carrot.svg → ui3_carrot.xml
+  гейт aapt2: aapt2 ok
+  гейт IoU: ui3_carrot.xml 0.9979 0.0013 PASS
+  гейт cmp: cmp: идентично
+  ИТОГ: replaced
+=== banana ← lucide:banana.svg → ui3_banana.xml
+  гейт aapt2: aapt2 ok
+  гейт IoU: ui3_banana.xml 0.9860 0.0015 PASS
+  гейт cmp: cmp: идентично
+  ИТОГ: replaced
+=== pie ← lucide:chart-pie.svg → ui3_pie.xml
+  гейт aapt2: aapt2 ok
+  гейт IoU: ui3_pie.xml 0.9963 0.0005 PASS
+  гейт cmp: cmp: идентично
+  ИТОГ: replaced
+=== pizza ← lucide:pizza.svg → ui3_pizza.xml
+  гейт aapt2: aapt2 ok
+  гейт IoU: ui3_pizza.xml 0.9976 0.0002 PASS
+  гейт cmp: cmp: идентично
+  ИТОГ: replaced
+=== plate_filled ← tabler:filled/bowl.svg → ui3f_plate.xml
+  гейт aapt2: aapt2 ok
+  гейт IoU: ui3f_plate.xml 0.9998 0.0001 PASS
+  гейт cmp: cmp: идентично
+  ИТОГ: filled
+=== chat_filled ← tabler:filled/message.svg → ui3f_chat.xml
+  гейт aapt2: aapt2 ok
+  гейт IoU: ui3f_chat.xml 0.9998 0.0001 PASS
+  гейт cmp: cmp: идентично
+  ИТОГ: filled
+=== gear_filled ← tabler:filled/settings.svg → ui3f_gear.xml
+  гейт aapt2: aapt2 ok
+  гейт IoU: ui3f_gear.xml 0.9993 0.0003 PASS
+  гейт cmp: cmp: идентично
+  ИТОГ: filled
+
+СВОДКА: заменено outline = 48, filled = 3, kept_old = 0, всего записей = 51

@@ -21,7 +21,9 @@ class WeightToHealthConnectWriter(
     suspend fun writeWeight(kilograms: Double, time: Instant = Instant.now()): Boolean =
         try {
             if (!validateKilograms(kilograms)) return false
-            if (!HealthConnectPermissions.hasPermissions(gateway)) return false
+            // Гейт только WRITE_WEIGHT: полный набор (M4.5-чтения) не требуется —
+            // иначе отказ в сон/витальные ломал бы сохранение веса в HC.
+            if (!HealthConnectPermissions.hasWriteWeight(gateway)) return false
             gateway.insertWeight(kilograms, time)
             true
         } catch (ce: CancellationException) {

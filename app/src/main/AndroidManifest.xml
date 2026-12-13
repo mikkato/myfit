@@ -24,6 +24,16 @@
          READ_STEPS — Tier hc-агрегация шагов, WRITE_WEIGHT — вес→HC (WeightToHealthConnectWriter). -->
     <uses-permission android:name="android.permission.health.READ_STEPS" />
     <uses-permission android:name="android.permission.health.WRITE_WEIGHT" />
+    <!-- M4.5 «Все данные телефона» (DATA-SOURCES §4.2): read-only метрики.
+         Имена — фактические константы connect-client 1.1.0 (READ_OXYGEN_SATURATION,
+         READ_RESTING_HEART_RATE), сверены ребёнком по AAR через javap. -->
+    <uses-permission android:name="android.permission.health.READ_SLEEP" />
+    <uses-permission android:name="android.permission.health.READ_RESTING_HEART_RATE" />
+    <uses-permission android:name="android.permission.health.READ_HEART_RATE_VARIABILITY" />
+    <uses-permission android:name="android.permission.health.READ_OXYGEN_SATURATION" />
+    <uses-permission android:name="android.permission.health.READ_BODY_FAT" />
+    <uses-permission android:name="android.permission.health.READ_VO2_MAX" />
+    <uses-permission android:name="android.permission.health.READ_HEIGHT" />
 
     <!-- Health Connect виден с M1 (ТЗ §15): <queries> пакета нужно для
          HealthConnectClient.getSdkStatus() на Huawei-ветке; intent rationale —

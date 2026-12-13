@@ -1,0 +1,11 @@
+<!-- Самоделка myfit: яйцо (egg) — овал с бликом-вырезом. 24-грид, stroke 2.0, round cap/join.
+     Причина (risky-лист стиля-дока): lucide/tabler egg = голый овал, читается 2/5
+     (помидор/камень/капля — vision-проверка 2026-12-13). Блик-дуга слева вверху
+     снимает неоднозначность. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
+  fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <!-- форма яйца: верх уже низа -->
+  <path d="M12 2.5c3.3 0 6.5 5.2 6.5 10a6.5 6.5 0 0 1 -13 0c0-4.8 3.2-10 6.5-10z"/>
+  <!-- блик -->
+  <path d="M8.4 8.6c-.6 1.1-1 2.3-1.1 3.4"/>
+</svg>

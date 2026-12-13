@@ -342,5 +342,48 @@ object MyFitSchemaV01 {
             time_local  TEXT
         )
         """.trimIndent(),
+
+        // ── M4.5 sleep_daily — агрегат сна за сутки (DATA-SOURCES §4.2, read-only HC) ──
+        // КОМПОНОВОЧНЫЙ КОНТРАКТ КОЛОНОК (имена заморожены, проверяются
+        // SchemaV01Test и репозиториями): day (PK 'YYYY-MM-DD', сутки 04:00),
+        // duration_min, deep_min, light_min, rem_min, awake_min — минуты
+        // (INTEGER); NULL в deep/light/rem/awake = провайдер не дал стадии
+        // (graceful-деградация, ТЗ §2.3), 0 = стадии есть, но их не было.
+        // bed_time/wake_time — строки локального времени 'HH:mm' (отход/подъём),
+        // NULL = сессий не было. source — provenance ('hc', M4.6 добавит 'zip').
+        """
+        CREATE TABLE IF NOT EXISTS sleep_daily (
+            day          TEXT PRIMARY KEY,
+            duration_min INTEGER NOT NULL CHECK (duration_min >= 0),
+            deep_min     INTEGER,
+            light_min    INTEGER,
+            rem_min      INTEGER,
+            awake_min    INTEGER,
+            bed_time     TEXT,
+            wake_time    TEXT,
+            source       TEXT NOT NULL
+        )
+        """.trimIndent(),
+
+        // ── M4.5 vitals_daily — витальные за сутки (DATA-SOURCES §4.2) ────────────────
+        // КОНТРАКТ КОЛОНОК: day (PK 'YYYY-MM-DD'), resting_hr (INTEGER, уд/мин,
+        // последняя RestingHeartRate за окно), hrv_ms (REAL, средний RMSSD мс),
+        // spo2_avg (REAL, %), body_fat_pct (REAL, %, последний BodyFat за окно),
+        // vo2max (REAL, мл/кг/мин, последний Vo2Max за окно), height_cm (REAL,
+        // последний HeightRecord, snapshot в строку суток), source — provenance
+        // ('hc'). Любая NULL = разрешение/записи/провайдер отсутствую → null без
+        // исключения (§2.3); пустую строку (все NULL) рефрешер не пишет.
+        """
+        CREATE TABLE IF NOT EXISTS vitals_daily (
+            day           TEXT PRIMARY KEY,
+            resting_hr    INTEGER,
+            hrv_ms        REAL,
+            spo2_avg      REAL,
+            body_fat_pct  REAL,
+            vo2max        REAL,
+            height_cm     REAL,
+            source        TEXT NOT NULL
+        )
+        """.trimIndent(),
     )
 }

@@ -1,0 +1,6 @@
+# служебное окружение пайплайна (не артефакты)
+.venv/
+node_modules/
+.gate/
+err.log
+build_err.log

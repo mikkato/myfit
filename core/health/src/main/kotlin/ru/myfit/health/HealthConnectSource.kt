@@ -3,10 +3,19 @@ package ru.myfit.health
 import android.content.Context
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.PermissionController
+import androidx.health.connect.client.records.BodyFatRecord
+import androidx.health.connect.client.records.HeightRecord
+import androidx.health.connect.client.records.HeartRateVariabilityRmssdRecord
+import androidx.health.connect.client.records.OxygenSaturationRecord
+import androidx.health.connect.client.records.Record
+import androidx.health.connect.client.records.RestingHeartRateRecord
+import androidx.health.connect.client.records.SleepSessionRecord
 import androidx.health.connect.client.records.StepsRecord
+import androidx.health.connect.client.records.Vo2MaxRecord
 import androidx.health.connect.client.records.WeightRecord
 import androidx.health.connect.client.records.metadata.Metadata
 import androidx.health.connect.client.request.AggregateRequest
+import androidx.health.connect.client.request.ReadRecordsRequest
 import androidx.health.connect.client.time.TimeRangeFilter
 import androidx.health.connect.client.units.Mass
 import java.time.Instant
@@ -130,4 +139,84 @@ class AndroidHealthConnectGateway(context: Context) : HealthConnectGateway {
     /** Контракт запроса разрешений для registerForActivityResult (проводка :app). */
     fun requestPermissionsContract() =
         PermissionController.createRequestPermissionResultContract()
+
+    // ── M4.5 «Все данные телефона» (read-only, DATA-SOURCES §4.2) ────────────
+    // Все методы читают через readRecords с обходом пагинации; исключения не
+    // глотаются — контракт деградации у потребителей (pure-слой → null).
+
+    /** Полный обход постраничной выдачи readRecords (pageToken до конца). */
+    private suspend fun <T : Record> readAll(
+        recordType: kotlin.reflect.KClass<T>,
+        start: Instant,
+        end: Instant,
+    ): List<T> {
+        val out = mutableListOf<T>()
+        var page: String? = null
+        do {
+            val resp = client.readRecords(
+                ReadRecordsRequest(
+                    recordType = recordType,
+                    timeRangeFilter = TimeRangeFilter.between(start, end),
+                    pageToken = page,
+                ),
+            )
+            out += resp.records
+            page = resp.pageToken
+        } while (page != null)
+        return out
+    }
+
+    override suspend fun sleepSessions(start: Instant, end: Instant): List<HcSleepSession> =
+        readAll(SleepSessionRecord::class, start, end).map { rec ->
+            HcSleepSession(
+                start = rec.startTime,
+                end = rec.endTime,
+                stages = rec.stages.map { st ->
+                    HcSleepStageSegment(
+                        start = st.startTime,
+                        end = st.endTime,
+                        stage = when (st.stage) {
+                            SleepSessionRecord.STAGE_TYPE_AWAKE,
+                            SleepSessionRecord.STAGE_TYPE_AWAKE_IN_BED -> HcSleepStage.AWAKE
+                            SleepSessionRecord.STAGE_TYPE_LIGHT -> HcSleepStage.LIGHT
+                            SleepSessionRecord.STAGE_TYPE_DEEP -> HcSleepStage.DEEP
+                            SleepSessionRecord.STAGE_TYPE_REM -> HcSleepStage.REM
+                            else -> HcSleepStage.OTHER
+                        },
+                    )
+                },
+            )
+        }
+
+    override suspend fun restingHeartRate(start: Instant, end: Instant): Long? =
+        readAll(RestingHeartRateRecord::class, start, end)
+            .maxByOrNull { it.time }?.beatsPerMinute // последняя по времени запись окна
+
+    override suspend fun hrvAvgMillis(start: Instant, end: Instant): Double? =
+        readAll(HeartRateVariabilityRmssdRecord::class, start, end)
+            .takeIf { it.isNotEmpty() }
+            // NaN-значения (нет данных в сегменте) в среднее не попадают.
+            ?.map { it.heartRateVariabilityMillis }
+            ?.filter { !it.isNaN() && it > 0.0 }
+            ?.takeIf { it.isNotEmpty() }
+            ?.average()
+
+    override suspend fun spo2AvgPercent(start: Instant, end: Instant): Double? =
+        readAll(OxygenSaturationRecord::class, start, end)
+            .takeIf { it.isNotEmpty() }
+            ?.map { it.percentage.value }
+            ?.average()
+
+    override suspend fun latestBodyFatPercent(start: Instant, end: Instant): Double? =
+        readAll(BodyFatRecord::class, start, end)
+            .maxByOrNull { it.time }?.percentage?.value
+
+    override suspend fun latestVo2Max(start: Instant, end: Instant): Double? =
+        readAll(Vo2MaxRecord::class, start, end)
+            .maxByOrNull { it.time }?.vo2MillilitersPerMinuteKilogram
+
+    override suspend fun latestHeightCm(start: Instant, end: Instant): Double? =
+        readAll(HeightRecord::class, start, end)
+            .maxByOrNull { it.time }
+            ?.let { it.height.inMeters * 100.0 } // Length.inMeters → см (геттер getMeters, Kotlin-имя inMeters)
 }

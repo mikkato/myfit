@@ -1,0 +1,22 @@
+Golden-фикстуры GDPR-дампа Huawei Health для HuaweiHealthZipImporter
+====================================================================
+
+upstream_mit/
+  Структурные JSON-примеры (heartrate/sleep/sport_per_minute/weight_sample.json)
+  и LICENSE.upstream (MIT, Copyright (c) 2026 Jordy Thien) — репозиторий
+  https://github.com/JordyThien/Huawei-Health-Importer (MIT-лицензия
+  совместима; фикстуры использованы как эталон структуры записей
+  {type, appType, deviceCode, recordId, timeZone, samplePoints[...]}).
+
+build_golden.py
+  Детерминированная сборка core/health/src/test/resources/huawei_gdpr_golden.zip
+  по реальной схеме docs/DATA-SOURCES.md §2 (Health detail data & description
+  с samplePoints/epoch-ms/embedded-JSON; Sport per minute merged data с
+  триплицацией записей; Motion path detail data; SportsHealth .xls-сводка;
+  битый и пустой JSON). Запуск из корня репозитория:
+      python tests/golden/huawei/build_golden.py
+  Фикстура синтетическая (реальных персональных дампов в репозиторий не
+  кладём), структура и поля — 1:1 с реальным экспортом.
+
+Ожидаемые значения для теста — в комментариях build_golden.py и
+core/health/src/test/kotlin/ru/myfit/health/HuaweiHealthZipImporterTest.kt.
