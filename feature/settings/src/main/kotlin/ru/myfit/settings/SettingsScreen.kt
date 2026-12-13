@@ -315,14 +315,17 @@ fun SettingsScreen(
             )
         }
 
-        Spacer(Modifier.height(MfSpace.s8))
-        // «О программе» — отдельный полноэкранный оверлей (:app), не тело Настроек.
-        SettingsRow(
-            title = "О программе",
-            subtitle = "Версия " + aboutVersionName.ifBlank { "0.1.0" },
-            glyph = MfGlyph.help,
-            onClick = onOpenAbout,
-        )
+        Spacer(Modifier.height(MfSpace.s2))
+        // «О программе» — отдельная стеклянная карточка; тап открывает
+        // полноэкранный оверлей (:app) с версиями/обновлением/системой.
+        SettingsGroup {
+            SettingsRow(
+                title = "О программе",
+                subtitle = "Версия " + aboutVersionName.ifBlank { "0.1.0" },
+                glyph = MfGlyph.help,
+                onClick = onOpenAbout,
+            )
+        }
         Spacer(Modifier.height(MfSpace.s6))
     }
 
