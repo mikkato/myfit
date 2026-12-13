@@ -126,10 +126,12 @@ import java.time.LocalDateTime
 // MfGlyph (Icon тонирует ролью темы, §1.1); пиксель-арт myfit_ui_* из
 // интерфейса убраны. Плашки glassIconPlaque сохранены (§1.8).
 // Структура навигации (§3.0 FROZEN) не меняется.
-private enum class Tab(val label: String, val glyph: Int) {
-    DIARY("Дневник", MfGlyph.plate),
-    ASSISTANT("Ассистент", MfGlyph.chat),
-    SETTINGS("Настройки", MfGlyph.gear),
+private enum class Tab(val label: String, val glyph: Int, val glyphActive: Int) {
+    // Duum 13.12 (docs/research/2026-12-13-icon-style-research.md §4.1):
+    // неактивный таб — outline ui3_*, активный — filled ui3f_*.
+    DIARY("Дневник", MfGlyph.plate, MfGlyph.plateFilled),
+    ASSISTANT("Ассистент", MfGlyph.chat, MfGlyph.chatFilled),
+    SETTINGS("Настройки", MfGlyph.gear, MfGlyph.gearFilled),
 }
 
 private val TabSaver: Saver<Int, Int> = Saver(save = { it }, restore = { it })
@@ -1861,10 +1863,11 @@ private fun ScanFabNavigationBar(
                                 .glassIconPlaque(plaque = 40.dp),
                             contentAlignment = Alignment.Center,
                         ) {
-                            // ui2-глиф 27dp на плашке; активный — роль пилюли
-                            // onSecondaryContainer, неактивный — onSurfaceVariant.
+                            // ui3-глиф 27dp на плашке; активный — filled-двойник
+                            // ui3f_* (дуум) в роли пилюли onSecondaryContainer,
+                            // неактивный — outline в onSurfaceVariant.
                             MfGlyph(
-                                glyph = item.glyph,
+                                glyph = if (tab == index) item.glyphActive else item.glyph,
                                 desc = item.label,
                                 size = MfSize.tabIcon,
                                 tint = Color(
