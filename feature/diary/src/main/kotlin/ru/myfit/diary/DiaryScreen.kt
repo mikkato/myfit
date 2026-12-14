@@ -178,34 +178,32 @@ fun DiaryScreen(
             )
         }
         Spacer(Modifier.height(MfSpace.s4))
-        // b) Герой-кольцо ккал — KcalRing без изменений (§2.1, «осталось» уже
-        // показывается в центре, перерасход — внешней дугой и чипом).
-        // §1.8 «стекло»: кольцо — отдельный стеклянный блок.
-        KcalRing(
-            consumedKcal = totals.kcal,
-            targetKcal = targetKcal,
-            proteinG = totals.proteinG,
-            fatG = totals.fatG,
-            carbG = totals.carbG,
+        // b/c) Герой-блок: кольцо ккал + полоса макросов — ОДНА glassCard
+        // (объединение 14.12 по команде владельца, UI-DOC §2.1 «тот же блок»;
+        // разделение на две карточки из правки 13.12 отменено). KcalRing без
+        // изменений; бары Б/Ж/У — под кольцом, отступ s4 (§3.1).
+        Column(
             modifier = Modifier
                 .glassCard()
-                // Аудит 14.12 (волна 2): внутренний паддинг кольца s5 → s4,
-                // как у остальных glassCard-блоков Дневника.
                 .padding(MfSpace.s4),
-        )
-        // c) Макросы — три цветных линейных бара в одной стеклянной карточке
-        // (вместо прежнего ряда чипов-пончиков Б/Ж/У).
-        MacroBarRow(
-            totals = totals,
-            targetProteinG = targetProteinG,
-            targetFatG = targetFatG,
-            targetCarbG = targetCarbG,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = MfSpace.s3)
-                .glassCard()
-                .padding(MfSpace.s4),
-        )
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            KcalRing(
+                consumedKcal = totals.kcal,
+                targetKcal = targetKcal,
+                proteinG = totals.proteinG,
+                fatG = totals.fatG,
+                carbG = totals.carbG,
+            )
+            Spacer(Modifier.height(MfSpace.s4))
+            MacroBarRow(
+                totals = totals,
+                targetProteinG = targetProteinG,
+                targetFatG = targetFatG,
+                targetCarbG = targetCarbG,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
         // d) Плитки активности — четыре равных glassCard-плитки
         // (IntrinsicSize.Min + fillMaxHeight: перенос подписи «Активные ккал»
         //  не делал ряд ступенькой — выравнивание по самой высокой плитке).
@@ -435,8 +433,9 @@ fun KcalRing(
             }
         }
     }
-    // Б/Ж/У под кольцом убраны (правка владельца 13.12 по макету): макросы —
-    // отдельная карточка трёх линейных баров ниже, дубль в hero не нужен.
+    // Б/Ж/У внутри KcalRing не дублируются (правка 13.12): полосу макросов
+    // рисует MacroBarRow — с 14.12 в этой же glassCard (объединённый герой,
+    // UI-DOC §2.1 «тот же блок»), см. DiaryScreen b/c.
     }
 }
 
