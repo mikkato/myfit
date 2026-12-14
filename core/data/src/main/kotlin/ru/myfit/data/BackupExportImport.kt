@@ -32,6 +32,7 @@ object BackupExportImport {
         "food_entries" to "id",
         "weight_log" to "id",
         "steps_daily" to "day",
+        "water_log" to "day", // V3 (13.12): вода должна ездить в копии вместе с дневником
         "norms_daily" to "day",
         "mf_reminders" to "kind",
     )
