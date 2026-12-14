@@ -3,6 +3,7 @@ package ru.myfit.diary
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,6 +26,10 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -119,6 +124,9 @@ fun DiaryScreen(
     // Вода дня, мл (WaterRepository.mlFor): null — данные не подняты → «—».
     waterMl: Int? = null,
     onAddWater: () -> Unit = {},
+    // Правка 14.12: «−250 мл» (addMl(-250), пол 0) и точный объём (setMl).
+    onRemoveWater: () -> Unit = {},
+    onSetWaterMl: (Int) -> Unit = {},
     // Ккал по типам приёмов пищи дня (DiaryRepository.mealTotalsByType):
     // отсутствующий тип рисуется «—».
     mealTotals: Map<MealType, Double> = emptyMap(),
@@ -180,7 +188,9 @@ fun DiaryScreen(
             carbG = totals.carbG,
             modifier = Modifier
                 .glassCard()
-                .padding(MfSpace.s5),
+                // Аудит 14.12 (волна 2): внутренний паддинг кольца s5 → s4,
+                // как у остальных glassCard-блоков Дневника.
+                .padding(MfSpace.s4),
         )
         // c) Макросы — три цветных линейных бара в одной стеклянной карточке
         // (вместо прежнего ряда чипов-пончиков Б/Ж/У).
@@ -254,6 +264,8 @@ fun DiaryScreen(
             WaterCard(
                 waterMl = waterMl,
                 onAddWater = onAddWater,
+                onRemoveWater = onRemoveWater,
+                onSetWaterMl = onSetWaterMl,
                 modifier = Modifier.weight(1.2f),
             )
             MealsGridCard(
@@ -657,15 +669,24 @@ private fun WeekStepsCard(
  * Карточка «Вода» (13.12): факт/цель (waterTargetMl = 2 л константой, анкетные
  * water_cups — не суточная цель, игнорируются), линейный бар primary и чип
  * «+250 мл» (хит ≥ hitMin). waterMl null — «—» (данные не подняты, не врём).
+ *
+ * Правка 14.12 (очередь handoff «Вода»): рядом минус-тап «−250 мл» (пол — 0)
+ * и долгий тап по чипу — ввод произвольного объёма (сохраняет setMl).
  */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 private fun WaterCard(
     waterMl: Int?,
     onAddWater: () -> Unit,
+    onRemoveWater: () -> Unit = {},
+    onSetWaterMl: (Int) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val palette = LocalMfPalette.current
     val target = DiaryScreenLogic.WATER_TARGET_ML
+    var customOpen by androidx.compose.runtime.remember {
+        androidx.compose.runtime.mutableStateOf(false)
+    }
     val fraction = if (waterMl != null && target > 0) {
         (waterMl.toFloat() / target).coerceIn(0f, 1f)
     } else {
@@ -716,21 +737,82 @@ private fun WaterCard(
                     .background(Color(palette.primary)),
             )
         }
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = MfSize.hitMin)
-                .clip(MfRadius.pill)
-                .background(Color(palette.primaryContainer))
-                .clickable(onClick = onAddWater),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                "+250 мл",
-                style = MfText.labelLarge,
-                color = Color(palette.onPrimaryContainer),
-            )
+        // Ряд кнопок (правка 14.12): «−250» / «+250»; долгий тап «+250» —
+        // ввод произвольного объёма суток.
+        Row(horizontalArrangement = Arrangement.spacedBy(MfSpace.s2)) {
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = MfSize.hitMin)
+                    .clip(MfRadius.pill)
+                    .background(Color(palette.surfaceContainer))
+                    .clickable(enabled = (waterMl ?: 0) > 0, onClick = onRemoveWater),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    "−250 мл",
+                    style = MfText.labelLarge,
+                    color = Color(palette.onSurfaceVariant)
+                        .copy(alpha = if ((waterMl ?: 0) > 0) 1f else 0.38f),
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = MfSize.hitMin)
+                    .clip(MfRadius.pill)
+                    .background(Color(palette.primaryContainer))
+                    .combinedClickable(
+                        onClick = onAddWater,
+                        onLongClick = { customOpen = true },
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    "+250 мл",
+                    style = MfText.labelLarge,
+                    color = Color(palette.onPrimaryContainer),
+                )
+            }
         }
+    }
+    // Диалог точного объёма (долгий тап): поле + «Сохранить»/«Отмена».
+    if (customOpen) {
+        var text by androidx.compose.runtime.remember {
+            androidx.compose.runtime.mutableStateOf((waterMl ?: 0).toString())
+        }
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { customOpen = false },
+            title = { Text("Объём воды за день", style = MfText.titleMedium) },
+            text = {
+                androidx.compose.material3.OutlinedTextField(
+                    value = text,
+                    onValueChange = { text = it.filter(Char::isDigit).take(5) },
+                    label = { Text("мл") },
+                    singleLine = true,
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                        keyboardType = androidx.compose.ui.text.input.KeyboardType.Number,
+                    ),
+                    modifier = Modifier.heightIn(min = MfSize.hitMin),
+                )
+            },
+            confirmButton = {
+                androidx.compose.material3.TextButton(
+                    onClick = {
+                        val ml = text.toIntOrNull()
+                        if (ml != null) onSetWaterMl(ml.coerceIn(0, 20000))
+                        customOpen = false
+                    },
+                    modifier = Modifier.heightIn(min = MfSize.hitMin),
+                ) { Text("Сохранить") }
+            },
+            dismissButton = {
+                androidx.compose.material3.TextButton(
+                    onClick = { customOpen = false },
+                    modifier = Modifier.heightIn(min = MfSize.hitMin),
+                ) { Text("Отмена") }
+            },
+        )
     }
 }
 

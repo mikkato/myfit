@@ -1056,7 +1056,8 @@ fun MainScreen(
     if (exitConfirm) {
         androidx.compose.ui.window.Dialog(onDismissRequest = { exitConfirm = false }) {
             Surface(
-                shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp),
+                // Аудит 14.12 (волна 2): литерал 20.dp → токен MfRadius.lg.
+                shape = ru.myfit.ui.MfRadius.shapeLg,
                 color = Color(LocalMfPalette.current.surface),
             ) {
                 Column(modifier = Modifier.padding(MfSpace.s4)) {
@@ -1132,6 +1133,24 @@ fun MainScreen(
                             runCatching { container.waterRepository.addMl(todayKey, 250) }
                         }
                         dashWaterMl = (dashWaterMl ?: 0) + 250
+                    }
+                },
+                // Правка 14.12 (вода): минус-тап −250 мл (пол — 0, делает сам
+                // репозиторий MAX(0,...)) и долгий тап — точный объём суток.
+                onRemoveWater = {
+                    scope.launch {
+                        withContext(Dispatchers.IO) {
+                            runCatching { container.waterRepository.addMl(todayKey, -250) }
+                        }
+                        dashWaterMl = ((dashWaterMl ?: 0) - 250).coerceAtLeast(0)
+                    }
+                },
+                onSetWaterMl = { ml ->
+                    scope.launch {
+                        withContext(Dispatchers.IO) {
+                            runCatching { container.waterRepository.setMl(todayKey, ml) }
+                        }
+                        dashWaterMl = ml.coerceAtLeast(0)
                     }
                 },
                 mealTotals = dashMealTotals,
@@ -1370,6 +1389,8 @@ fun MainScreen(
                     },
                     onSaved = { profileRev++ },
                 )
+                // Аудит 14.12 (волна 2): зазор между формой и нормами был 0.
+                Spacer(Modifier.height(MfSpace.s3))
                 NormsCard(norms, profile)
             }
         }
@@ -1906,12 +1927,12 @@ fun MainScreen(
         // ── M5 «О программе»: версии, обновление (прогресс скачки), система. ─
         if (overlays.aboutOpen) {
             MfOverlayScreen(onClose = { overlays.aboutOpen = false }, title = "О программе") {
-              Column(
-                  modifier = Modifier
-                      .weight(1f)
-                      .verticalScroll(rememberScrollState()),
-              ) {
+                // Аудит 14.12 (волна 2): лишняя обёртка-Column убрана —
+                // weight+scroll едут на modifier самого AboutScreen.
                 ru.myfit.settings.AboutScreen(
+                    modifier = Modifier
+                        .weight(1f)
+                        .verticalScroll(rememberScrollState()),
                     versionName = BuildConfig.VERSION_NAME,
                     checker = container.updateChecker,
                     downloadApk = { url, size, onProgress ->
@@ -1935,7 +1956,6 @@ fun MainScreen(
                     themeLabel = aboutThemeLabel,
                     stepsSourceLabel = if (stepsEnabled) "Включён (Health Connect / сенсор)" else "Выключен",
                 )
-              }
             }
         }
 

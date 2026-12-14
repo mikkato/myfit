@@ -33,6 +33,7 @@ import ru.myfit.ui.MfRadius
 import ru.myfit.ui.MfSize
 import ru.myfit.ui.MfSpace
 import ru.myfit.ui.MfText
+import ru.myfit.ui.MfWarnPlate
 
 /**
  * Экран «LLM-эндпоинты» (ТЗ §9.1.5: CRUD + probe): список сохранённых
@@ -144,11 +145,11 @@ fun LlmEndpointsScreen(
                 }
             }
         }
-        Text(
+        // Аудит 14.12 (волна 2): голая подпись о ключах → плашка WARN
+        // (в оверлее glassCard-подложки нет — плашка остаётся различимой).
+        MfWarnPlate(
             "Ключи хранятся на устройстве в зашифрованном виде и не " +
                 "покидают его кроме запросов к адресу эндпоинта.",
-            style = MfText.bodySmall,
-            color = Color(palette.onSurfaceVariant),
         )
     }
 

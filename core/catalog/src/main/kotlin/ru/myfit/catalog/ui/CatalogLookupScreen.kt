@@ -130,13 +130,13 @@ fun CatalogLookupScreen(
                     }
                 }
             }
+            // Аудит 14.12 (волна 2): пустой результат — MfEmptyState (hero-глиф
+            // + подпись), а не голая строка.
             if (results.isEmpty() && query.isNotBlank()) {
-                Text(
-                    if (isOffline) "В офлайн-срезе не найдено — включите сеть"
+                ru.myfit.ui.MfEmptyState(
+                    glyph = ru.myfit.ui.MfGlyph.barcode,
+                    text = if (isOffline) "В офлайн-срезе не найдено — включите сеть"
                     else "Ничего не найдено. Отсканируйте код или создайте товар вручную.",
-                    style = MfText.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = MfSpace.s3),
                 )
             }
         }

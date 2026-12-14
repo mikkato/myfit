@@ -51,9 +51,11 @@ import ru.myfit.ui.ChipFlowRow
 import ru.myfit.ui.FormSection
 import ru.myfit.ui.LocalMfPalette
 import ru.myfit.ui.MfGlyph
+import ru.myfit.ui.MfPlateKind
 import ru.myfit.ui.MfSize
 import ru.myfit.ui.MfSpace
 import ru.myfit.ui.MfText
+import ru.myfit.ui.MfWarnPlate
 import ru.myfit.ui.Question
 import ru.myfit.ui.StepperRow
 import java.time.LocalDate
@@ -217,11 +219,8 @@ fun ProfileFormScreen(
                     }
                 }
                 avatarError?.let { msg ->
-                    Text(
-                        msg,
-                        style = MfText.bodySmall,
-                        color = Color(palette.bannerErrText),
-                    )
+                    // Аудит 14.12 (волна 2): голая красная строка → плашка ERROR.
+                    MfWarnPlate(msg, kind = MfPlateKind.ERROR)
                 }
             }
         }
@@ -477,8 +476,9 @@ fun ProfileFormScreen(
         }
 
         // ── Единая кнопка сохранения: валидация только основных полей ────────
+        // Аудит 14.12 (волна 2): голая красная строка → общий MfWarnPlate(ERROR).
         if (error != null) {
-            Text(error!!, style = MfText.bodySmall, color = Color(palette.bannerErrText))
+            MfWarnPlate(error.orEmpty(), kind = MfPlateKind.ERROR)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(MfSpace.s2)) {
             Button(onClick = {

@@ -249,10 +249,15 @@ fun ChatScreen(
     Column(modifier = modifier.fillMaxSize()) {
         // Шапка экрана (правка аудита 13.12): заголовок + понятный индикатор
         // модели вместо сырого «remote:model @ context».
+        // Аудит 14.12 (волна 2): голая зона → стеклянная карточка; gutter s3
+        // — тот же, что у ленты и поля ввода (был s4 vs s3).
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = MfSpace.s4, vertical = MfSpace.s2),
+                .padding(horizontal = MfSpace.s3)
+                .padding(top = MfSpace.s2, bottom = MfSpace.s2)
+                .glassCard()
+                .padding(horizontal = MfSpace.s3, vertical = MfSpace.s2),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
@@ -352,10 +357,13 @@ fun ChatScreen(
             }
         }
 
-        // Поле ввода + отправка (хит кнопки ≥ hitMin).
+        // Поле ввода + отправка (хит кнопки ≥ hitMin). Аудит 14.12 (волна 2):
+        // голая зона → стеклянная карточка (тот же приём, что шапка).
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .padding(horizontal = MfSpace.s3, vertical = MfSpace.s2)
+                .glassCard()
                 .padding(horizontal = MfSpace.s3, vertical = MfSpace.s2),
             verticalAlignment = Alignment.Bottom,
             horizontalArrangement = Arrangement.spacedBy(MfSpace.s2),

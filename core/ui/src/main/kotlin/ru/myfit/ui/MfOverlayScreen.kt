@@ -16,6 +16,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -68,6 +69,9 @@ fun MfOverlayScreen(
             }
             // Стеклянный лист тела: weight(1f) — остаток колонки; контент
             // сохраняет ColumnScope (вложенные weight-списки работают как раньше).
+            // LocalMfInOverlay=true только для контента: вложенные
+            // glassCard/FormSection внутри оверлея — no-op, «стекло в стекле»
+            // запрещено (аудит 14.12). Стекло самого листа рисуется всегда.
             Column(
                 modifier = Modifier
                     .weight(1f)
@@ -76,7 +80,9 @@ fun MfOverlayScreen(
                     .glassCard(MfRadius.shapeLg)
                     .padding(MfSpace.s4),
             ) {
-                content()
+                CompositionLocalProvider(LocalMfInOverlay provides true) {
+                    content()
+                }
             }
         }
     }

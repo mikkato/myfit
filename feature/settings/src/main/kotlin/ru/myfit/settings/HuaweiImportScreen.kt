@@ -26,10 +26,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
 import ru.myfit.ui.LocalMfPalette
+import ru.myfit.ui.MfPlateKind
 import ru.myfit.ui.MfRadius
 import ru.myfit.ui.MfSize
 import ru.myfit.ui.MfSpace
 import ru.myfit.ui.MfText
+import ru.myfit.ui.MfWarnPlate
 import ru.myfit.ui.glassCard
 
 /**
@@ -113,18 +115,21 @@ fun HuaweiImportScreen(
         }
         if (statusMessage != null) {
             val isError = report == null && !busy
-            Text(
-                statusMessage,
-                style = MfText.bodyMedium,
-                color = Color(if (isError) palette.bannerErrText else palette.onSurface),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(
-                        Color(if (isError) palette.bannerErrBg else palette.surfaceContainer),
-                        MfRadius.shapeSm,
-                    )
-                    .padding(MfSpace.s3),
-            )
+            // Аудит 14.12 (волна 2): ошибка — общий MfWarnPlate(ERROR); успех —
+            // прежняя нейтральная подложка.
+            if (isError) {
+                MfWarnPlate(statusMessage, kind = MfPlateKind.ERROR)
+            } else {
+                Text(
+                    statusMessage,
+                    style = MfText.bodyMedium,
+                    color = Color(palette.onSurface),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(Color(palette.surfaceContainer), MfRadius.shapeSm)
+                        .padding(MfSpace.s3),
+                )
+            }
         }
         report?.let { r ->
             Column(

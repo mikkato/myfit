@@ -71,8 +71,9 @@ fun ManualProductForm(
                 singleLine = true, modifier = Modifier.weight(1f).heightIn(min = MfSize.inputHit),
             )
         }
+        // Аудит 14.12 (волна 2): ошибка — плашкой (общий MfWarnPlate ERROR).
         error?.let {
-            Text(it, style = MfText.bodyMedium, color = MaterialTheme.colorScheme.error)
+            ru.myfit.ui.MfWarnPlate(it, kind = ru.myfit.ui.MfPlateKind.ERROR)
         }
         Spacer(Modifier.height(MfSpace.s2))
         Button(

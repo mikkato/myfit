@@ -1,6 +1,7 @@
 package ru.myfit.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
@@ -18,6 +19,16 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 
 /**
+ * true — внутри стеклянного листа тела [MfOverlayScreen] (аудит 14.12,
+ * волна 2 «двойное стекло»): каркас оверлея уже кладёт контент на
+ * glassCard(shapeLg), поэтому вложенные glassCard/FormSection внутри
+ * оверлея становятся карточкой-в-карточке. Флаг ставит MfOverlayScreen,
+ * [glassCard] при нём — no-op (тон, тень и кромка не рисуются).
+ * Плашки MfWarnPlate/MfBadge и прочие непрозрачные подложки не затронуты.
+ */
+val LocalMfInOverlay = staticCompositionLocalOf { false }
+
+/**
  * §1.8 «Стекло и воздух» (вставка декабря 2026): стеклянная подложка карточек
  * и панелей вместо жёстких бордеров — полупрозрачная поверхность из существующих
  * ролей палитры §1.1 (alpha-токены [MfGlass]), тонкая светлая кромка сверху
@@ -26,10 +37,14 @@ import androidx.compose.ui.unit.Dp
  * × [MfGlass.fillDark] (режим берётся из [LocalThemeMode], как MyFitTheme).
  *
  * @param shape радиус; по умолчанию MfRadius.shapeCard (= md, §1.4).
+ * Внутри стеклянного листа оверлея ([LocalMfInOverlay]) — no-op, чтобы
+ * каркас оверлея и секция формы не давали «стекло в стекле» (аудит 14.12).
  */
 fun Modifier.glassCard(
     shape: RoundedCornerShape = MfRadius.shapeCard,
 ): Modifier = composed {
+    // Внутри оверлея стекло не дублируем — см. LocalMfInOverlay.
+    if (LocalMfInOverlay.current) return@composed this
     val dark = ru.myfit.model.MyFitPalettes.isDark(LocalThemeMode.current)
     val palette = LocalMfPalette.current
     val fill = if (dark) {

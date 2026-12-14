@@ -145,17 +145,26 @@ fun SettingsScreen(
     var workoutTimeDialog by androidx.compose.runtime.remember {
         androidx.compose.runtime.mutableStateOf(false)
     }
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = MfSpace.s4)
-            // Под плавающим FAB/навбаром (та же норма, что DiaryScreen).
-            .padding(bottom = MfSize.scrollBottomFab),
-        verticalArrangement = Arrangement.spacedBy(MfSpace.s3),
-    ) {
-        Text("Настройки", style = MfText.titleLarge, modifier = Modifier.padding(vertical = MfSpace.s4))
-
+    // Липкий заголовок (очередь handoff 14.12): «Настройки» вне скролла —
+    // группы скроллятся под ним; фон заголовка — тон экрана (без бордера).
+    Column(modifier = modifier.fillMaxSize()) {
+        Text(
+            "Настройки",
+            style = MfText.titleLarge,
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(Color(palette.background))
+                .padding(horizontal = MfSpace.s4, vertical = MfSpace.s4),
+        )
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = MfSpace.s4)
+                // Под плавающим FAB/навбаром (та же норма, что DiaryScreen).
+                .padding(bottom = MfSize.scrollBottomFab),
+            verticalArrangement = Arrangement.spacedBy(MfSpace.s3),
+        ) {
         // §1.8 «воздух»: паддинги групп s5 (внутри стеклянной подложки).
         SettingsGroup {
             Text("Профиль", style = MfText.titleMedium, modifier = Modifier.padding(bottom = MfSpace.s1))
@@ -398,6 +407,7 @@ fun SettingsScreen(
             },
         )
     }
+    } // Column — корень «Настроек» (заголовок + скролл), правка 14.12
 }
 
 /** Строка напоминания в UI (feature:settings не зависит от :core:health). */

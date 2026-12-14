@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.Color
 import ru.myfit.ui.FormSection
 import ru.myfit.ui.LocalMfPalette
 import ru.myfit.ui.MfGlyph
+import ru.myfit.ui.MfPlateKind
 import ru.myfit.ui.MfRadius
 import ru.myfit.ui.MfSize
 import ru.myfit.ui.MfSpace
@@ -291,16 +292,9 @@ fun SyncScreen(
                     }
                 }
                 // Русская ошибка под кнопками (§5.3 «Ошибка»), без сырых исключений.
+                // Аудит 14.12 (волна 2): своя плашка → общий MfWarnPlate(ERROR).
                 errorLine?.let {
-                    Text(
-                        it,
-                        style = MfText.bodyMedium,
-                        color = Color(palette.bannerErrText),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(Color(palette.bannerErrBg), MfRadius.shapeSm)
-                            .padding(MfSpace.s3),
-                    )
+                    MfWarnPlate(it, kind = MfPlateKind.ERROR)
                 }
                 // Смена аккаунта/Диска (правка 13.12): тот же PKCE-вход поверх старых
                 // токенов — победит последний обмен кода («разрешение» нового аккаунта).
@@ -379,17 +373,10 @@ fun SyncScreen(
                         .fillMaxWidth()
                         .heightIn(min = MfSize.btnLargeHit),
                 ) { Text(SYNC_LOGIN_BUTTON) }
-                // Русская ошибка и статус в неавторизованных состояниях.
+                // Русская ошибка и статус в неавторизованных состояниях
+                // (аудит 14.12, волна 2: своя плашка → общий MfWarnPlate(ERROR)).
                 errorLine?.let {
-                    Text(
-                        it,
-                        style = MfText.bodyMedium,
-                        color = Color(palette.bannerErrText),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(Color(palette.bannerErrBg), MfRadius.shapeSm)
-                            .padding(MfSpace.s3),
-                    )
+                    MfWarnPlate(it, kind = MfPlateKind.ERROR)
                 }
                 statusMessage?.let {
                     Text(it, style = MfText.bodyMedium, color = Color(palette.onSurfaceVariant))
@@ -434,13 +421,10 @@ fun SyncScreen(
             }
         }
 
-        // Вводная R10 («без шифрования») и в авторизованном виде — под всеми зонами.
+        // Вводная R10 («без шифрования») и в авторизованном виде — под всеми зонами
+        // (аудит 14.12, волна 2: голая подпись → плашка WARN).
         if (authState is SyncAuthState.LoggedIn) {
-            Text(
-                SYNC_NO_ENCRYPTION_LINE,
-                style = MfText.bodySmall,
-                color = Color(palette.onSurfaceVariant),
-            )
+            MfWarnPlate(SYNC_NO_ENCRYPTION_LINE)
         }
     }
 
