@@ -25,8 +25,8 @@ DL = HERE / "downloads"
 OUT = HERE / "out"
 RES = ROOT / "core/ui/src/main/res/drawable-nodpi"
 SCRATCH = HERE / ".gate"           # служебные файлы aapt2 (не артефакт)
-AAPT2 = Path(r"C:/DevStack/Android/Sdk/build-tools/36.0.0/aapt2.exe")
-ANDROID_JAR = Path(r"C:/DevStack/Android/Sdk/platforms/android-36/android.jar")
+AAPT2 = Path(r"D:/LSDF/android/sdk/build-tools/36.0.0/aapt2.exe")
+ANDROID_JAR = Path(r"D:/LSDF/android/sdk/platforms/android-36/android.jar")
 PY = str(HERE / ".venv/Scripts/python.exe")
 
 MANIFEST_XML = """<?xml version="1.0" encoding="utf-8"?>

@@ -16,11 +16,12 @@ Tabler (MIT) и Lucide (ISC) не требуют обязательной атр
 
 ## Использованные файлы
 
-### Tabler Icons (MIT) — 9 шт.
+### Tabler Icons (MIT) — 10 шт.
 
 - `outline/message.svg` → `ui3_chat.xml`
 - `filled/message.svg` → `ui3f_chat.xml` *(filled-двойник таба)*
 - `outline/coffee.svg` → `ui3_cup.xml`
+- `outline/notebook.svg` → `ui3_diary.xml`
 - `outline/settings.svg` → `ui3_gear.xml`
 - `filled/settings.svg` → `ui3f_gear.xml` *(filled-двойник таба)*
 - `outline/bowl.svg` → `ui3_plate.xml`
@@ -28,7 +29,7 @@ Tabler (MIT) и Lucide (ISC) не требуют обязательной атр
 - `outline/stopwatch.svg` → `ui3_stopwatch.xml`
 - `outline/device-watch.svg` → `ui3_watch.xml`
 
-### Lucide (ISC) — 38 шт.
+### Lucide (ISC) — 39 шт.
 
 - `apple.svg` → `ui3_apple.xml`
 - `avocado.svg` → `ui3_avocado.xml`
@@ -43,6 +44,7 @@ Tabler (MIT) и Lucide (ISC) не требуют обязательной атр
 - `camera.svg` → `ui3_camera.xml`
 - `carrot.svg` → `ui3_carrot.xml`
 - `cpu.svg` → `ui3_chip.xml`
+- `cloud-sync.svg` → `ui3_cloudsync.xml`
 - `droplet.svg` → `ui3_drop.xml`
 - `dumbbell.svg` → `ui3_dumbbell.xml`
 - `fish.svg` → `ui3_fish.xml`

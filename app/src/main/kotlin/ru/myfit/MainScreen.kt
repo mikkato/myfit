@@ -136,7 +136,7 @@ import java.time.LocalDateTime
 private enum class Tab(val label: String, val glyph: Int, val glyphActive: Int) {
     // Duum 13.12 (docs/research/2026-12-13-icon-style-research.md §4.1):
     // неактивный таб — outline ui3_*, активный — filled ui3f_*.
-    DIARY("Дневник", MfGlyph.plate, MfGlyph.plateFilled),
+    DIARY("Дневник", MfGlyph.diary, MfGlyph.diaryFilled),
     ASSISTANT("Ассистент", MfGlyph.chat, MfGlyph.chatFilled),
     SETTINGS("Настройки", MfGlyph.gear, MfGlyph.gearFilled),
 }

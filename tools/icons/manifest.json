@@ -335,6 +335,21 @@
       "file": "cloud-sync.svg",
       "dl": "lucide_cloud-sync.svg",
       "license": "ISC"
+    },
+    "diary": {
+      "lib": "tabler",
+      "file": "outline/notebook.svg",
+      "dl": "tabler_notebook.svg",
+      "license": "MIT",
+      "note": "14.12: вкладка «Дневник» — tabler notebook (тетрадь с корешком, записями и закладкой) вместо bowl/plate"
+    },
+    "diary_filled": {
+      "lib": "custom",
+      "file": "notebook-filled.svg",
+      "dl": "custom_notebook-filled.svg",
+      "license": "MIT (tabler-стиль, самопись)",
+      "status": "filled",
+      "note": "14.12: filled-дуум активной вкладки «Дневник»; у tabler filled/notebook нет — самопись в стиле пакета (stroke2fill-эквивалент, evenOdd-дырки)"
     }
   }
 }

@@ -1,7 +1,7 @@
-=== cloudsync ← lucide:cloud-sync.svg → ui3_cloudsync.xml
+=== diaryFilled ← custom:notebook-filled.svg → ui3f_diaryFilled.xml
   гейт aapt2: aapt2 ok
-  гейт IoU: ui3_cloudsync.xml 0.9975 0.0006 PASS
+  гейт IoU: ui3f_diaryFilled.xml 0.9257 0.0743 PASS
   гейт cmp: cmp: идентично
-  ИТОГ: replaced
+  ИТОГ: filled
 
-СВОДКА: заменено outline = 1, filled = 0, kept_old = 0, всего записей = 1
+СВОДКА: заменено outline = 0, filled = 1, kept_old = 0, всего записей = 1

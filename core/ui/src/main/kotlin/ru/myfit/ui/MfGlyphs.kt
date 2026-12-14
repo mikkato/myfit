@@ -18,6 +18,7 @@ import ru.myfit.ui.R as UiR
  * только исключения без глифа в паке (крест «Закрыть» — единственное).
  */
 object MfGlyph {
+    val diary: Int = UiR.drawable.ui3_diary // 14.12: вкладка «Дневник» (tabler notebook)
     val plate: Int = UiR.drawable.ui3_plate
     val chat: Int = UiR.drawable.ui3_chat
     val gear: Int = UiR.drawable.ui3_gear
@@ -71,6 +72,7 @@ object MfGlyph {
     // Filled-двойники трёх табов нижней навигации (duum: неактивный — outline
     // ui3_*, активный — ui3f_*; см. docs/research/2026-12-13-icon-style-research.md §4.1).
     // Пак сгенерирован tools/icons (manifest.json), имена концептов сохранены.
+    val diaryFilled: Int = UiR.drawable.ui3f_diary_filled
     val plateFilled: Int = UiR.drawable.ui3f_plate
     val chatFilled: Int = UiR.drawable.ui3f_chat
     val gearFilled: Int = UiR.drawable.ui3f_gear
