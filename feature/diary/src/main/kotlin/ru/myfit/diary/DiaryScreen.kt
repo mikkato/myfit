@@ -178,15 +178,17 @@ fun DiaryScreen(
             )
         }
         Spacer(Modifier.height(MfSpace.s4))
-        // b/c) Герой-блок: кольцо ккал + полоса макросов — ОДНА glassCard
-        // (объединение 14.12 по команде владельца, UI-DOC §2.1 «тот же блок»;
-        // разделение на две карточки из правки 13.12 отменено). KcalRing без
-        // изменений; бары Б/Ж/У — под кольцом, отступ s4 (§3.1).
-        Column(
+        // b/c) Герой-блок (компакт, владелец 14.12): ОДНА glassCard — слева
+        // кольцо ккал, справа от него бары Б/Ж/У. Прежние варианты (две
+        // карточки 13.12; кольцо над барами 14.12-утро) отменены; состав
+        // компонентов тот же — KcalRing + MacroBarRow.
+        Row(
             modifier = Modifier
+                .fillMaxWidth()
                 .glassCard()
                 .padding(MfSpace.s4),
-            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(MfSpace.s4),
         ) {
             KcalRing(
                 consumedKcal = totals.kcal,
@@ -195,13 +197,12 @@ fun DiaryScreen(
                 fatG = totals.fatG,
                 carbG = totals.carbG,
             )
-            Spacer(Modifier.height(MfSpace.s4))
             MacroBarRow(
                 totals = totals,
                 targetProteinG = targetProteinG,
                 targetFatG = targetFatG,
                 targetCarbG = targetCarbG,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.weight(1f),
             )
         }
         // d) Плитки активности — четыре равных glassCard-плитки
@@ -454,6 +455,9 @@ private fun MacroBarRow(
     targetCarbG: Double,
     modifier: Modifier = Modifier,
 ) {
+    // Компакт-ряд 14.12 (кольцо слева, бары справа): колонка узкая, поэтому
+    // числа — numberSmall (13 tabular) и всё в одну строку; иначе «Углеводы»
+    // с «217 / 240 г» рвались на две.
     Column(modifier, verticalArrangement = Arrangement.spacedBy(MfSpace.s3)) {
         MacroBar("Белки", MfGlyph.egg, totals.proteinG, targetProteinG,
             barColor = Color(LocalMfPalette.current.protein))
@@ -478,7 +482,7 @@ private fun MacroBar(
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(MfSpace.s3),
+        horizontalArrangement = Arrangement.spacedBy(MfSpace.s2),
     ) {
         Box(
             modifier = Modifier
@@ -500,6 +504,7 @@ private fun MacroBar(
                     label,
                     style = MfText.bodySmall,
                     color = Color(palette.onSurfaceVariant),
+                    maxLines = 1,
                     modifier = Modifier.weight(1f),
                 )
                 Text(
@@ -508,7 +513,8 @@ private fun MacroBar(
                     } else {
                         "${actualG.toInt()} г"
                     },
-                    style = MfText.bodyMedium,
+                    style = MfText.numberSmall,
+                    maxLines = 1,
                     color = if (over) Color(palette.kcalOver) else Color(palette.onSurface),
                 )
             }
