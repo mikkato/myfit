@@ -162,13 +162,11 @@ fun HuaweiImportScreen(
             }
             if (r.warnings.isNotEmpty()) {
                 // Русские пометки импорта (калории ÷100, пропущенная .xls-сводка).
-                r.warnings.forEach { w ->
-                    Text(
-                        w,
-                        style = MfText.bodySmall,
-                        color = Color(palette.onSurfaceVariant),
-                    )
-                }
+                // Аудит 14.12 (волна 2): список — одной WARN-плашкой.
+                MfWarnPlate(
+                    r.warnings.joinToString("\n"),
+                    kind = MfPlateKind.WARN,
+                )
             }
             if (r.unrecognized.isNotEmpty()) {
                 // ТЗ §6.2 Tier 1: непарсящиеся файлы показываем списком.

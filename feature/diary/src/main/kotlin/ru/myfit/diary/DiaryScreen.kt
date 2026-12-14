@@ -741,12 +741,14 @@ private fun WaterCard(
         // Ряд кнопок (правка 14.12, правка вида в тот же день): «−250»/«+250»
         // — равные половины строки, текст в одну строку (мл уже в цифрах
         // выше), центрирование; долгий тап «+250» — ввод точного объёма суток.
+        // Унификация кнопок 14.12: форма pill, как у всех кнопок приложения
+        // (UI-DOC §1.4).
         Row(horizontalArrangement = Arrangement.spacedBy(MfSpace.s2)) {
             Box(
                 modifier = Modifier
                     .weight(1f)
                     .heightIn(min = MfSize.hitMin)
-                    .clip(MfRadius.shapeSm)
+                    .clip(MfRadius.pill)
                     .background(Color(palette.surfaceContainer))
                     .clickable(
                         enabled = (waterMl ?: 0) > 0,
@@ -769,7 +771,7 @@ private fun WaterCard(
                 modifier = Modifier
                     .weight(1f)
                     .heightIn(min = MfSize.hitMin)
-                    .clip(MfRadius.shapeSm)
+                    .clip(MfRadius.pill)
                     .background(Color(palette.primaryContainer))
                     .combinedClickable(
                         onClick = onAddWater,

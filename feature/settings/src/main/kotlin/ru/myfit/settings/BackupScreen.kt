@@ -3,6 +3,7 @@ package ru.myfit.settings
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -21,6 +22,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import ru.myfit.ui.FormSection
 import ru.myfit.ui.LocalMfPalette
+import ru.myfit.ui.MfPlateKind
+import ru.myfit.ui.MfRadius
 import ru.myfit.ui.MfSize
 import ru.myfit.ui.MfSpace
 import ru.myfit.ui.MfText
@@ -149,7 +152,22 @@ fun BackupScreen(
         }
 
         statusMessage?.let {
-            Text(it, style = MfText.bodyMedium, color = Color(palette.onSurfaceVariant))
+            // Аудит 14.12 (волна 2): статус — плашкой, а не голым текстом;
+            // ошибка — роль ERROR, успех — нейтральная подложка (паттерн HuaweiImport).
+            val isError = it.startsWith("Не удалось") || it.contains("не получился")
+            if (isError) {
+                MfWarnPlate(it, kind = MfPlateKind.ERROR)
+            } else {
+                Text(
+                    it,
+                    style = MfText.bodyMedium,
+                    color = Color(palette.onSurface),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(Color(palette.surfaceContainer), MfRadius.shapeSm)
+                        .padding(MfSpace.s3),
+                )
+            }
         }
 
         Spacer(Modifier.height(MfSpace.s6))
