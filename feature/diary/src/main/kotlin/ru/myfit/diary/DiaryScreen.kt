@@ -40,6 +40,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -737,21 +738,29 @@ private fun WaterCard(
                     .background(Color(palette.primary)),
             )
         }
-        // Ряд кнопок (правка 14.12): «−250» / «+250»; долгий тап «+250» —
-        // ввод произвольного объёма суток.
+        // Ряд кнопок (правка 14.12, правка вида в тот же день): «−250»/«+250»
+        // — равные половины строки, текст в одну строку (мл уже в цифрах
+        // выше), центрирование; долгий тап «+250» — ввод точного объёма суток.
         Row(horizontalArrangement = Arrangement.spacedBy(MfSpace.s2)) {
             Box(
                 modifier = Modifier
                     .weight(1f)
                     .heightIn(min = MfSize.hitMin)
-                    .clip(MfRadius.pill)
+                    .clip(MfRadius.shapeSm)
                     .background(Color(palette.surfaceContainer))
-                    .clickable(enabled = (waterMl ?: 0) > 0, onClick = onRemoveWater),
+                    .clickable(
+                        enabled = (waterMl ?: 0) > 0,
+                        onClick = onRemoveWater,
+                    )
+                    .semantics {
+                        contentDescription = "Вычесть 250 миллилитров воды"
+                    },
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    "−250 мл",
-                    style = MfText.labelLarge,
+                    "−250",
+                    style = MfText.labelInline,
+                    maxLines = 1,
                     color = Color(palette.onSurfaceVariant)
                         .copy(alpha = if ((waterMl ?: 0) > 0) 1f else 0.38f),
                 )
@@ -760,17 +769,21 @@ private fun WaterCard(
                 modifier = Modifier
                     .weight(1f)
                     .heightIn(min = MfSize.hitMin)
-                    .clip(MfRadius.pill)
+                    .clip(MfRadius.shapeSm)
                     .background(Color(palette.primaryContainer))
                     .combinedClickable(
                         onClick = onAddWater,
                         onLongClick = { customOpen = true },
-                    ),
+                    )
+                    .semantics {
+                        contentDescription = "Добавить 250 миллилитров воды"
+                    },
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    "+250 мл",
-                    style = MfText.labelLarge,
+                    "+250",
+                    style = MfText.labelInline,
+                    maxLines = 1,
                     color = Color(palette.onPrimaryContainer),
                 )
             }
