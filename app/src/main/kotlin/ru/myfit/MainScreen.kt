@@ -1440,6 +1440,11 @@ fun MainScreen(
                         overlays.manualOpen = true
                     },
                     onFillLater = catalogVm::fillLater,
+                    // «Состав по названию» (владелец 15.12): рядом с поиском.
+                    onCompositionGuess = {
+                        overlays.lookupOpen = false
+                        overlays.compositionOpen = true
+                    },
                     // Хвост handoff M5 п.1: вход «Фото этикетки» — кнопка рядом
                     // со сканером штрихкода (§5.4; камера+vision работали только
                     // из кода). Камера сама запросит CAMERA; оверлей-цепочка
@@ -2242,6 +2247,114 @@ fun MainScreen(
                     }
                 },
             )
+        }
+
+        // ── «Состав по названию» (владелец 15.12): каскад ИИ → подключённые
+        // ресурсы (user_products/products + ВкусВилл) → просьба ручного ввода.
+        // Запись — по прецеденту label-листов: прямая food_entries (product_ref
+        // «ai:<uuid>») и user_products, перечитывание Дневника через dashRev. ──
+        if (overlays.compositionOpen) {
+            var compositionAiReady by remember { mutableStateOf(true) }
+            LaunchedEffect(overlays.compositionOpen) {
+                compositionAiReady = withContext(Dispatchers.IO) {
+                    runCatching { container.extractionEndpointOrNull() != null }.getOrDefault(false)
+                }
+            }
+            MfOverlayScreen(onClose = { overlays.compositionOpen = false }, title = "Подбор") {
+                ru.myfit.catalog.ui.CompositionGuessSheet(
+                    aiAvailable = compositionAiReady,
+                    onResolve = { query ->
+                        withContext(Dispatchers.IO) {
+                            // 1) ИИ, если эндпоинт подключён.
+                            val cfg = container.extractionEndpointOrNull()
+                            if (cfg != null) {
+                                when (val flow = ru.myfit.catalog.CompositionGuessClient(cfg).guess(query)) {
+                                    is ru.myfit.catalog.GuessFlow.Guessed ->
+                                        (flow.outcome as? ru.myfit.catalog.CompositionGuess.Outcome.Ok)?.let { ok ->
+                                            return@withContext ru.myfit.catalog.ui.GuessCascade.ByAi(
+                                                ru.myfit.catalog.ui.AiGuessUi(
+                                                    name = ok.name.ifBlank { query },
+                                                    kcal100g = ok.kcal100g,
+                                                    protein100g = ok.protein100g,
+                                                    fat100g = ok.fat100g,
+                                                    carb100g = ok.carb100g,
+                                                    warningsRu = ok.warningsRu,
+                                                ),
+                                            )
+                                        }
+                                    is ru.myfit.catalog.GuessFlow.Failure -> Unit // → ресурсы
+                                }
+                            }
+                            // 2) Подключённые ресурсы: локальный срез + ВкусВилл.
+                            val hits = mutableListOf<ru.myfit.catalog.ui.ResourceHitUi>()
+                            runCatching { container.catalogRepository.searchLocal(query, limit = 6) }
+                                .getOrDefault(emptyList()).forEach { p ->
+                                    hits += ru.myfit.catalog.ui.ResourceHitUi(
+                                        name = p.name, brand = p.brand,
+                                        kcal100g = p.nutriments.kcal100g,
+                                        protein100g = p.nutriments.protein100g,
+                                        fat100g = p.nutriments.fat100g,
+                                        carb100g = p.nutriments.carb100g,
+                                        sourceRu = if (p.source == "usr") "мои товары" else "справочник",
+                                    )
+                                }
+                            if (hits.isEmpty()) {
+                                val vv = runCatching { container.vvCatalog.search(query).valueOrNull() }
+                                    .getOrNull().orEmpty()
+                                vv.forEach { v ->
+                                    val kcal = v.kcal100g
+                                    if (kcal != null) {
+                                        hits += ru.myfit.catalog.ui.ResourceHitUi(
+                                            name = v.name, brand = v.brand,
+                                            kcal100g = kcal,
+                                            protein100g = v.protein100g ?: 0.0,
+                                            fat100g = v.fat100g ?: 0.0,
+                                            carb100g = v.carb100g ?: 0.0,
+                                            sourceRu = "ВкусВилл",
+                                        )
+                                    }
+                                }
+                            }
+                            if (hits.isNotEmpty()) {
+                                ru.myfit.catalog.ui.GuessCascade.ByResources(hits.take(6))
+                            } else {
+                                // 3) Ничего: просьба ручного ввода (текст — в листе).
+                                ru.myfit.catalog.ui.GuessCascade.Nothing("")
+                            }
+                        }
+                    },
+                    onAddToDiary = { n, g, k, p, f, u ->
+                        runCatching {
+                            val factor = g / 100.0
+                            container.diaryRepository.add(
+                                ru.myfit.model.FoodEntry(
+                                    day = todayKey,
+                                    mealType = ru.myfit.model.MealType.guessByHour(
+                                        java.time.LocalTime.now().hour,
+                                    ),
+                                    productRef = "ai:" + java.util.UUID.randomUUID(),
+                                    productName = n,
+                                    grams = g.toDouble(),
+                                    kcal = k * factor,
+                                    proteinG = p * factor,
+                                    fatG = f * factor,
+                                    carbG = u * factor,
+                                    createdAt = System.currentTimeMillis(),
+                                ),
+                            )
+                            dashRev++
+                        }.isSuccess
+                    },
+                    onSaveProduct = { n, k, p, f, u ->
+                        runCatching {
+                            container.userProductsRepository.create(
+                                name = n, kcal100g = k, protein100g = p, fat100g = f, carb100g = u,
+                            )
+                            Unit
+                        }.isSuccess
+                    },
+                )
+            }
         }
 
         // ── Бюджет ИИ (research token-budget 13.12): оверлей «Бюджет ИИ». ────

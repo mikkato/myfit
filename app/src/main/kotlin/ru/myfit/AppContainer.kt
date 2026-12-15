@@ -296,6 +296,21 @@ class AppContainer(private val app: Application) {
         return ru.myfit.inference.BudgetedChatEngine(engine, aiBudgetGate)
     }
 
+    /**
+     * Конфиг первого включённого эндпоинта для однократных extraction-вызовов
+     * («Состав по названию», 15.12) — тот же путь, что [reportsEngine], но
+     * без движка. null — эндпоинтов нет (каскад уходит в ресурсы/ручной ввод).
+     */
+    suspend fun extractionEndpointOrNull(): ru.myfit.inference.EndpointConfig? {
+        val repo = ru.myfit.inference.LlmEndpointRepository(gateway)
+        val ep = repo.enabledEndpoints().firstOrNull() ?: return null
+        val key = repo.apiKey(ep.id) ?: return null
+        return ru.myfit.inference.EndpointConfig(
+            baseUrl = ep.baseUrl, apiKey = key, model = ep.model,
+            contextWindow = ep.contextWindow,
+        )
+    }
+
     /** Голый удалённый движок первого включённого эндпоинта (без обёрток). */
     private suspend fun remoteEngineOrNull(): ru.myfit.inference.RemoteChatEngine? {
         val repo = ru.myfit.inference.LlmEndpointRepository(gateway)

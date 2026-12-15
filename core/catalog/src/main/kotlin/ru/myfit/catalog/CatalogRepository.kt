@@ -34,7 +34,7 @@ class CatalogRepository(
         val userRows = gateway.query(
             """
             SELECT id, gtin, name, brand, kcal_100g, protein_100g, fat_100g, carb_100g,
-                   nutrition_per, serving_g, image_url
+                   nutrition_per, serving_g
             FROM user_products WHERE name LIKE ?
             LIMIT ?
             """.trimIndent(),
@@ -55,7 +55,9 @@ class CatalogRepository(
                     nutritionPer = row[8] as String,
                     servingG = (row[9] as Number?)?.toDouble(),
                 ),
-                imageUrl = row[10] as String?,
+                // user_products картинки не хранят (схема §4.2) —imageUrl null;
+                // прежняя выборка image_url валила весь LIKE-запрос (14.12 finding).
+                imageUrl = null,
                 fetchedAt = 0L,
             )
         }

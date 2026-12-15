@@ -57,6 +57,8 @@ class Overlays {
     /** §5.4: полноэкранный «Фото этикетки» (камера) и черновик коррекции. */
     var labelCameraOpen by mutableStateOf(false)
     var labelDraft by mutableStateOf<ru.myfit.diary.LabelCorrectionDraft?>(null)
+    /** «Состав по названию» (владелец 15.12): ИИ → ресурсы → ручной ввод. */
+    var compositionOpen by mutableStateOf(false)
     // М4.7 «Обзор прошлых дней»: календарь выбора дня Дневника (диалог —
     // собственный back, в цепочке closeTopmost не участвует).
     var datePickerOpen by mutableStateOf(false)
@@ -75,6 +77,7 @@ class Overlays {
      */
     fun closeTopmostScreen(): Boolean {
         if (myProductsFormOpen) { myProductsFormOpen = false; return true }
+        if (compositionOpen) { compositionOpen = false; return true }
         if (labelDraft != null) { labelDraft = null; return true }
         if (labelCameraOpen) { labelCameraOpen = false; return true }
         if (endpointSetupId != null) { endpointSetupId = null; return true }
@@ -126,6 +129,7 @@ class Overlays {
                     "logsOpen" to it.logsOpen,
                     "aboutOpen" to it.aboutOpen,
                     "labelCameraOpen" to it.labelCameraOpen,
+                    "compositionOpen" to it.compositionOpen,
                     "datePickerOpen" to it.datePickerOpen,
                 )
             },
@@ -155,6 +159,7 @@ class Overlays {
                     logsOpen = it["logsOpen"] as? Boolean ?: false
                     aboutOpen = it["aboutOpen"] as? Boolean ?: false
                     labelCameraOpen = it["labelCameraOpen"] as? Boolean ?: false
+                    compositionOpen = it["compositionOpen"] as? Boolean ?: false
                     datePickerOpen = it["datePickerOpen"] as? Boolean ?: false
                 }
             },

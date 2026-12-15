@@ -55,6 +55,9 @@ fun CatalogLookupScreen(
     onPick: (Product) -> Unit,
     onManualCreate: () -> Unit,
     onFillLater: () -> Unit,
+    // «Состав по названию» (владелец 15.12): вход в каскад ИИ→ресурсы→ручной;
+    // null — хост не подключил функцию.
+    onCompositionGuess: (() -> Unit)? = null,
     // Вход «Фото этикетки» (§5.4): null — кнопки нет (хост без vision-камеры);
     // нет-нулль — камера рядом со сканером штрихкода (хвост handoff M5 п.1).
     onLabelPhoto: (() -> Unit)? = null,
@@ -90,6 +93,14 @@ fun CatalogLookupScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             TextButton(onClick = onSearch) { Text("Искать") }
+            // «Состав по названию» (владелец 15.12): если код не читается или
+            // товара нет в справочнике — оценка состава моделью/поиск в ресурсах.
+            if (onCompositionGuess != null) {
+                TextButton(
+                    onClick = onCompositionGuess,
+                    modifier = Modifier.heightIn(min = MfSize.hitMin),
+                ) { Text("Состав") }
+            }
             if (sessionAdded > 0) {
                 Text(
                     "Сессия: +$sessionAdded",
