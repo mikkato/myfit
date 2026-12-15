@@ -88,8 +88,9 @@ fun BackupScreen(
         verticalArrangement = Arrangement.spacedBy(MfSpace.s3),
     ) {
         Text(
-            "Резервная копия — один JSON-файл: дневник, вес, шаги, нормы, мои " +
-                "товары и профиль. Справочные товары включаются, OFF-дамп — нет.",
+            "Резервная копия — один JSON-файл: дневник, вес, шаги, вода, сон и " +
+                "витальные, нормы, мои товары и профиль. Справочные товары " +
+                "включаются, OFF-дамп — нет.",
             style = MfText.bodyMedium,
             color = Color(palette.onSurfaceVariant),
         )

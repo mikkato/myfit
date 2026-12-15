@@ -33,6 +33,8 @@ object BackupExportImport {
         "weight_log" to "id",
         "steps_daily" to "day",
         "water_log" to "day", // V3 (13.12): вода должна ездить в копии вместе с дневником
+        "sleep_daily" to "day",      // ROADMAP §7 (хвост): сон/витальные в бэкап
+        "vitals_daily" to "day",
         "norms_daily" to "day",
         "mf_reminders" to "kind",
     )

@@ -73,6 +73,15 @@ class BackupExportImportTest {
             "INSERT INTO water_log (day, ml, updated_at) VALUES ('2026-12-12',750,1700000000011)",
         )
         g.exec(
+            "INSERT INTO sleep_daily (day, duration_min, deep_min, light_min, rem_min, awake_min, " +
+                "bed_time, wake_time, source) " +
+                "VALUES ('2026-12-12',452,96,268,72,16,'23:14','07:06','huawei')",
+        )
+        g.exec(
+            "INSERT INTO vitals_daily (day, resting_hr, hrv_ms, spo2_avg, body_fat_pct, vo2max, " +
+                "height_cm, source) VALUES ('2026-12-12',58,62.5,97.0,null,null,null,'huawei')",
+        )
+        g.exec(
             "INSERT INTO norms_daily (day, bmr, kfa, target_kcal, protein_g, fat_g, carb_g) " +
                 "VALUES ('2026-12-12',1654.0,1.55,2179.0,163.4,72.6,217.9)",
         )
@@ -106,9 +115,10 @@ class BackupExportImportTest {
         // счётчики по таблицам соответствуют сидам
         assertEquals(mapOf(
             "profiles" to 1, "products" to 2, "user_products" to 1, "food_entries" to 2,
-            "weight_log" to 1, "steps_daily" to 1, "water_log" to 1, "norms_daily" to 1, "mf_reminders" to 2,
+            "weight_log" to 1, "steps_daily" to 1, "water_log" to 1, "sleep_daily" to 1,
+            "vitals_daily" to 1, "norms_daily" to 1, "mf_reminders" to 2,
         ), counts.perTable)
-        assertEquals(12, counts.total)
+        assertEquals(14, counts.total)
         c1.close()
     }
 
