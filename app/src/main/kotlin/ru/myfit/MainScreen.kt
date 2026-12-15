@@ -1699,6 +1699,27 @@ fun MainScreen(
                     statusMessage = backupStatus,
                     importCounts = backupImportCounts,
                     profileExists = backupProfileExists,
+                    // OMH-выгрузка (хвост ROADMAP): ZIP собирает OmhExporter
+                    // (DATA-SOURCES §3.1), SAF-URI выбирает BackupScreen.
+                    onExportOmhTo = { uri ->
+                        scope.launch(Dispatchers.IO) {
+                            val msg = runCatching {
+                                val exporter = ru.myfit.data.export.OmhExporter(
+                                    container.dataSqlGateway(),
+                                    java.io.File(context.cacheDir, "omh"),
+                                )
+                                val zip = exporter.exportZip(since = null)
+                                context.contentResolver.openOutputStream(uri)?.use { out ->
+                                    zip.inputStream().use { it.copyTo(out) }
+                                } ?: error("Не удалось открыть файл для записи")
+                                "OMH-выгрузка сохранена в файл."
+                            }.getOrElse { "Не удалось сохранить OMH-выгрузку: ${it.message}" }
+                            withContext(Dispatchers.Main) {
+                                backupImportCounts = null
+                                backupStatus = msg
+                            }
+                        }
+                    },
                 )
             }
         }

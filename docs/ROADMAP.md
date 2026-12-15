@@ -24,6 +24,7 @@
    ModelUsageRecorder.Sink; docs готовы).
 6. **Duotone-иконки табов**.
 7. **Хвост**: ~~сон/витальные в JSON-бэкап (TABLES)~~ (сделано 14.12 — TABLES +
-   round-trip тест); OMH-кнопка в UI, BMR-колонка,
+   round-trip тест); ~~OMH-кнопка в UI~~ (сделано 15.12 — «Резервная копия →
+   OMH-выгрузка», приёмка ZIP живьём), BMR-колонка,
    HarmonyOS FGS-проверка (нужен живой Huawei).
 8. **M5 по ТЗ**.

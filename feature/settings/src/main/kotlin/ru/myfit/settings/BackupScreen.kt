@@ -36,6 +36,10 @@ import java.time.format.DateTimeFormatter
 fun myfitBackupFileName(today: LocalDate = LocalDate.now()): String =
     "myfit-backup-" + today.format(DateTimeFormatter.ISO_LOCAL_DATE) + ".json"
 
+/** Имя файла OMH-выгрузки: myfit-omh-export-ГГГГ-ММ-ДД.zip (DATA-SOURCES §3.1). */
+fun myfitOmhFileName(today: LocalDate = LocalDate.now()): String =
+    "myfit-omh-export-" + today.format(DateTimeFormatter.ISO_LOCAL_DATE) + ".zip"
+
 /** Русские подписи таблиц в итоговой плашке импорта (тот же порядок, что в файле). */
 private val IMPORT_TABLE_LABELS = listOf(
     "profiles" to "профиль",
@@ -67,6 +71,8 @@ fun BackupScreen(
     importCounts: Map<String, Int>? = null,
     /** true — на устройстве уже есть заполненный профиль (плашка «канон»). */
     profileExists: Boolean = false,
+    /** Выбран ZIP для OMH-выгрузки (ACTION_CREATE_DOCUMENT); null — кнопки нет. */
+    onExportOmhTo: ((Uri) -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val palette = LocalMfPalette.current
@@ -78,6 +84,10 @@ fun BackupScreen(
     val importLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument(),
     ) { uri -> uri?.let(onImportFrom) }
+
+    val omhLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/zip"),
+    ) { uri -> if (uri != null) onExportOmhTo?.invoke(uri) }
 
     Column(
         modifier = modifier
@@ -111,6 +121,25 @@ fun BackupScreen(
                     .fillMaxWidth()
                     .heightIn(min = MfSize.btnLargeHit),
             ) { Text("Импорт из файла") }
+        }
+
+        // OMH-выгрузка (DATA-SOURCES §3.1, exit-стратегия): шаг «OMH-кнопка в
+        // UI» из хвоста ROADMAP. ZIP уже собирает OmhExporter в :app.
+        if (onExportOmhTo != null) {
+            FormSection("OMH-выгрузка") {
+                OutlinedButton(
+                    onClick = { omhLauncher.launch(myfitOmhFileName()) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = MfSize.btnLargeHit),
+                ) { Text("Выгрузить измерения (ZIP)") }
+                Text(
+                    "Шаги, вес и КБЖУ в формате OMH/IEEE 1752.1 " +
+                        "(CSV и JSONL) — для переноса в другие системы.",
+                    style = MfText.bodySmall,
+                    color = Color(palette.onSurfaceVariant),
+                )
+            }
         }
 
         // Плашка ТЗ §5.5-5: секреты в файл не попадают — их вводить заново.
