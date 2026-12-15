@@ -284,7 +284,8 @@ fun ChatScreen(
                 glyph = MfGlyph.sparkles,
                 text = "Спросите про дневник, нормы или товары — ассистент ответит.",
                 modifier = Modifier
-                    .padding(horizontal = MfSpace.s4)
+                    // Гуттер s3 — общий с лентой и полем ввода (аудит: был s4).
+                    .padding(horizontal = MfSpace.s3)
                     .glassCard()
                     .padding(MfSpace.s4),
             )
