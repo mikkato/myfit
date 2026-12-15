@@ -34,8 +34,8 @@ android {
         applicationId = "ru.myfit"
         minSdk = 31
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk { abiFilters += requestedAbis ?: listOf("arm64-v8a") }
         // OAuth-клиент Yandex.Disk (SYNC-DESIGN S-4/S-14): id из local.properties,
@@ -44,6 +44,8 @@ android {
             "String", "YANDEX_CLIENT_ID",
             "\"" + (mfProp("myfit.yandex.clientId") ?: "") + "\"",
         )
+        // Ручной код OAuth — ОТЛАДОЧНЫЙ путь (эмулятор без myfit://): читается
+        // из local.properties, но release переопределяет на false ниже.
         buildConfigField(
             "String", "YANDEX_MANUAL_CODE",
             "\"" + (mfProp("myfit.yandex.manualCode") ?: "false") + "\"",
@@ -54,6 +56,22 @@ android {
         release {
             isMinifyEnabled = false
             ndk { abiFilters += requestedAbis ?: listOf("arm64-v8a") }
+            // Ручной код OAuth — debug-only: релиз всегда ходит через myfit://.
+            buildConfigField("String", "YANDEX_MANUAL_CODE", "\"false\"")
+            // Релизная подпись: ключ вне репозитория (GitHubKeys/myfit на Диске),
+            // путь и пароль — в local.properties (gitignore). Нет ключа — release
+            // без подписи (CI-сборка остаётся возможной).
+            val ksPath = mfProp("myfit.keystore.path")
+            val ksPass = mfProp("myfit.keystore.password")
+            if (!ksPath.isNullOrBlank() && !ksPass.isNullOrBlank()) {
+                signingConfigs.create("release") {
+                    storeFile = rootProject.file(ksPath)
+                    storePassword = ksPass
+                    keyAlias = "myfit"
+                    keyPassword = ksPass
+                }
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
     }
 
