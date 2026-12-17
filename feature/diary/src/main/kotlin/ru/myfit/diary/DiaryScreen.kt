@@ -257,9 +257,19 @@ fun DiaryScreen(
                     .padding(top = MfSpace.s3),
             )
         }
-        // f/g) Нижний ряд: Вода (узкая) + Приёмы пищи 2x2 (широкая).
-        // IntrinsicSize.Min + fillMaxHeight у обеих карточек — равные высоты
-        // (без этого «Вода» оказывалась ниже и ряд разъезжался по низу).
+        // f/g) «Приёмы пищи» — 4 ОТДЕЛЬНЫЕ карточки 2x2 с визуальным
+        // разделением (правка владельца 17.12): каждая со своей стеклянной
+        // карточкой, без кругляша «+»; тап по карточке — ввод продуктов;
+        // ккал показывается только когда по приёму есть записи.
+        Text(
+            "Приёмы пищи",
+            style = MfText.titleMedium,
+            modifier = Modifier.padding(top = MfSpace.s3),
+        )
+        MealGridRows(mealTotals = mealTotals, onAddMeal = onAddMeal)
+        // Ряд «Вода» + «Вес» (правка 17.12): вода — половина ширины, вес —
+        // отдельная сущность рядом (прежняя строка веса под дашбордом
+        // переехала в этот ряд; тап уведомления weigh_in по-прежнему в Дневник).
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -272,21 +282,15 @@ fun DiaryScreen(
                 onAddWater = onAddWater,
                 onRemoveWater = onRemoveWater,
                 onSetWaterMl = onSetWaterMl,
-                modifier = Modifier.weight(1.2f),
+                modifier = Modifier.weight(1f),
             )
-            MealsGridCard(
-                mealTotals = mealTotals,
-                onAddMeal = onAddMeal,
-                modifier = Modifier.weight(2f),
+            WeightDayCard(
+                lastWeightKg = lastWeightKg,
+                onWeighIn = onWeighIn,
+                onOpenWeight = onOpenWeight,
+                modifier = Modifier.weight(1f),
             )
         }
-        // A-M4: строка веса под дашбордом (тап уведомления weigh_in ведёт в
-        // Дневник — кнопка «Взвеситься» достижима одним касанием).
-        WeightDayRow(
-            lastWeightKg = lastWeightKg,
-            onWeighIn = onWeighIn,
-            onOpenWeight = onOpenWeight,
-        )
         // Ярлык «Динамика» (CHARTS-DESIGN §5): тап → оверлей графиков (:app).
         Row(
             modifier = Modifier
@@ -868,52 +872,53 @@ private fun WaterCard(
 }
 
 /**
- * «Приёмы пищи» сеткой 2x2 (13.12): поправка владельца 17.12 — КРУПНАЯ иконка
- * (MfIcon.hero 40dp) сверху ячейки, под ней подпись meal.labelRu (titleSmall)
- * и ккал типа (labelMedium onSurfaceVariant, нет типа в карте — «—»), справа —
- * кругляш «+» (визуал 28dp, хит честный через clickable всей ячейки). Строки
- * Rows ≥ 88dp, стеклянная карточка сохранена.
+ * «Приёмы пищи» — 4 ОТДЕЛЬНЫЕ карточки, сгруппированные 2x2 с визуальным
+ * разделением (правка владельца 17.12): каждая ячейка — своя стеклянная
+ * карточка (glassCard) с зазором, общей рамки-контейнера нет. Тап по карточке
+ * — ввод продуктов для этого приёма; ккал подписывается только когда по приёму
+ * уже есть записи (пустой приём — без строки ккал, «—» не врал бы о еде).
  */
 @Composable
-private fun MealsGridCard(
+private fun MealGridRows(
     mealTotals: Map<MealType, Double>,
     onAddMeal: (MealType) -> Unit,
-    modifier: Modifier = Modifier,
 ) {
     Column(
-        modifier = modifier
-            .glassCard()
-            .padding(MfSpace.s4),
-        verticalArrangement = Arrangement.spacedBy(MfSpace.s2),
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(MfSpace.s3),
     ) {
-        Text("Приёмы пищи", style = MfText.titleMedium)
         Row(
-            // 88dp = hitMin(48) + s10(40) — строки сетки ≥88dp (правка 17.12).
-            modifier = Modifier.fillMaxWidth().heightIn(min = MfSize.hitMin + MfSpace.s10),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(IntrinsicSize.Min),
+            horizontalArrangement = Arrangement.spacedBy(MfSpace.s3),
         ) {
-            MealGridCell(MealType.BREAKFAST, MfGlyph.egg, mealTotals, onAddMeal,
+            MealCard(MealType.BREAKFAST, MfGlyph.egg, mealTotals, onAddMeal,
                 modifier = Modifier.weight(1f))
-            MealGridCell(MealType.LUNCH, MfGlyph.plate, mealTotals, onAddMeal,
+            MealCard(MealType.LUNCH, MfGlyph.plate, mealTotals, onAddMeal,
                 modifier = Modifier.weight(1f))
         }
         Row(
-            modifier = Modifier.fillMaxWidth().heightIn(min = MfSize.hitMin + MfSpace.s10),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(IntrinsicSize.Min),
+            horizontalArrangement = Arrangement.spacedBy(MfSpace.s3),
         ) {
-            MealGridCell(MealType.DINNER, MfGlyph.salad, mealTotals, onAddMeal,
+            MealCard(MealType.DINNER, MfGlyph.salad, mealTotals, onAddMeal,
                 modifier = Modifier.weight(1f))
-            MealGridCell(MealType.SNACK, MfGlyph.apple, mealTotals, onAddMeal,
+            MealCard(MealType.SNACK, MfGlyph.apple, mealTotals, onAddMeal,
                 modifier = Modifier.weight(1f))
         }
     }
 }
 
 /**
- * Ячейка сетки 2x2 (правка владельца 17.12): крупная иконка MfIcon.hero (40dp)
- * сверху, подпись (titleSmall) и ккал (labelMedium onSurfaceVariant) под ней,
- * кругляш «+» — визуальная подсказка справа. Вся ячейка — кнопка (хит честный).
+ * Карточка приёма пищи (правка 17.12): отдельная glassCard, крупная иконка
+ * MfIcon.hero (40dp) сверху, подпись (titleSmall), ккал — только при наличии
+ * записей. Кругляш «+» убран по указанию владельца; вся карточка — кнопка.
  */
 @Composable
-private fun MealGridCell(
+private fun MealCard(
     meal: MealType,
     glyph: Int,
     mealTotals: Map<MealType, Double>,
@@ -921,20 +926,21 @@ private fun MealGridCell(
     modifier: Modifier = Modifier,
 ) {
     val palette = LocalMfPalette.current
+    val kcal = mealTotals[meal]
     Column(
         modifier = modifier
-            .heightIn(min = MfSize.hitMin + MfSpace.s10)
-            .clip(MfRadius.shapeSm)
+            .fillMaxHeight()
+            .glassCard()
+            .clip(MfRadius.shapeMd)
             .clickable(onClick = { onAddMeal(meal) })
-            .padding(vertical = MfSpace.s2, horizontal = MfSpace.s1),
-        verticalArrangement = Arrangement.spacedBy(MfSpace.s1),
+            .padding(MfSpace.s4),
+        verticalArrangement = Arrangement.spacedBy(MfSpace.s2),
     ) {
-        // Крупная иконка сверху (hero 40dp, правка 17.12).
         MfGlyph(
             glyph = glyph,
             desc = meal.labelRu,
             size = MfIcon.hero,
-            tint = Color(palette.onSurfaceVariant),
+            tint = Color(palette.primary),
         )
         Text(
             meal.labelRu,
@@ -942,30 +948,12 @@ private fun MealGridCell(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+        if (kcal != null) {
             Text(
-                DiaryScreenLogic.mealKcalLabel(mealTotals[meal]),
+                DiaryScreenLogic.mealKcalLabel(kcal),
                 style = MfText.labelMedium,
                 color = Color(palette.onSurfaceVariant),
-                modifier = Modifier.weight(1f),
             )
-            Box(
-                modifier = Modifier
-                    .size(28.dp)
-                    .clip(CircleShape)
-                    .background(Color(palette.primaryContainer)),
-                contentAlignment = Alignment.Center,
-            ) {
-                MfGlyph(
-                    glyph = MfGlyph.plus,
-                    desc = "Добавить в «${meal.labelRu}»",
-                    size = MfIcon.inline,
-                    tint = Color(palette.onPrimaryContainer),
-                )
-            }
         }
     }
 }
@@ -1106,52 +1094,79 @@ private fun RationEntryCard(
 }
 
 /**
- * Строка веса в карточке дня (A-M4, минимальная врезка §3.0): глиф scale +
- * последний замер («Вес не записан» при пустом журнале), кнопка «Взвеситься»
- * (диалог) и «График» (оверлей «Вес»). Хит-зоны кнопок ≥48 (btnHit).
+ * Карточка «Вес» (правка владельца 17.12: вода — половина ширины, вес —
+ * отдельная разделённая сущность в том же ряду): своя glassCard, глиф scale,
+ * последний замер, вертикально две кнопки «Взвеситься» (диалог) и «График»
+ * (оверлей «Вес»). Прежняя горизонтальная WeightDayRow убрана; тап
+ * уведомления weigh_in по-прежнему ведёт в Дневник.
  */
 @Composable
-fun WeightDayRow(
+fun WeightDayCard(
     lastWeightKg: Double?,
     onWeighIn: () -> Unit,
     onOpenWeight: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val palette = LocalMfPalette.current
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = MfSpace.s3)
+    Column(
+        modifier = modifier
+            .fillMaxHeight()
             .glassCard()
-            .heightIn(min = MfSize.rowListMin)
-            .padding(horizontal = MfSpace.s4, vertical = MfSpace.s2),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(MfSpace.s3),
+            .padding(MfSpace.s4),
+        verticalArrangement = Arrangement.spacedBy(MfSpace.s2),
     ) {
-        MfGlyph(
-            glyph = MfGlyph.scale,
-            desc = "Вес",
-            size = MfIcon.bar,
-            tint = Color(palette.onSurfaceVariant),
-        )
-        Column(Modifier.weight(1f)) {
-            Text("Вес", style = MfText.titleMedium)
-            Text(
-                lastWeightKg?.let {
-                    "Последний замер: " +
-                        ru.myfit.nutrition.BodyAssess.round1(it)
-                            .toString().replace('.', ',') + " кг"
-                } ?: "Вес не записан",
-                style = MfText.bodySmall,
-                color = Color(palette.onSurfaceVariant),
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            MfGlyph(
+                glyph = MfGlyph.scale,
+                desc = "Вес",
+                size = MfIcon.bar,
+                tint = Color(palette.primary),
             )
+            Spacer(Modifier.size(MfSpace.s2))
+            Text("Вес", style = MfText.titleMedium)
         }
-        TextButton(
-            onClick = onWeighIn,
-            modifier = Modifier.heightIn(min = MfSize.btnHit),
-        ) { Text("Взвеситься") }
-        TextButton(
-            onClick = onOpenWeight,
-            modifier = Modifier.heightIn(min = MfSize.btnHit),
-        ) { Text("График") }
+        Text(
+            lastWeightKg?.let {
+                "Последний замер: " +
+                    ru.myfit.nutrition.BodyAssess.round1(it)
+                        .toString().replace('.', ',') + " кг"
+            } ?: "Вес не записан",
+            style = MfText.bodySmall,
+            color = Color(palette.onSurfaceVariant),
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(MfSpace.s2)) {
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = MfSize.hitMin)
+                    .clip(MfRadius.pill)
+                    .background(Color(palette.primaryContainer))
+                    .clickable(onClick = onWeighIn),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    "Взвеситься",
+                    style = MfText.labelInline,
+                    maxLines = 1,
+                    color = Color(palette.onPrimaryContainer),
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = MfSize.hitMin)
+                    .clip(MfRadius.pill)
+                    .background(Color(palette.surfaceContainer))
+                    .clickable(onClick = onOpenWeight),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    "График",
+                    style = MfText.labelInline,
+                    maxLines = 1,
+                    color = Color(palette.onSurfaceVariant),
+                )
+            }
+        }
     }
 }
