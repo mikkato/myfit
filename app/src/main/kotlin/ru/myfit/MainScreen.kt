@@ -2860,8 +2860,9 @@ fun MainScreen(
 }
 
 /**
- * TopAppBar Дневника (UI-DOC §3.1): дата дня (тап — календарь; свайп — ±1 день,
- * поправки владельца 17.12) + аватар 40/хит 48.
+ * TopAppBar Дневника (UI-DOC §3.1): дата дня (тап — календарь) со стрелками
+ * смены дня по бокам (правка владельца 17.12: ◀ день назад, ▶ день вперёд —
+ * вместо свайпа по заголовку) + аватар 40/хит 48.
  */
 @Composable
 private fun DiaryTopBar(
@@ -2872,7 +2873,7 @@ private fun DiaryTopBar(
     isToday: Boolean,
     onPickDay: () -> Unit,
     onBackToToday: () -> Unit,
-    /** Смена дня свайпом по дате: -1 (влево) / +1 (вправо), правка 17.12. */
+    /** Смена дня стрелкой: -1 (назад) / +1 (вперёд), правка 17.12. */
     onShiftDay: (Long) -> Unit,
 ) {
     val palette = LocalMfPalette.current
@@ -2891,38 +2892,40 @@ private fun DiaryTopBar(
         ) {
             // М4.7: дата = просматриваемый день Дневника (не wall-clock), тап —
             // календарь выбора; справа — «Сегодня» когда смотрим не сегодня.
-            // Свайп-аккумулятор (пиксели) — массив вместо var: мутабельный
-            // бокс живёт в remember, делегат FloatArray не нужен.
-            val swipePx = remember(dayKey) { floatArrayOf(0f) }
+            // Стрелки по бокам даты (правка 17.12): ◀ −1 день, ▶ +1 день.
+            IconButton(
+                onClick = { onShiftDay(-1) },
+                modifier = Modifier.size(MfSize.hitMin),
+            ) {
+                MfGlyph(
+                    glyph = MfGlyph.chevronLeft,
+                    desc = "Предыдущий день",
+                    size = MfSize.tabIcon,
+                    tint = Color(palette.onSurfaceVariant),
+                )
+            }
             TextButton(
                 onClick = onPickDay,
                 modifier = Modifier
                     .weight(1f)
-                    .heightIn(min = MfSize.hitMin)
-                    // Поправки владельца 17.12: горизонтальный свайп по дате —
-                    // ±1 день (порог 80px: вправо = +1, влево = −1); тап —
-                    // как раньше, календарь выбора.
-                    .pointerInput(dayKey) {
-                        detectHorizontalDragGestures(
-                            onDragStart = { swipePx[0] = 0f },
-                            onDragEnd = {
-                                when {
-                                    swipePx[0] >= 80f -> onShiftDay(+1)
-                                    swipePx[0] <= -80f -> onShiftDay(-1)
-                                }
-                                swipePx[0] = 0f
-                            },
-                            onHorizontalDrag = { _, dragAmount ->
-                                swipePx[0] += dragAmount
-                            },
-                        )
-                    },
+                    .heightIn(min = MfSize.hitMin),
             ) {
                 Text(
                     DiaryDayKey.dateLabelRu(dayKey),
                     style = MfText.titleLarge,
                     color = Color(palette.onSurface),
                     maxLines = 1,
+                )
+            }
+            IconButton(
+                onClick = { onShiftDay(+1) },
+                modifier = Modifier.size(MfSize.hitMin),
+            ) {
+                MfGlyph(
+                    glyph = MfGlyph.chevronRight,
+                    desc = "Следующий день",
+                    size = MfSize.tabIcon,
+                    tint = Color(palette.onSurfaceVariant),
                 )
             }
             if (!isToday) {

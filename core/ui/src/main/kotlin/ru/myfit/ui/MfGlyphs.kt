@@ -69,6 +69,10 @@ object MfGlyph {
     val banana: Int = UiR.drawable.ui3_banana
     val pie: Int = UiR.drawable.ui3_pie
     val pizza: Int = UiR.drawable.ui3_pizza
+    // Шевроны смены дня в шапке Дневника (правка владельца 17.12: стрелки
+    // вместо свайпа). Штриховые векторы — корректно красятся tint-ом MfGlyph.
+    val chevronLeft: Int = UiR.drawable.ui3_chevron_left
+    val chevronRight: Int = UiR.drawable.ui3_chevron_right
     // Filled-двойники трёх табов нижней навигации (duum: неактивный — outline
     // ui3_*, активный — ui3f_*; см. docs/research/2026-12-13-icon-style-research.md §4.1).
     // Пак сгенерирован tools/icons (manifest.json), имена концептов сохранены.
