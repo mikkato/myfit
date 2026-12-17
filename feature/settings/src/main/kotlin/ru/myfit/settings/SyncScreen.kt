@@ -1,6 +1,10 @@
 package ru.myfit.settings
 
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -23,7 +27,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import ru.myfit.ui.FormSection
 import ru.myfit.ui.LocalMfPalette
 import ru.myfit.ui.MfGlyph
@@ -103,6 +109,16 @@ const val SYNC_PULL_CONFIRM_BUTTON = "Загрузить и применить"
 const val SYNC_PULL_DISMISS_BUTTON = "Отмена"
 const val SYNC_LAST_SYNC_PREFIX = "Последняя синхронизация: "
 const val SYNC_NEVER_SYNCED = "Синхронизация ещё не выполнялась"
+
+// Подсказка ручного токена в зоне входа (fallback S-14): страница создания
+// OAuth-приложения Яндекса — туда ведёт ссылка под кнопкой входа.
+const val SYNC_TOKEN_PAGE_URL = "https://oauth.yandex.ru/client/new"
+const val SYNC_TOKEN_MANUAL_HINT =
+    "Получить токен вручную: https://oauth.yandex.ru/client/new — " +
+        "сгенерируйте токен с правами Яндекс.Диск и вставьте ниже"
+const val SYNC_TOKEN_LINK_TEXT = "Как получить токен? Открыть oauth.yandex.ru"
+const val SYNC_TOKEN_LINK_UNAVAILABLE =
+    "Не удалось открыть браузер — откройте oauth.yandex.ru/client/new вручную."
 
 /** Видимые секции панели (чистая логика — покрыта SyncScreenLogicTest). */
 enum class SyncSection {
@@ -373,6 +389,42 @@ fun SyncScreen(
                         .fillMaxWidth()
                         .heightIn(min = MfSize.btnLargeHit),
                 ) { Text(SYNC_LOGIN_BUTTON) }
+                // Fallback S-14: подсказка про ручной токен + ссылка на страницу
+                // создания OAuth-приложения (паттерн ссылки palette.link из AboutScreen;
+                // clip+clickable — как в SettingsScreen). Открытие URL — прецедент
+                // MainScreen (Intent ACTION_VIEW через LocalContext).
+                Text(
+                    SYNC_TOKEN_MANUAL_HINT,
+                    style = MfText.bodySmall,
+                    color = Color(palette.onSurfaceVariant),
+                )
+                val context = LocalContext.current
+                var tokenLinkError by rememberSaveable { mutableStateOf(false) }
+                Text(
+                    SYNC_TOKEN_LINK_TEXT,
+                    style = MfText.labelLarge,
+                    color = Color(palette.link),
+                    modifier = Modifier
+                        .clip(MfRadius.shapeMd)
+                        .clickable {
+                            tokenLinkError = try {
+                                context.startActivity(
+                                    Intent(Intent.ACTION_VIEW, Uri.parse(SYNC_TOKEN_PAGE_URL)),
+                                )
+                                false
+                            } catch (_: ActivityNotFoundException) {
+                                true
+                            }
+                        }
+                        .heightIn(min = MfSize.chipHit),
+                )
+                if (tokenLinkError) {
+                    Text(
+                        SYNC_TOKEN_LINK_UNAVAILABLE,
+                        style = MfText.bodySmall,
+                        color = Color(palette.onSurfaceVariant),
+                    )
+                }
                 // Русская ошибка и статус в неавторизованных состояниях
                 // (аудит 14.12, волна 2: своя плашка → общий MfWarnPlate(ERROR)).
                 errorLine?.let {

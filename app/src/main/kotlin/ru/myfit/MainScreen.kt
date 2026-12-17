@@ -6,6 +6,7 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -47,6 +48,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -69,6 +71,7 @@ import ru.myfit.data.asGoalsKv
 import ru.myfit.diary.AnalogItem
 import ru.myfit.diary.AnalogsSheet
 import ru.myfit.diary.DiaryScreen
+import ru.myfit.diary.RationOverlay
 import ru.myfit.diary.WeighInDialog
 import ru.myfit.health.ReminderKind
 import ru.myfit.inference.LlmEndpointRepository
@@ -181,9 +184,15 @@ fun MainScreen(
             missQueue = container.missQueue,
             userProducts = container.userProducts,
             diary = container.diaryRepository,
+            // Недавние из дневника под строкой поиска (поправки 17.12).
+            recent = container.recentProducts,
         )
     }
     var grams by rememberSaveable { mutableStateOf(100) }
+    // Поправки владельца 17.12: приём пищи, выбранный в сетке «Приёмы пищи»,
+    // доезжает до карточки граммовки — запись пишется на него, а не на
+    // guessByHour (имя enum MealType; null — сброс, поведение как раньше).
+    var pendingMeal by rememberSaveable { mutableStateOf<String?>(null) }
 
     // M3 «Аналог по КБЖУ» (ТЗ §6.3 VK-2): состояние загрузки/выдачи для
     // карточки дня (только vv-товары; чистые — analogDelta/AnalogsSheet).
@@ -199,6 +208,15 @@ fun MainScreen(
     val realToday = remember { DiaryDayKey.keyAt(LocalDateTime.now()) }
     var selectedDay by rememberSaveable { mutableStateOf<String?>(null) }
     val todayKey = selectedDay ?: realToday
+    // Поправки владельца 17.12: свайп по дате в топ-баре — ±1 день. Новый
+    // ключ = LocalDate.parse(текущий).plusDays(±1); «сегодня» → selectedDay=
+    // null (кнопка «Сегодня» и BackHandler не ломаются), иначе — строка ключа.
+    fun shiftDay(deltaDays: Long) {
+        val next = runCatching {
+            java.time.LocalDate.parse(todayKey).plusDays(deltaDays).toString()
+        }.getOrNull() ?: return
+        selectedDay = if (next == realToday) null else next
+    }
     var totals by remember { mutableStateOf(DayTotals.Zero) }
     var norms by remember { mutableStateOf<Norms?>(null) }
     var profile by remember { mutableStateOf<Profile?>(null) }
@@ -460,6 +478,127 @@ fun MainScreen(
     }
     val weightSeries = remember(weightSeriesFull, weightRangeDays, realToday) {
         WeightTrend.window(weightSeriesFull, weightRangeDays, realToday)
+    }
+
+    // ── «Дневной рацион» / «ИИ-анализ рациона» (поправки владельца 17.12): ──
+    // список записей дня грузится только при открытом оверлее (своим rev —
+    // после правки/удаления перечитываем); кэш последнего ответа ИИ живёт в
+    // rememberSaveable, запуск генерации — строго по кнопке оверлея.
+    var rationEntries by remember {
+        mutableStateOf<List<ru.myfit.model.FoodEntry>>(emptyList())
+    }
+    var rationRev by rememberSaveable { mutableIntStateOf(0) }
+    LaunchedEffect(overlays.rationOpen, overlays.aiAnalysisOpen, todayKey, rationRev) {
+        // Записи дня нужны обоим оверлеям: список — «Рациону», признак «есть ли
+        // что анализировать» — кнопке «ИИ-анализа» (сам промпт тянет список
+        // заново на IO в момент запуска).
+        if (overlays.rationOpen || overlays.aiAnalysisOpen) {
+            rationEntries = withContext(Dispatchers.IO) {
+                runCatching { container.diaryRepository.entriesForDay(todayKey) }
+                    .getOrDefault(emptyList())
+            }
+        }
+    }
+    var rationAiAnswer by rememberSaveable { mutableStateOf<String?>(null) }
+    var rationAiRunning by remember { mutableStateOf(false) }
+    var rationAiError by remember { mutableStateOf<String?>(null) }
+    /** Запуск ИИ-разбора по кнопке оверлея (повторный тап = перегенерация). */
+    fun runRationAnalysis() {
+        if (rationAiRunning) return
+        rationAiRunning = true
+        rationAiError = null
+        // Снимки стейта для IO-ветки: compose-стейт читаем на Main заранее.
+        val p = profile
+        val n = norms
+        val dayTotals = totals
+        val goalKg = goalWeightKg
+        scope.launch {
+            val outcome = withContext(Dispatchers.IO) {
+                runCatching {
+                    val engine = container.reportsEngine()
+                        ?: error("ИИ недоступен — настройте LLM-эндпоинт в Настройках")
+                    val entries = runCatching {
+                        container.diaryRepository.entriesForDay(todayKey)
+                    }.getOrDefault(emptyList())
+                    require(entries.isNotEmpty()) {
+                        "Записей за день нет — нечего анализировать."
+                    }
+                    val weightNow = runCatching { container.lastWeightKg() }.getOrNull()
+                    val age = p?.birthDate?.let { b ->
+                        runCatching { ru.myfit.model.ageYears(b, realToday) }.getOrNull()
+                    }
+                    val mealLines = entries
+                        .groupBy { it.mealType.labelRu }
+                        .entries
+                        .flatMap { (meal, rows) ->
+                            rows.map { e ->
+                                "- $meal: ${e.productName} — ${e.grams.toInt()} г, " +
+                                    "${e.kcal.toInt()} ккал"
+                            }
+                        }
+                        .take(40)
+                        .joinToString(System.lineSeparator())
+                    val stepsLine = runCatching {
+                        container.trendRepository.stepsRange(todayKey, todayKey)
+                            .firstOrNull()?.steps
+                    }.getOrNull()
+                    val userPrompt = buildString {
+                        appendLine("Дата: $todayKey.")
+                        if (p != null) {
+                            appendLine(
+                                "Профиль: ${p.sex}, ${age ?: "?"} лет, ${p.heightCm} см, " +
+                                    "вес ${weightNow ?: "?"} кг, " +
+                                    "целевой вес ${goalKg ?: "не задан"} кг.",
+                            )
+                        }
+                        if (n != null) {
+                            appendLine(
+                                "Нормы дня: ${n.targetKcal.toInt()} ккал, " +
+                                    "Б ${n.proteinG.toInt()} г, Ж ${n.fatG.toInt()} г, " +
+                                    "У ${n.carbG.toInt()} г.",
+                            )
+                        }
+                        appendLine(
+                            "Факт дня: ${dayTotals.kcal.toInt()} ккал, " +
+                                "Б ${dayTotals.proteinG.toInt()} г, " +
+                                "Ж ${dayTotals.fatG.toInt()} г, У ${dayTotals.carbG.toInt()} г.",
+                        )
+                        if (stepsLine != null) appendLine("Шаги дня: $stepsLine.")
+                        appendLine("Записи дня:")
+                        append(mealLines)
+                    }
+                    val request = ru.myfit.inference.ChatRequest(
+                        systemPrompt = RationAnalysisPrompt.systemRu,
+                        messages = listOf(
+                            ru.myfit.inference.ChatMessage(
+                                role = ru.myfit.inference.Role.USER,
+                                content = userPrompt,
+                            ),
+                        ),
+                        maxTokens = 900,
+                    )
+                    val sb = StringBuilder()
+                    engine.stream(request).collect { ev ->
+                        if (ev is ru.myfit.inference.EngineEvent.Token) {
+                            sb.append(ev.text)
+                            // Живой поток: снимок текста — на Main по мере токенов.
+                            val snapshot = sb.toString()
+                            scope.launch(Dispatchers.Main) { rationAiAnswer = snapshot }
+                        }
+                    }
+                    sb.toString().trim()
+                }
+            }
+            rationAiRunning = false
+            outcome.fold(
+                onSuccess = { answer -> rationAiAnswer = answer },
+                // error(...)/require внутри — русские строки, показываем как есть.
+                onFailure = { err ->
+                    rationAiError = err.message
+                        ?: "Анализ не получился. Попробуйте ещё раз."
+                },
+            )
+        }
     }
 
     // ── Настройки: шаги (FGS-сенсор) + MISS-очередь + LLM-эндпоинты ──────────
@@ -1045,7 +1184,11 @@ fun MainScreen(
     // 3) смотрим прошлый день → возврат на сегодня (ввод в БД — не теряется);
     // 4) главный экран → запрос подтверждения выхода.
     var exitConfirm by remember { mutableStateOf(false) }
-    androidx.activity.compose.BackHandler(enabled = !exitConfirm) {
+    // Поправки владельца 17.12: навбар кликабелен при открытом оверлее; тап по
+    // иконке «Дневник» из любого оверлея — подтверждение выхода (другие табы —
+    // прежнее прямое переключение, см. ScanFabNavigationBar onSelect).
+    var leaveOverlayConfirm by remember { mutableStateOf(false) }
+    androidx.activity.compose.BackHandler(enabled = !exitConfirm && !leaveOverlayConfirm) {
         when {
             overlays.closeTopmostScreen() -> Unit
             tab != Tab.DIARY.ordinal -> tab = Tab.DIARY.ordinal
@@ -1092,6 +1235,49 @@ fun MainScreen(
         }
     }
 
+    // Диалог выхода из оверлея по иконке «Дневник» (поправки владельца 17.12):
+    // тот же образец, что exitConfirm — «Да» закрывает ВСЕ оверлеи цепочкой
+    // closeTopmostScreen (Overlays.kt занят родителем, helper не добавляем)
+    // и ведёт на Дневник; «Нет» — остаться.
+    if (leaveOverlayConfirm) {
+        androidx.compose.ui.window.Dialog(onDismissRequest = { leaveOverlayConfirm = false }) {
+            Surface(
+                shape = ru.myfit.ui.MfRadius.shapeLg,
+                color = Color(LocalMfPalette.current.surface),
+            ) {
+                Column(modifier = Modifier.padding(MfSpace.s4)) {
+                    Text("Вернуться на страницу дневника?", style = MfText.titleMedium)
+                    Text(
+                        "Изменения будут потеряны.",
+                        style = MfText.bodyMedium,
+                        color = Color(LocalMfPalette.current.onSurfaceVariant),
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.End,
+                    ) {
+                        TextButton(
+                            onClick = { leaveOverlayConfirm = false },
+                            modifier = Modifier.heightIn(min = MfSize.hitMin),
+                        ) {
+                            Text("Нет", color = Color(LocalMfPalette.current.primary))
+                        }
+                        TextButton(
+                            onClick = {
+                                while (overlays.closeTopmostScreen()) { }
+                                leaveOverlayConfirm = false
+                                tab = Tab.DIARY.ordinal
+                            },
+                            modifier = Modifier.heightIn(min = MfSize.hitMin),
+                        ) {
+                            Text("Да", color = Color(LocalMfPalette.current.primary))
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     Scaffold(
         topBar = {
             if (Tab.entries[tab] == Tab.DIARY && !overlays.profileOpen) {
@@ -1102,13 +1288,24 @@ fun MainScreen(
                     isToday = todayKey == realToday,
                     onPickDay = { overlays.datePickerOpen = true },
                     onBackToToday = { selectedDay = null },
+                    // Поправки владельца 17.12: свайп по дате — ±1 день.
+                    onShiftDay = ::shiftDay,
                 )
             }
         },
         bottomBar = {
             ScanFabNavigationBar(
                 tab = tab,
-                onSelect = { index -> tab = index },
+                onSelect = { index ->
+                    // Поправки владельца 17.12: тап «Дневник» при открытом
+                    // оверлее — подтверждение выхода; остальные табы — как
+                    // раньше (прямое переключение).
+                    if (index == Tab.DIARY.ordinal && overlays.anyScreenOpen()) {
+                        leaveOverlayConfirm = true
+                    } else {
+                        tab = index
+                    }
+                },
                 onScan = {
                     overlays.lookupOpen = false
                     overlays.scannerOpen = MyFitFlags.SCANNER_ENABLED
@@ -1155,10 +1352,17 @@ fun MainScreen(
                 },
                 mealTotals = dashMealTotals,
                 modifier = content,
-                onAddMeal = {
+                onAddMeal = { meal ->
+                    // Поправки владельца 17.12: выбранный приём пищи доезжает
+                    // до карточки граммовки (pendingMeal — имя enum).
+                    pendingMeal = meal.name
                     overlays.lookupOpen = true
                     overlays.scannerOpen = false
                 },
+                // Поправки владельца 17.12: входы «Дневной рацион» и
+                // «ИИ-анализ рациона» (карточки под «Динамикой»).
+                onOpenRation = { overlays.rationOpen = true },
+                onOpenAiAnalysis = { overlays.aiAnalysisOpen = true },
                 lastWeightKg = lastWeightKg,
                 onWeighIn = { overlays.weighInOpen = true },
                 onOpenTrends = { overlays.trendsOpen = true },
@@ -1173,10 +1377,13 @@ fun MainScreen(
                 stepsOfDay = stepsOfDay?.steps,
                 stepsSource = stepsOfDay?.source,
                 onScan = {
+                    // Правка 17.12: вход не из сетки «Приёмы пищи» — приём не наследуем.
+                    pendingMeal = null
                     overlays.lookupOpen = false
                     overlays.scannerOpen = MyFitFlags.SCANNER_ENABLED
                 },
                 onLookup = {
+                    pendingMeal = null
                     overlays.lookupOpen = true
                     overlays.scannerOpen = false
                 },
@@ -1468,16 +1675,29 @@ fun MainScreen(
                     nutriments = product.nutriments,
                     grams = grams,
                     onGramsChange = { grams = it },
-                    meal = MealType.guessByHour(java.time.LocalTime.now().hour),
+                    // Карточка продукта (поправки 17.12): ГИ/противопоказания/
+                    // аллергены из встроенного каталога (product_extra).
+                    gi = product.gi,
+                    contraindications = product.contraindications,
+                    allergens = product.allergens,
+                    // Поправки владельца 17.12: приём из сетки «Приёмы пищи»
+                    // (pendingMeal) важнее эвристики часа; иначе — guessByHour.
+                    meal = pendingMeal?.let { runCatching { MealType.valueOf(it) }.getOrNull() }
+                        ?: MealType.guessByHour(java.time.LocalTime.now().hour),
                     sessionAdded = catalogVm.sessionAdded,
                     onAdd = { g ->
                         catalogVm.addToDiary(
                             product, g,
-                            MealType.guessByHour(java.time.LocalTime.now().hour),
+                            // Поправка 17.12: тот же pendingMeal, что в meal-подписи.
+                            pendingMeal?.let { runCatching { MealType.valueOf(it) }.getOrNull() }
+                                ?: MealType.guessByHour(java.time.LocalTime.now().hour),
                             // М4.7: запись идёт в ПРОСМАТРИВАЕМЫЙ день Дневника
                             // (сутки 04:00 от DayBoundary, ТЗ §5.1 п.0).
                             todayKey,
                         )
+                        // Поправка 17.12: приём отработан — сбрасываем, чтобы он
+                        // не наследовался в следующую граммовку.
+                        pendingMeal = null
                     },
                     onScanMore = {
                         catalogVm.closeCard()
@@ -2470,6 +2690,70 @@ fun MainScreen(
             }
         }
 
+        // ── «Дневной рацион» (поправки владельца 17.12): список записей дня, ──
+        // правка граммов с пропорциональным пересчётом КБЖУ (ratio = new/old)
+        // и мягкое удаление; после записи — rationRev++ (перечитывание) и
+        // dashRev/profileRev (итог дня в дашборде).
+        if (overlays.rationOpen) {
+            MfOverlayScreen(onClose = { overlays.rationOpen = false }, title = "Дневной рацион") {
+                RationOverlay(
+                    dayEntries = rationEntries,
+                    totals = totals,
+                    onEditGrams = { id, newGrams ->
+                        scope.launch(Dispatchers.IO) {
+                            runCatching {
+                                val entry = container.diaryRepository
+                                    .entriesForDay(todayKey)
+                                    .firstOrNull { it.id == id } ?: return@runCatching
+                                val ratio = newGrams / entry.grams
+                                container.diaryRepository.update(
+                                    entry.copy(
+                                        grams = newGrams.toDouble(),
+                                        kcal = entry.kcal * ratio,
+                                        proteinG = entry.proteinG * ratio,
+                                        fatG = entry.fatG * ratio,
+                                        carbG = entry.carbG * ratio,
+                                    ),
+                                )
+                            }
+                            withContext(Dispatchers.Main) {
+                                rationRev++
+                                profileRev++
+                                dashRev++
+                            }
+                        }
+                    },
+                    onDelete = { id ->
+                        scope.launch(Dispatchers.IO) {
+                            runCatching { container.diaryRepository.softDelete(id) }
+                            withContext(Dispatchers.Main) {
+                                rationRev++
+                                profileRev++
+                                dashRev++
+                            }
+                        }
+                    },
+                )
+            }
+        }
+
+        // ── «ИИ-анализ рациона» (поправки владельца 17.12): разбор по кнопке, ─
+        // кэш ответа в rationAiAnswer, запуск — runRationAnalysis().
+        if (overlays.aiAnalysisOpen) {
+            MfOverlayScreen(onClose = { overlays.aiAnalysisOpen = false }, title = "ИИ-анализ рациона") {
+                RationAnalysisOverlay(
+                    state = RationAnalysisState(
+                        answer = rationAiAnswer,
+                        running = rationAiRunning,
+                        error = rationAiError,
+                        hasEntries = rationEntries.isNotEmpty() ||
+                            totals.kcal > 0.0,
+                    ),
+                    onRun = { runRationAnalysis() },
+                )
+            }
+        }
+
         // ── М4.7 «Обзор прошлых дней»: календарь выбора дня (отдельное окно —
         // перехватывает back сам; отмена/выбор закрывают, ввод не теряется) ───
         if (overlays.datePickerOpen) {
@@ -2575,7 +2859,10 @@ fun MainScreen(
     }
 }
 
-/** TopAppBar Дневника (UI-DOC §3.1): дата дня (тап — календарь) + аватар 40/хит 48. */
+/**
+ * TopAppBar Дневника (UI-DOC §3.1): дата дня (тап — календарь; свайп — ±1 день,
+ * поправки владельца 17.12) + аватар 40/хит 48.
+ */
 @Composable
 private fun DiaryTopBar(
     onOpenProfile: () -> Unit,
@@ -2585,6 +2872,8 @@ private fun DiaryTopBar(
     isToday: Boolean,
     onPickDay: () -> Unit,
     onBackToToday: () -> Unit,
+    /** Смена дня свайпом по дате: -1 (влево) / +1 (вправо), правка 17.12. */
+    onShiftDay: (Long) -> Unit,
 ) {
     val palette = LocalMfPalette.current
     // edge-to-edge: статус-бар прозрачный (enableEdgeToEdge), контент — ПОД ним:
@@ -2602,11 +2891,32 @@ private fun DiaryTopBar(
         ) {
             // М4.7: дата = просматриваемый день Дневника (не wall-clock), тап —
             // календарь выбора; справа — «Сегодня» когда смотрим не сегодня.
+            // Свайп-аккумулятор (пиксели) — массив вместо var: мутабельный
+            // бокс живёт в remember, делегат FloatArray не нужен.
+            val swipePx = remember(dayKey) { floatArrayOf(0f) }
             TextButton(
                 onClick = onPickDay,
                 modifier = Modifier
                     .weight(1f)
-                    .heightIn(min = MfSize.hitMin),
+                    .heightIn(min = MfSize.hitMin)
+                    // Поправки владельца 17.12: горизонтальный свайп по дате —
+                    // ±1 день (порог 80px: вправо = +1, влево = −1); тап —
+                    // как раньше, календарь выбора.
+                    .pointerInput(dayKey) {
+                        detectHorizontalDragGestures(
+                            onDragStart = { swipePx[0] = 0f },
+                            onDragEnd = {
+                                when {
+                                    swipePx[0] >= 80f -> onShiftDay(+1)
+                                    swipePx[0] <= -80f -> onShiftDay(-1)
+                                }
+                                swipePx[0] = 0f
+                            },
+                            onHorizontalDrag = { _, dragAmount ->
+                                swipePx[0] += dragAmount
+                            },
+                        )
+                    },
             ) {
                 Text(
                     DiaryDayKey.dateLabelRu(dayKey),

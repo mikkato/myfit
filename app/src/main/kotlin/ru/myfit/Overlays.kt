@@ -59,6 +59,10 @@ class Overlays {
     var labelDraft by mutableStateOf<ru.myfit.diary.LabelCorrectionDraft?>(null)
     /** «Состав по названию» (владелец 15.12): ИИ → ресурсы → ручной ввод. */
     var compositionOpen by mutableStateOf(false)
+    // Поправки владельца 17.12: оверлеи «Дневной рацион» (список/правка/удаление
+    // записей дня) и «ИИ-анализ рациона» (разбор от модели по профилю/целям).
+    var rationOpen by mutableStateOf(false)
+    var aiAnalysisOpen by mutableStateOf(false)
     // М4.7 «Обзор прошлых дней»: календарь выбора дня Дневника (диалог —
     // собственный back, в цепочке closeTopmost не участвует).
     var datePickerOpen by mutableStateOf(false)
@@ -67,7 +71,10 @@ class Overlays {
     fun anyScreenOpen(): Boolean =
         profileOpen || missQueueOpen || scannerOpen || lookupOpen || manualOpen ||
             myProductsOpen || myProductsFormOpen || backupOpen || weightOpen ||
-            huaweiImportOpen
+            huaweiImportOpen || trendsOpen || reportsOpen || syncOpen ||
+            aiBudgetOpen || llmEndpointsOpen || logsOpen || aboutOpen ||
+            labelCameraOpen || labelDraft != null || compositionOpen ||
+            rationOpen || aiAnalysisOpen
 
     /**
      * Глобальный «назад» (свайп/кнопка системы): закрыть верхний оверлей-экран —
@@ -77,6 +84,8 @@ class Overlays {
      */
     fun closeTopmostScreen(): Boolean {
         if (myProductsFormOpen) { myProductsFormOpen = false; return true }
+        if (aiAnalysisOpen) { aiAnalysisOpen = false; return true }
+        if (rationOpen) { rationOpen = false; return true }
         if (compositionOpen) { compositionOpen = false; return true }
         if (labelDraft != null) { labelDraft = null; return true }
         if (labelCameraOpen) { labelCameraOpen = false; return true }
@@ -130,6 +139,8 @@ class Overlays {
                     "aboutOpen" to it.aboutOpen,
                     "labelCameraOpen" to it.labelCameraOpen,
                     "compositionOpen" to it.compositionOpen,
+                    "rationOpen" to it.rationOpen,
+                    "aiAnalysisOpen" to it.aiAnalysisOpen,
                     "datePickerOpen" to it.datePickerOpen,
                 )
             },
@@ -160,6 +171,8 @@ class Overlays {
                     aboutOpen = it["aboutOpen"] as? Boolean ?: false
                     labelCameraOpen = it["labelCameraOpen"] as? Boolean ?: false
                     compositionOpen = it["compositionOpen"] as? Boolean ?: false
+                    rationOpen = it["rationOpen"] as? Boolean ?: false
+                    aiAnalysisOpen = it["aiAnalysisOpen"] as? Boolean ?: false
                     datePickerOpen = it["datePickerOpen"] as? Boolean ?: false
                 }
             },

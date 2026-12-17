@@ -58,6 +58,7 @@ import ru.myfit.ui.MfSize
 import ru.myfit.ui.MfSpace
 import ru.myfit.ui.MfText
 import ru.myfit.ui.glassCard
+import ru.myfit.ui.glassIconPlaque
 
 /**
  * Экран дневника (ТЗ §9.1.1, UI-DOC §3.1): шапка-дашборд — приветствие с
@@ -135,6 +136,11 @@ fun DiaryScreen(
     // null — слота нет. Слот рисует сам плашку (MfWarnPlate) — экран не знает,
     // о чём баннер.
     topBanner: (@Composable () -> Unit)? = null,
+    // Поправки владельца 17.12: вход в оверлеи «Дневной рацион» и
+    // «ИИ-анализ рациона» (карточки под «Динамикой»; дефолты — вызовы
+    // тестов/хостов не ломаются).
+    onOpenRation: () -> Unit = {},
+    onOpenAiAnalysis: () -> Unit = {},
 ) {
     val palette = LocalMfPalette.current
     Column(
@@ -307,6 +313,31 @@ fun DiaryScreen(
                     color = Color(LocalMfPalette.current.onSurfaceVariant),
                 )
             }
+        }
+        // Поправки владельца 17.12: под «Динамикой» — два равноширинных входа
+        // стеклянными плашками (glassIconPlaque, §1.8 — прецедент навбара):
+        // «Дневной рацион» (plate) и «ИИ-анализ» (sparkles).
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(IntrinsicSize.Min)
+                .padding(top = MfSpace.s3),
+            horizontalArrangement = Arrangement.spacedBy(MfSpace.s3),
+        ) {
+            RationEntryCard(
+                title = "Дневной рацион",
+                subtitle = "Записи дня, правка и удаление",
+                glyph = MfGlyph.plate,
+                onClick = onOpenRation,
+                modifier = Modifier.weight(1f),
+            )
+            RationEntryCard(
+                title = "ИИ-анализ",
+                subtitle = "Разбор рациона от модели",
+                glyph = MfGlyph.sparkles,
+                onClick = onOpenAiAnalysis,
+                modifier = Modifier.weight(1f),
+            )
         }
         // Дубли приёмов пищи убраны (аудит 13.12): сетка «Приёмы пищи» выше —
         // канонический вход «+» и итога по типам; прежние MealSection-карточки
@@ -837,9 +868,11 @@ private fun WaterCard(
 }
 
 /**
- * «Приёмы пищи» сеткой 2x2 (13.12): глиф + подпись + ккал типа (нет типа в
- * карте — «—») и круглая кнопка «+» (визуал 32dp, хит ≥ hitMin — clickable
- * на внешнем слоте 48dp, волна унификации 13.12).
+ * «Приёмы пищи» сеткой 2x2 (13.12): поправка владельца 17.12 — КРУПНАЯ иконка
+ * (MfIcon.hero 40dp) сверху ячейки, под ней подпись meal.labelRu (titleSmall)
+ * и ккал типа (labelMedium onSurfaceVariant, нет типа в карте — «—»), справа —
+ * кругляш «+» (визуал 28dp, хит честный через clickable всей ячейки). Строки
+ * Rows ≥ 88dp, стеклянная карточка сохранена.
  */
 @Composable
 private fun MealsGridCard(
@@ -854,13 +887,18 @@ private fun MealsGridCard(
         verticalArrangement = Arrangement.spacedBy(MfSpace.s2),
     ) {
         Text("Приёмы пищи", style = MfText.titleMedium)
-        Row(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            // 88dp = hitMin(48) + s10(40) — строки сетки ≥88dp (правка 17.12).
+            modifier = Modifier.fillMaxWidth().heightIn(min = MfSize.hitMin + MfSpace.s10),
+        ) {
             MealGridCell(MealType.BREAKFAST, MfGlyph.egg, mealTotals, onAddMeal,
                 modifier = Modifier.weight(1f))
             MealGridCell(MealType.LUNCH, MfGlyph.plate, mealTotals, onAddMeal,
                 modifier = Modifier.weight(1f))
         }
-        Row(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.fillMaxWidth().heightIn(min = MfSize.hitMin + MfSpace.s10),
+        ) {
             MealGridCell(MealType.DINNER, MfGlyph.salad, mealTotals, onAddMeal,
                 modifier = Modifier.weight(1f))
             MealGridCell(MealType.SNACK, MfGlyph.apple, mealTotals, onAddMeal,
@@ -869,6 +907,11 @@ private fun MealsGridCard(
     }
 }
 
+/**
+ * Ячейка сетки 2x2 (правка владельца 17.12): крупная иконка MfIcon.hero (40dp)
+ * сверху, подпись (titleSmall) и ккал (labelMedium onSurfaceVariant) под ней,
+ * кругляш «+» — визуальная подсказка справа. Вся ячейка — кнопка (хит честный).
+ */
 @Composable
 private fun MealGridCell(
     meal: MealType,
@@ -878,32 +921,27 @@ private fun MealGridCell(
     modifier: Modifier = Modifier,
 ) {
     val palette = LocalMfPalette.current
-    // Вся ячейка — кнопка (размер >> hitMin, хит честный), отдельный 48dp
-    // слот под «+» в узких колонках съедал подпись (обрезал «Завтрак»).
-    // Кругляш «+» — визуальная подсказка справа от строки ккал.
     Column(
         modifier = modifier
-            .heightIn(min = MfSize.hitMin)
+            .heightIn(min = MfSize.hitMin + MfSpace.s10)
             .clip(MfRadius.shapeSm)
             .clickable(onClick = { onAddMeal(meal) })
-            .padding(vertical = MfSpace.s1),
+            .padding(vertical = MfSpace.s2, horizontal = MfSpace.s1),
         verticalArrangement = Arrangement.spacedBy(MfSpace.s1),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            MfGlyph(
-                glyph = glyph,
-                desc = meal.labelRu,
-                size = MfIcon.inline,
-                tint = Color(palette.onSurfaceVariant),
-            )
-            Spacer(Modifier.size(MfSpace.s1))
-            Text(
-                meal.labelRu,
-                style = MfText.labelMedium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
+        // Крупная иконка сверху (hero 40dp, правка 17.12).
+        MfGlyph(
+            glyph = glyph,
+            desc = meal.labelRu,
+            size = MfIcon.hero,
+            tint = Color(palette.onSurfaceVariant),
+        )
+        Text(
+            meal.labelRu,
+            style = MfText.titleSmall,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
@@ -1015,6 +1053,55 @@ private object MealGlyphs {
         MealType.LUNCH -> MfGlyph.salad
         MealType.DINNER -> MfGlyph.steak
         MealType.SNACK -> MfGlyph.apple
+    }
+}
+
+/**
+ * Карточка-вход под «Динамикой» (поправки владельца 17.12): glassCard с
+ * плашкой glassIconPlaque (глиф 27dp на плашке 40dp — приём навбара §1.8) +
+ * заголовок/подпись. Хит всей карточки ≥ rowListMin.
+ */
+@Composable
+private fun RationEntryCard(
+    title: String,
+    subtitle: String,
+    glyph: Int,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val palette = LocalMfPalette.current
+    Row(
+        modifier = modifier
+            .fillMaxHeight()
+            .glassCard()
+            .heightIn(min = MfSize.rowListMin)
+            .clickable(onClick = onClick)
+            .padding(horizontal = MfSpace.s3, vertical = MfSpace.s2),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(MfSpace.s2),
+    ) {
+        Box(
+            modifier = Modifier
+                .size(MfSize.avatarSize)
+                .glassIconPlaque(plaque = MfSize.avatarSize),
+            contentAlignment = Alignment.Center,
+        ) {
+            MfGlyph(
+                glyph = glyph,
+                desc = title,
+                size = MfSize.tabIcon,
+                tint = Color(palette.primary),
+            )
+        }
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MfText.titleSmall, maxLines = 1)
+            Text(
+                subtitle,
+                style = MfText.bodySmall,
+                color = Color(palette.onSurfaceVariant),
+                maxLines = 2,
+            )
+        }
     }
 }
 

@@ -26,11 +26,15 @@ class CatalogRepository(
         return off.storeAsProduct(p)
     }
 
-    /** Ручной поиск по тексту: локальный срез (user_products → products LIKE). */
+    /**
+     * Ручной поиск по тексту (поправки владельца 17.12): user_products →
+     * products_fts (ранг: совпадение с НАЧАЛА слова выше, затем подстрока) с
+     * LEFT JOIN product_extra (ГИ/противопоказания/аллергены). LIKE — запасная
+     * линия, если FTS-выражение отклонено (спецсимволы кавычек).
+     */
     fun searchLocal(text: String, limit: Int = 24): List<Product> {
         val q = text.trim()
         if (q.isEmpty()) return emptyList()
-        val like = "%${q.replace("%", "").replace("_", "")}%"
         val userRows = gateway.query(
             """
             SELECT id, gtin, name, brand, kcal_100g, protein_100g, fat_100g, carb_100g,
@@ -38,7 +42,7 @@ class CatalogRepository(
             FROM user_products WHERE name LIKE ?
             LIMIT ?
             """.trimIndent(),
-            listOf(like, limit),
+            listOf(likePattern(q), limit),
         ).map { row ->
             Product(
                 id = (row[0] as Number).toLong(),
@@ -61,35 +65,95 @@ class CatalogRepository(
                 fetchedAt = 0L,
             )
         }
-        val catalogRows = gateway.query(
-            """
-            SELECT gtin, source, name, brand, kcal_100g, protein_100g, fat_100g, carb_100g,
-                   nutrition_per, serving_g, image_url
-            FROM products WHERE name LIKE ? LIMIT ?
-            """.trimIndent(),
-            listOf(like, limit),
-        ).map { row ->
-            Product(
-                id = null,
-                gtin = row[0] as String?,
-                source = row[1] as String,
-                externalId = row[0] as String?,
-                name = row[2] as String,
-                brand = row[3] as String?,
-                nutriments = Nutriments(
-                    kcal100g = (row[4] as Number).toDouble(),
-                    protein100g = (row[5] as Number).toDouble(),
-                    fat100g = (row[6] as Number).toDouble(),
-                    carb100g = (row[7] as Number).toDouble(),
-                    nutritionPer = row[8] as String,
-                    servingG = (row[9] as Number?)?.toDouble(),
-                ),
-                imageUrl = row[10] as String?,
-                fetchedAt = 0L,
-            )
-        }
+        val catalogRows = ftsRows(q, limit).ifEmpty { likeRows(q, limit) }
         return userRows + catalogRows
     }
+
+    /** LIKE-шаблон: проценты/подчёркивания ввода гасятся (прежняя защита). */
+    private fun likePattern(q: String) = "%${q.replace("%", "").replace("_", "")}%"
+
+    /**
+     * FTS4-выдача с ранжированием (поправки 17.12, приоритет «начало слова»):
+     * каждый вводный токен получает и точное, и префиксное вхождение, а
+     * ORDER BY поднимает выше строки, где запрос совпадает с началом имени или
+     * слова имени. SELECT-столбцы идентичны [likeRows].
+     */
+    private fun ftsRows(q: String, limit: Int): List<Product> {
+        val tokens = q.split(" ").map { it.trim() }
+            .filter { it.isNotEmpty() && it.all { ch -> ch.isLetterOrDigit() } }
+        if (tokens.isEmpty()) return emptyList()
+        val match = tokens.joinToString(" AND ") { "\"$it\"* OR \"$it\"" }
+        val like = likePattern(q)
+        return try {
+            gateway.query(
+                """
+                SELECT p.gtin, p.source, p.name, p.brand, p.kcal_100g, p.protein_100g,
+                       p.fat_100g, p.carb_100g, p.nutrition_per, p.serving_g, p.image_url,
+                       p.category, e.gi, e.contraindications, e.allergens
+                FROM products_fts f
+                JOIN products p ON p.id = f.docid
+                LEFT JOIN product_extra e ON e.gtin = p.gtin
+                WHERE products_fts MATCH ?
+                  AND (p.name LIKE ? OR products_fts MATCH ?)
+                ORDER BY
+                  CASE WHEN p.name LIKE ? THEN 0
+                       WHEN p.name LIKE ? THEN 1
+                       WHEN p.brand LIKE ? THEN 2
+                       ELSE 3 END,
+                  length(p.name)
+                LIMIT ?
+                """.trimIndent(),
+                listOf(
+                    match, like, match,
+                    // «Гречка» → «гречка%» (начало имени) / «% гречка%» (начало слова).
+                    q.lowercase() + "%", "% " + q.lowercase() + "%", q.lowercase() + "%",
+                    limit,
+                ),
+            ).map { row -> catalogProduct(row) }
+        } catch (_: Exception) {
+            emptyList() // синтаксис FTS отклонён — вызывающий уйдёт на LIKE
+        }
+    }
+
+    /** Запасная строка: обычный LIKE по products (без FTS-ранга). */
+    private fun likeRows(q: String, limit: Int): List<Product> =
+        gateway.query(
+            """
+            SELECT p.gtin, p.source, p.name, p.brand, p.kcal_100g, p.protein_100g,
+                   p.fat_100g, p.carb_100g, p.nutrition_per, p.serving_g, p.image_url,
+                   p.category, e.gi, e.contraindications, e.allergens
+            FROM products p
+            LEFT JOIN product_extra e ON e.gtin = p.gtin
+            WHERE p.name LIKE ? ORDER BY CASE WHEN p.name LIKE ? THEN 0 ELSE 1 END,
+                  length(p.name) LIMIT ?
+            """.trimIndent(),
+            listOf(likePattern(q), q.lowercase() + "%", limit),
+        ).map { row -> catalogProduct(row) }
+
+    /** Строка SELECT-каталога (15 колонок, порядок ftsRows/likeRows) → Product. */
+    private fun catalogProduct(row: List<Any?>): Product = Product(
+        id = null,
+        gtin = row[0] as String?,
+        source = row[1] as String,
+        externalId = row[0] as String?,
+        name = row[2] as String,
+        brand = row[3] as String?,
+        nutriments = Nutriments(
+            kcal100g = (row[4] as Number).toDouble(),
+            protein100g = (row[5] as Number).toDouble(),
+            fat100g = (row[6] as Number).toDouble(),
+            carb100g = (row[7] as Number).toDouble(),
+            nutritionPer = row[8] as String,
+            servingG = (row[9] as Number?)?.toDouble(),
+        ),
+        imageUrl = row[10] as String?,
+        fetchedAt = 0L,
+        category = row[11] as String?,
+        gi = (row[12] as Number?)?.toInt(),
+        contraindications = (row[13] as String?)?.takeIf { it.isNotBlank() },
+        allergens = (row[14] as String?)?.split(',')?.map { it.trim() }
+            ?.filter { it.isNotEmpty() } ?: emptyList(),
+    )
 
     /** product_ref для food_entries (ТЗ §4.3): usr:<id> | <source>:<gtin>. */
     fun refFor(p: Product): String =
@@ -128,10 +192,13 @@ class CatalogRepository(
     private fun productByGtin(gtin: String): Product? =
         gateway.query(
             """
-            SELECT id, source, external_id, name, brand, kcal_100g, protein_100g,
-                   fat_100g, carb_100g, sugars_100g, sat_fat_100g, nutrition_per,
-                   serving_g, nutriscore, image_url, source_updated_t, fetched_at
-            FROM products WHERE gtin=? LIMIT 1
+            SELECT p.id, p.source, p.external_id, p.name, p.brand, p.kcal_100g, p.protein_100g,
+                   p.fat_100g, p.carb_100g, p.sugars_100g, p.sat_fat_100g, p.nutrition_per,
+                   p.serving_g, p.nutriscore, p.image_url, p.source_updated_t, p.fetched_at,
+                   p.category, e.gi, e.contraindications, e.allergens
+            FROM products p
+            LEFT JOIN product_extra e ON e.gtin = p.gtin
+            WHERE p.gtin=? LIMIT 1
             """.trimIndent(),
             listOf(gtin),
         ).firstOrNull()?.let { row ->
@@ -156,6 +223,11 @@ class CatalogRepository(
                 imageUrl = row[14] as String?,
                 sourceUpdatedT = (row[15] as Number?)?.toLong(),
                 fetchedAt = (row[16] as Number).toLong(),
+                category = row[17] as String?,
+                gi = (row[18] as Number?)?.toInt(),
+                contraindications = (row[19] as String?)?.takeIf { it.isNotBlank() },
+                allergens = (row[20] as String?)?.split(',')?.map { it.trim() }
+                    ?.filter { it.isNotEmpty() } ?: emptyList(),
             )
         }
 

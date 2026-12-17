@@ -4,7 +4,9 @@ import android.app.Application
 import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import ru.myfit.catalog.CatalogRepository
+import ru.myfit.catalog.CatalogSeedImporter
 import ru.myfit.catalog.MissQueue
+import ru.myfit.catalog.RecentProducts
 import ru.myfit.catalog.UserProductsRepo
 import ru.myfit.catalog.vv.VvCatalog
 import ru.myfit.catalog.vv.VvToolCall
@@ -77,6 +79,29 @@ class AppContainer(private val app: Application) {
     val missQueue: MissQueue by lazy { MissQueue(gateway) }
 
     val userProducts: UserProductsRepo by lazy { UserProductsRepo(gateway) }
+
+    /** Недавние продукты из дневника для подсказок поиска (поправки 17.12). */
+    val recentProducts: RecentProducts by lazy { RecentProducts(gateway) }
+
+    // Встроенный каталог ~500 продуктов (поправка владельца 17.12): JSON из
+    // assets/catalog/* импортируются однократно на версию CATALOG_SEED_VERSION
+    // (ключ settings catalog_seed_version), в фоновом потоке при старте.
+    // Идемпотентно: импортёр UPSERT'ит по gtin. Пустые assets — тихий no-op.
+    fun ensureCatalogSeed() {
+        val doneKey = "catalog_seed_version"
+        if (settings.getString(doneKey, "") == CATALOG_SEED_VERSION) return
+        containerScope.launch(Dispatchers.IO) {
+            runCatching {
+                val files = app.assets.list("catalog").orEmpty().filter { it.endsWith(".json") }
+                if (files.isEmpty()) return@runCatching
+                val importer = CatalogSeedImporter(gateway)
+                for (f in files.sorted()) {
+                    app.assets.open("catalog/$f").use { importer.importJson(it) }
+                }
+                settings.putString(doneKey, CATALOG_SEED_VERSION)
+            }
+        }
+    }
 
     // M3: профиль-синглтон (norms_daily через него же; SqlGateway :core:data —
     // отдельный тип-двойник, адаптер ниже, паттерн «свой тип на модуль»).
@@ -504,6 +529,9 @@ class AppContainer(private val app: Application) {
             }
         }
         ReminderWiring.install(app, healthGateway, this)
+        // Встроенный каталог (поправки владельца 17.12): фоновый импорт
+        // assets/catalog/*.json при первой сборке/смене версии сида.
+        ensureCatalogSeed()
         // Отладочное логирование (13.12): кольцевой файл-логгер filesDir/log.
         // Флаг — единственный рубильник: в релизе выключается здесь (или через
         // флаг MyFitFlags), экран «Логи» читает то же кольцо. Инициализация
@@ -564,6 +592,9 @@ class AppContainer(private val app: Application) {
 
         /** Дата 'YYYY-MM-DD' последнего показа баннера 80 % (дедуп 1 раз/сутки). */
         const val KEY_AI_WARN_SHOWN_ON = "ai_warn_shown_on"
+
+        /** Версия встроенного каталога (assets/catalog): смена → реимпорт сида. */
+        const val CATALOG_SEED_VERSION = "2026-12-17"
     }
 }
 

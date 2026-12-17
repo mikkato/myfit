@@ -1,0 +1,1249 @@
+[
+{
+"name": "Говядина постная (сырая)",
+"category": "meat",
+"kcal": 187,
+"protein": 18.9,
+"fat": 12.4,
+"carbs": 0,
+"gi": null,
+"contraindications": "",
+"allergens": [
+"beef"
+]
+},
+{
+"name": "Говядина (варёная)",
+"category": "meat",
+"kcal": 254,
+"protein": 25.8,
+"fat": 16.4,
+"carbs": 0,
+"gi": null,
+"contraindications": "",
+"allergens": [
+"beef"
+]
+},
+{
+"name": "Говядина на кости (сырая)",
+"category": "meat",
+"kcal": 198,
+"protein": 19.2,
+"fat": 13.1,
+"carbs": 0,
+"gi": null,
+"contraindications": "",
+"allergens": [
+"beef"
+]
+},
+{
+"name": "Говядина тушёная домашняя",
+"category": "meat",
+"kcal": 232,
+"protein": 26.0,
+"fat": 13.8,
+"carbs": 0,
+"gi": null,
+"contraindications": "",
+"allergens": [
+"beef"
+]
+},
+{
+"name": "Бефстроганов из говядины",
+"category": "meat",
+"kcal": 202,
+"protein": 16.3,
+"fat": 13.2,
+"carbs": 4.2,
+"gi": null,
+"contraindications": "с осторожностью при панкреатите (соус)",
+"allergens": [
+"beef",
+"gluten",
+"milk"
+]
+},
+{
+"name": "Стейк рибай (на гриле)",
+"category": "meat",
+"kcal": 387,
+"protein": 21.0,
+"fat": 33.0,
+"carbs": 0,
+"gi": null,
+"contraindications": "жареное жирное — с осторожностью при холецистите",
+"allergens": [
+"beef"
+]
+},
+{
+"name": "Стейк стриплойн (на гриле)",
+"category": "meat",
+"kcal": 271,
+"protein": 25.0,
+"fat": 18.0,
+"carbs": 0,
+"gi": null,
+"contraindications": "",
+"allergens": [
+"beef"
+]
+},
+{
+"name": "Телятина (сырая)",
+"category": "meat",
+"kcal": 143,
+"protein": 19.7,
+"fat": 5.9,
+"carbs": 0,
+"gi": null,
+"contraindications": "",
+"allergens": [
+"beef"
+]
+},
+{
+"name": "Телятина (варёная)",
+"category": "meat",
+"kcal": 191,
+"protein": 25.7,
+"fat": 8.5,
+"carbs": 0,
+"gi": null,
+"contraindications": "",
+"allergens": [
+"beef"
+]
+},
+{
+"name": "Свинина вырезка (сырая)",
+"category": "meat",
+"kcal": 160,
+"protein": 16.4,
+"fat": 16.0,
+"carbs": 0,
+"gi": null,
+"contraindications": "",
+"allergens": [
+"pork"
+]
+},
+{
+"name": "Свинина шея (сырая)",
+"category": "meat",
+"kcal": 242,
+"protein": 16.1,
+"fat": 20.5,
+"carbs": 0,
+"gi": null,
+"contraindications": "",
+"allergens": [
+"pork"
+]
+},
+{
+"name": "Свинина корейка на кости (сырая)",
+"category": "meat",
+"kcal": 263,
+"protein": 14.3,
+"fat": 22.9,
+"carbs": 0,
+"gi": null,
+"contraindications": "",
+"allergens": [
+"pork"
+]
+},
+{
+"name": "Свинина грудинка (сырая)",
+"category": "meat",
+"kcal": 495,
+"protein": 14.4,
+"fat": 49.3,
+"carbs": 0,
+"gi": null,
+"contraindications": "жирное — с осторожностью при панкреатите",
+"allergens": [
+"pork"
+]
+},
+{
+"name": "Свинина (варёная)",
+"category": "meat",
+"kcal": 242,
+"protein": 16.4,
+"fat": 19.4,
+"carbs": 0,
+"gi": null,
+"contraindications": "",
+"allergens": [
+"pork"
+]
+},
+{
+"name": "Отбивная свиная (жареная)",
+"category": "meat",
+"kcal": 286,
+"protein": 19.0,
+"fat": 23.0,
+"carbs": 1.5,
+"gi": null,
+"contraindications": "жареное — с осторожностью при холецистите",
+"allergens": [
+"pork",
+"gluten"
+]
+},
+{
+"name": "Рёбра свиные (жареные)",
+"category": "meat",
+"kcal": 326,
+"protein": 17.5,
+"fat": 28.0,
+"carbs": 0,
+"gi": null,
+"contraindications": "жирное — с осторожностью при панкреатите",
+"allergens": [
+"pork"
+]
+},
+{
+"name": "Шашлык из свинины (готовый)",
+"category": "meat",
+"kcal": 260,
+"protein": 20.0,
+"fat": 19.0,
+"carbs": 0,
+"gi": null,
+"contraindications": "копчёное/с гриля — ограничивать",
+"allergens": [
+"pork"
+]
+},
+{
+"name": "Фарш говяжий (сырой)",
+"category": "meat",
+"kcal": 255,
+"protein": 16.6,
+"fat": 21.2,
+"carbs": 0,
+"gi": null,
+"contraindications": "",
+"allergens": [
+"beef"
+]
+},
+{
+"name": "Фарш свиной (сырой)",
+"category": "meat",
+"kcal": 263,
+"protein": 15.2,
+"fat": 22.4,
+"carbs": 0,
+"gi": null,
+"contraindications": "",
+"allergens": [
+"pork"
+]
+},
+{
+"name": "Фарш домашний свинина-говядина (сырой)",
+"category": "meat",
+"kcal": 259,
+"protein": 15.9,
+"fat": 21.6,
+"carbs": 0,
+"gi": null,
+"contraindications": "",
+"allergens": [
+"beef",
+"pork"
+]
+},
+{
+"name": "Гуляш из говядины (готовый)",
+"category": "meat",
+"kcal": 220,
+"protein": 17.5,
+"fat": 15.6,
+"carbs": 2.5,
+"gi": null,
+"contraindications": "",
+"allergens": [
+"beef",
+"gluten"
+]
+},
+{
+"name": "Гуляш с картофелем",
+"category": "meat",
+"kcal": 130,
+"protein": 9.0,
+"fat": 7.0,
+"carbs": 6.0,
+"gi": 60,
+"contraindications": "",
+"allergens": [
+"beef"
+]
+},
+{
+"name": "Азу по-татарски",
+"category": "meat",
+"kcal": 150,
+"protein": 11.0,
+"fat": 9.0,
+"carbs": 5.0,
+"gi": null,
+"contraindications": "",
+"allergens": [
+"beef"
+]
+},
+{
+"name": "Печень говяжья (сырая)",
+"category": "meat",
+"kcal": 127,
+"protein": 17.4,
+"fat": 6.8,
+"carbs": 3.3,
+"gi": null,
+"contraindications": "ограничить при холестерине; много витамина А",
+"allergens": [
+"offal"
+]
+},
+{
+"name": "Печень свиная (сырая)",
+"category": "meat",
+"kcal": 132,
+"protein": 18.8,
+"fat": 5.2,
+"carbs": 1.9,
+"gi": null,
+"contraindications": "ограничить при холестерине",
+"allergens": [
+"pork",
+"offal"
+]
+},
+{
+"name": "Сердце говяжье (варёное)",
+"category": "meat",
+"kcal": 96,
+"protein": 15.2,
+"fat": 3.5,
+"carbs": 0,
+"gi": null,
+"contraindications": "пурины — ограничить при подагре",
+"allergens": [
+"offal"
+]
+},
+{
+"name": "Язык говяжий (варёный)",
+"category": "meat",
+"kcal": 162,
+"protein": 13.6,
+"fat": 12.1,
+"carbs": 0,
+"gi": null,
+"contraindications": "пурины и холестерин — ограничивать",
+"allergens": [
+"offal"
+]
+},
+{
+"name": "Почки говяжьи (варёные)",
+"category": "meat",
+"kcal": 64,
+"protein": 12.5,
+"fat": 1.8,
+"carbs": 0,
+"gi": null,
+"contraindications": "пурины — ограничить при подагре",
+"allergens": [
+"offal"
+]
+},
+{
+"name": "Рубец говяжий (варёный)",
+"category": "meat",
+"kcal": 84,
+"protein": 14.2,
+"fat": 3.2,
+"carbs": 0,
+"gi": null,
+"contraindications": "пурины — ограничить при подагре",
+"allergens": [
+"offal"
+]
+},
+{
+"name": "Печень свиная (жареная)",
+"category": "meat",
+"kcal": 185,
+"protein": 18.5,
+"fat": 11.0,
+"carbs": 2.5,
+"gi": null,
+"contraindications": "жареное — с осторожностью при холецистите",
+"allergens": [
+"pork",
+"offal",
+"gluten"
+]
+},
+{
+"name": "Баранина постная (сырая)",
+"category": "meat",
+"kcal": 166,
+"protein": 20.0,
+"fat": 9.3,
+"carbs": 0,
+"gi": null,
+"contraindications": "",
+"allergens": [
+"lamb"
+]
+},
+{
+"name": "Баранина на кости (сырая)",
+"category": "meat",
+"kcal": 209,
+"protein": 15.8,
+"fat": 15.6,
+"carbs": 0,
+"gi": null,
+"contraindications": "",
+"allergens": [
+"lamb"
+]
+},
+{
+"name": "Баранина (варёная)",
+"category": "meat",
+"kcal": 215,
+"protein": 22.0,
+"fat": 14.0,
+"carbs": 0,
+"gi": null,
+"contraindications": "",
+"allergens": [
+"lamb"
+]
+},
+{
+"name": "Каре ягнёнка (на гриле)",
+"category": "meat",
+"kcal": 260,
+"protein": 22.0,
+"fat": 19.0,
+"carbs": 0,
+"gi": null,
+"contraindications": "",
+"allergens": [
+"lamb"
+]
+},
+{
+"name": "Люля-кебаб из баранины",
+"category": "meat",
+"kcal": 226,
+"protein": 19.0,
+"fat": 16.0,
+"carbs": 1.0,
+"gi": null,
+"contraindications": "жареное — с осторожностью при панкреатите",
+"allergens": [
+"lamb",
+"gluten"
+]
+},
+{
+"name": "Шашлык из баранины (готовый)",
+"category": "meat",
+"kcal": 260,
+"protein": 20.0,
+"fat": 20.0,
+"carbs": 0,
+"gi": null,
+"contraindications": "копчёное/с гриля — ограничивать",
+"allergens": [
+"lamb"
+]
+},
+{
+"name": "Козлятина (сырая)",
+"category": "meat",
+"kcal": 139,
+"protein": 18.6,
+"fat": 6.3,
+"carbs": 0,
+"gi": null,
+"contraindications": "",
+"allergens": [
+"goat"
+]
+},
+{
+"name": "Кролик (сырой)",
+"category": "meat",
+"kcal": 156,
+"protein": 21.0,
+"fat": 11.0,
+"carbs": 0,
+"gi": null,
+"contraindications": "",
+"allergens": [
+"rabbit"
+]
+},
+{
+"name": "Кролик (варёный)",
+"category": "meat",
+"kcal": 188,
+"protein": 22.5,
+"fat": 10.9,
+"carbs": 0,
+"gi": null,
+"contraindications": "",
+"allergens": [
+"rabbit"
+]
+},
+{
+"name": "Кролик (запечённый)",
+"category": "meat",
+"kcal": 205,
+"protein": 22.0,
+"fat": 13.0,
+"carbs": 0,
+"gi": null,
+"contraindications": "",
+"allergens": [
+"rabbit"
+]
+},
+{
+"name": "Конина (сырая)",
+"category": "meat",
+"kcal": 114,
+"protein": 21.1,
+"fat": 2.8,
+"carbs": 0,
+"gi": null,
+"contraindications": "",
+"allergens": [
+"horse"
+]
+},
+{
+"name": "Казы (конская колбаса)",
+"category": "meat",
+"kcal": 257,
+"protein": 22.0,
+"fat": 18.0,
+"carbs": 0,
+"gi": null,
+"contraindications": "копчёное — ограничивать",
+"allergens": [
+"horse"
+]
+},
+{
+"name": "Оленина (сырая)",
+"category": "meat",
+"kcal": 112,
+"protein": 19.5,
+"fat": 2.5,
+"carbs": 0,
+"gi": null,
+"contraindications": "дичь — пурины, ограничить при подагре",
+"allergens": [
+"beef"
+]
+},
+{
+"name": "Кабан (сырая, дичь)",
+"category": "meat",
+"kcal": 134,
+"protein": 21.1,
+"fat": 4.8,
+"carbs": 0,
+"gi": null,
+"contraindications": "дичь — тщательно прожаривать (паразиты)",
+"allergens": [
+"pork"
+]
+},
+{
+"name": "Сало солёное",
+"category": "meat",
+"kcal": 797,
+"protein": 1.4,
+"fat": 87.7,
+"carbs": 0,
+"gi": null,
+"contraindications": "с осторожностью при гипертонии (соль) и панкреатите",
+"allergens": [
+"pork"
+]
+},
+{
+"name": "Сало копчёное",
+"category": "meat",
+"kcal": 818,
+"protein": 9.9,
+"fat": 83.1,
+"carbs": 0,
+"gi": null,
+"contraindications": "копчёное и солёное — ограничивать",
+"allergens": [
+"pork"
+]
+},
+{
+"name": "Карбонад (копчёный)",
+"category": "meat",
+"kcal": 240,
+"protein": 19.2,
+"fat": 18.2,
+"carbs": 0,
+"gi": null,
+"contraindications": "копчёное — ограничивать",
+"allergens": [
+"pork"
+]
+},
+{
+"name": "Бекон (копчёный)",
+"category": "meat",
+"kcal": 440,
+"protein": 18.0,
+"fat": 47.0,
+"carbs": 0,
+"gi": null,
+"contraindications": "копчёное и солёное — ограничивать",
+"allergens": [
+"pork"
+]
+},
+{
+"name": "Пельмени (отварные)",
+"category": "meat",
+"kcal": 245,
+"protein": 11.9,
+"fat": 12.4,
+"carbs": 18.5,
+"gi": 60,
+"contraindications": "",
+"allergens": [
+"beef",
+"pork",
+"gluten",
+"egg",
+"milk"
+]
+},
+{
+"name": "Пельмени (сырые замороженные)",
+"category": "meat",
+"kcal": 295,
+"protein": 11.4,
+"fat": 13.3,
+"carbs": 29.0,
+"gi": 60,
+"contraindications": "",
+"allergens": [
+"beef",
+"pork",
+"gluten",
+"egg",
+"milk"
+]
+},
+{
+"name": "Манты (на пару)",
+"category": "meat",
+"kcal": 215,
+"protein": 11.8,
+"fat": 9.2,
+"carbs": 18.0,
+"gi": 60,
+"contraindications": "",
+"allergens": [
+"beef",
+"pork",
+"gluten",
+"egg"
+]
+},
+{
+"name": "Голубцы с мясом",
+"category": "meat",
+"kcal": 130,
+"protein": 8.0,
+"fat": 7.0,
+"carbs": 9.0,
+"gi": 30,
+"contraindications": "капуста — вздутие",
+"allergens": [
+"beef",
+"pork",
+"gluten"
+]
+},
+{
+"name": "Ленивые голубцы",
+"category": "meat",
+"kcal": 142,
+"protein": 8.5,
+"fat": 8.0,
+"carbs": 9.5,
+"gi": 35,
+"contraindications": "капуста — вздутие",
+"allergens": [
+"beef",
+"pork",
+"gluten",
+"egg"
+]
+},
+{
+"name": "Тефтели мясные в соусе",
+"category": "meat",
+"kcal": 165,
+"protein": 12.0,
+"fat": 10.0,
+"carbs": 6.0,
+"gi": 40,
+"contraindications": "",
+"allergens": [
+"beef",
+"pork",
+"gluten",
+"egg",
+"milk"
+]
+},
+{
+"name": "Котлеты мясные домашние (жареные)",
+"category": "meat",
+"kcal": 267,
+"protein": 14.3,
+"fat": 21.9,
+"carbs": 5.4,
+"gi": 40,
+"contraindications": "жареное — с осторожностью при холецистите",
+"allergens": [
+"beef",
+"pork",
+"gluten",
+"egg",
+"milk"
+]
+},
+{
+"name": "Холодец",
+"category": "meat",
+"kcal": 198,
+"protein": 14.9,
+"fat": 15.6,
+"carbs": 0,
+"gi": null,
+"contraindications": "пурины — ограничить при подагре",
+"allergens": [
+"pork",
+"gelatin"
+]
+},
+{
+"name": "Студень говяжий",
+"category": "meat",
+"kcal": 90,
+"protein": 12.0,
+"fat": 4.5,
+"carbs": 0,
+"gi": null,
+"contraindications": "пурины — ограничить при подагре",
+"allergens": [
+"beef",
+"gelatin"
+]
+},
+{
+"name": "Зельц",
+"category": "meat",
+"kcal": 220,
+"protein": 11.3,
+"fat": 19.5,
+"carbs": 0,
+"gi": null,
+"contraindications": "субпродукты и соль — ограничивать",
+"allergens": [
+"pork",
+"offal",
+"gelatin",
+"milk"
+]
+},
+{
+"name": "Плов с говядиной",
+"category": "meat",
+"kcal": 165,
+"protein": 9.0,
+"fat": 8.0,
+"carbs": 14.0,
+"gi": 55,
+"contraindications": "",
+"allergens": [
+"beef"
+]
+},
+{
+"name": "Плов со свининой",
+"category": "meat",
+"kcal": 180,
+"protein": 9.5,
+"fat": 10.0,
+"carbs": 14.5,
+"gi": 55,
+"contraindications": "жирное — с осторожностью при панкреатите",
+"allergens": [
+"pork"
+]
+},
+{
+"name": "Сосиски молочные",
+"category": "meat",
+"kcal": 266,
+"protein": 11.0,
+"fat": 24.0,
+"carbs": 1.5,
+"gi": null,
+"contraindications": "нитритная соль — ограничивать",
+"allergens": [
+"beef",
+"pork",
+"milk",
+"soy"
+]
+},
+{
+"name": "Сосиски сливочные",
+"category": "meat",
+"kcal": 277,
+"protein": 11.0,
+"fat": 25.5,
+"carbs": 1.3,
+"gi": null,
+"contraindications": "нитритная соль — ограничивать",
+"allergens": [
+"beef",
+"pork",
+"milk",
+"egg"
+]
+},
+{
+"name": "Сардельки свиные",
+"category": "meat",
+"kcal": 302,
+"protein": 10.0,
+"fat": 28.5,
+"carbs": 0,
+"gi": null,
+"contraindications": "жирное — с осторожностью при панкреатите",
+"allergens": [
+"pork",
+"milk",
+"egg"
+]
+},
+{
+"name": "Шпикачки",
+"category": "meat",
+"kcal": 375,
+"protein": 11.2,
+"fat": 35.5,
+"carbs": 0,
+"gi": null,
+"contraindications": "жирное и копчёное — ограничивать",
+"allergens": [
+"pork",
+"beef"
+]
+},
+{
+"name": "Колбаса докторская",
+"category": "meat",
+"kcal": 257,
+"protein": 22.0,
+"fat": 15.7,
+"carbs": 0,
+"gi": null,
+"contraindications": "нитритная соль — ограничивать",
+"allergens": [
+"beef",
+"pork",
+"milk",
+"egg"
+]
+},
+{
+"name": "Колбаса любительская",
+"category": "meat",
+"kcal": 315,
+"protein": 22.0,
+"fat": 25.0,
+"carbs": 0,
+"gi": null,
+"contraindications": "нитритная соль — ограничивать",
+"allergens": [
+"beef",
+"pork",
+"egg"
+]
+},
+{
+"name": "Колбаса молочно-говяжья",
+"category": "meat",
+"kcal": 252,
+"protein": 22.3,
+"fat": 17.0,
+"carbs": 0.4,
+"gi": null,
+"contraindications": "нитритная соль — ограничивать",
+"allergens": [
+"beef",
+"milk",
+"egg"
+]
+},
+{
+"name": "Колбаса сервелат (копчёная)",
+"category": "meat",
+"kcal": 450,
+"protein": 22.0,
+"fat": 40.0,
+"carbs": 0,
+"gi": null,
+"contraindications": "копчёное — ограничивать",
+"allergens": [
+"beef",
+"pork"
+]
+},
+{
+"name": "Колбаса краковская (полукопчёная)",
+"category": "meat",
+"kcal": 380,
+"protein": 18.0,
+"fat": 34.0,
+"carbs": 0,
+"gi": null,
+"contraindications": "копчёное — ограничивать",
+"allergens": [
+"beef",
+"pork",
+"garlic"
+]
+},
+{
+"name": "Колбаса брауншвейгская (копчёная)",
+"category": "meat",
+"kcal": 420,
+"protein": 19.0,
+"fat": 38.0,
+"carbs": 0,
+"gi": null,
+"contraindications": "копчёное — ограничивать",
+"allergens": [
+"beef",
+"pork",
+"garlic"
+]
+},
+{
+"name": "Колбаса кровяная",
+"category": "meat",
+"kcal": 350,
+"protein": 12.0,
+"fat": 33.0,
+"carbs": 1.0,
+"gi": null,
+"contraindications": "жирное и копчёное — ограничивать",
+"allergens": [
+"pork",
+"gluten"
+]
+},
+{
+"name": "Колбаски купаты (жареные)",
+"category": "meat",
+"kcal": 320,
+"protein": 14.0,
+"fat": 28.0,
+"carbs": 0,
+"gi": null,
+"contraindications": "жареное — с осторожностью при холецистите",
+"allergens": [
+"pork",
+"garlic"
+]
+},
+{
+"name": "Ветчина варёная",
+"category": "meat",
+"kcal": 145,
+"protein": 19.5,
+"fat": 6.5,
+"carbs": 0,
+"gi": null,
+"contraindications": "нитритная соль — ограничивать",
+"allergens": [
+"pork"
+]
+},
+{
+"name": "Ветчина копчёная",
+"category": "meat",
+"kcal": 180,
+"protein": 20.0,
+"fat": 10.0,
+"carbs": 0,
+"gi": null,
+"contraindications": "копчёное — ограничивать",
+"allergens": [
+"pork"
+]
+},
+{
+"name": "Ветчина из индейки",
+"category": "meat",
+"kcal": 130,
+"protein": 22.0,
+"fat": 4.0,
+"carbs": 0,
+"gi": null,
+"contraindications": "нитритная соль — ограничивать",
+"allergens": [
+"turkey"
+]
+},
+{
+"name": "Грудинка солёная",
+"category": "meat",
+"kcal": 495,
+"protein": 14.4,
+"fat": 49.3,
+"carbs": 0,
+"gi": null,
+"contraindications": "соль и жир — ограничивать",
+"allergens": [
+"pork"
+]
+},
+{
+"name": "Корейка копчёная",
+"category": "meat",
+"kcal": 315,
+"protein": 19.0,
+"fat": 26.0,
+"carbs": 0,
+"gi": null,
+"contraindications": "копчёное — ограничивать",
+"allergens": [
+"pork"
+]
+},
+{
+"name": "Мясо консервированное (тушёнка говяжья)",
+"category": "meat",
+"kcal": 320,
+"protein": 16.0,
+"fat": 29.0,
+"carbs": 0,
+"gi": null,
+"contraindications": "жирное — с осторожностью при панкреатите",
+"allergens": [
+"beef"
+]
+},
+{
+"name": "Тушёнка свиная",
+"category": "meat",
+"kcal": 349,
+"protein": 14.0,
+"fat": 33.0,
+"carbs": 0,
+"gi": null,
+"contraindications": "жирное — с осторожностью при панкреатите",
+"allergens": [
+"pork"
+]
+},
+{
+"name": "Паштет печёночный",
+"category": "meat",
+"kcal": 309,
+"protein": 12.0,
+"fat": 28.0,
+"carbs": 2.5,
+"gi": null,
+"contraindications": "субпродукты — ограничить при холестерине",
+"allergens": [
+"offal",
+"pork",
+"milk",
+"gluten",
+"egg"
+]
+},
+{
+"name": "Паштет печёночный домашний",
+"category": "meat",
+"kcal": 260,
+"protein": 14.0,
+"fat": 21.0,
+"carbs": 2.0,
+"gi": null,
+"contraindications": "субпродукты — ограничить при холестерине",
+"allergens": [
+"offal",
+"milk",
+"egg",
+"gluten"
+]
+},
+{
+"name": "Фрикадельки куриные в бульоне",
+"category": "meat",
+"kcal": 130,
+"protein": 14.0,
+"fat": 6.0,
+"carbs": 4.0,
+"gi": 35,
+"contraindications": "",
+"allergens": [
+"chicken",
+"gluten"
+]
+},
+{
+"name": "Мясо по-французски (свинина с сыром)",
+"category": "meat",
+"kcal": 265,
+"protein": 17.0,
+"fat": 20.0,
+"carbs": 2.5,
+"gi": null,
+"contraindications": "жареное жирное — с осторожностью при холецистите",
+"allergens": [
+"pork",
+"milk",
+"egg"
+]
+},
+{
+"name": "Антрекот (жареный)",
+"category": "meat",
+"kcal": 295,
+"protein": 21.0,
+"fat": 23.0,
+"carbs": 0,
+"gi": null,
+"contraindications": "жареное — с осторожностью при панкреатите",
+"allergens": [
+"beef"
+]
+},
+{
+"name": "Ростбиф (запечённая говядина)",
+"category": "meat",
+"kcal": 209,
+"protein": 23.0,
+"fat": 12.5,
+"carbs": 0,
+"gi": null,
+"contraindications": "",
+"allergens": [
+"beef"
+]
+},
+{
+"name": "Буженина домашняя (запечённая)",
+"category": "meat",
+"kcal": 250,
+"protein": 20.0,
+"fat": 18.0,
+"carbs": 0,
+"gi": null,
+"contraindications": "соль — с осторожностью при гипертонии",
+"allergens": [
+"pork",
+"garlic"
+]
+},
+{
+"name": "Эскалоп свиной (жареный)",
+"category": "meat",
+"kcal": 290,
+"protein": 19.0,
+"fat": 23.0,
+"carbs": 1.0,
+"gi": null,
+"contraindications": "жареное — с осторожностью при холецистите",
+"allergens": [
+"pork",
+"gluten"
+]
+},
+{
+"name": "Мясо по-строгановски с огурцами",
+"category": "meat",
+"kcal": 190,
+"protein": 15.0,
+"fat": 13.0,
+"carbs": 2.0,
+"gi": null,
+"contraindications": "",
+"allergens": [
+"beef",
+"milk",
+"gluten"
+]
+},
+{
+"name": "Стейк из говядины маринованный (сырой)",
+"category": "meat",
+"kcal": 198,
+"protein": 19.0,
+"fat": 13.0,
+"carbs": 0.5,
+"gi": null,
+"contraindications": "сырое мясо — риск инфекций, прожаривать",
+"allergens": [
+"beef",
+"mustard",
+"gluten"
+]
+},
+{
+"name": "Фарш из индейки (сырой)",
+"category": "meat",
+"kcal": 120,
+"protein": 20.5,
+"fat": 3.5,
+"carbs": 0,
+"gi": null,
+"contraindications": "",
+"allergens": [
+"turkey"
+]
+}
+]

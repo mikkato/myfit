@@ -62,6 +62,14 @@ data class Product(
     val imageUrl: String? = null,
     val sourceUpdatedT: Long? = null,
     val fetchedAt: Long,
+    // Встроенный каталог (поправки владельца 17.12): категория для иконки,
+    // гликемический индекс (NULL — не определён), противопоказания (RU-фраза),
+    // список аллергенов. Для OFF/vv-строк — NULL/пусто, если слой расширения
+    // молчит.
+    val category: String? = null,
+    val gi: Int? = null,
+    val contraindications: String? = null,
+    val allergens: List<String> = emptyList(),
 )
 
 /**

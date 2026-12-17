@@ -1,0 +1,1759 @@
+[
+{
+"name": "Куриная грудка (сырая)",
+"category": "poultry",
+"kcal": 110,
+"protein": 23.0,
+"fat": 1.5,
+"carbs": 0,
+"gi": null,
+"contraindications": "Тщательная термическая обработка: риск сальмонеллёза.",
+"allergens": [
+"chicken"
+]
+},
+{
+"name": "Куриная грудка (варёная)",
+"category": "poultry",
+"kcal": 137,
+"protein": 29.8,
+"fat": 1.8,
+"carbs": 0,
+"gi": null,
+"contraindications": "",
+"allergens": [
+"chicken"
+]
+},
+{
+"name": "Куриная грудка (жареная)",
+"category": "poultry",
+"kcal": 189,
+"protein": 26.1,
+"fat": 9.8,
+"carbs": 0,
+"gi": null,
+"contraindications": "Жареное блюдо: ограничивать при гастрите и панкреатите.",
+"allergens": [
+"chicken"
+]
+},
+{
+"name": "Куриная грудка (запечённая)",
+"category": "poultry",
+"kcal": 165,
+"protein": 29.7,
+"fat": 5.6,
+"carbs": 0,
+"gi": null,
+"contraindications": "",
+"allergens": [
+"chicken"
+]
+},
+{
+"name": "Куриное бедро (сырое)",
+"category": "poultry",
+"kcal": 174,
+"protein": 16.0,
+"fat": 12.0,
+"carbs": 0,
+"gi": null,
+"contraindications": "Тщательная термическая обработка: риск сальмонеллёза.",
+"allergens": [
+"chicken"
+]
+},
+{
+"name": "Куриное бедро (варёное)",
+"category": "poultry",
+"kcal": 185,
+"protein": 20.5,
+"fat": 11.0,
+"carbs": 0,
+"gi": null,
+"contraindications": "",
+"allergens": [
+"chicken"
+]
+},
+{
+"name": "Куриное бедро (жареное)",
+"category": "poultry",
+"kcal": 222,
+"protein": 22.0,
+"fat": 15.0,
+"carbs": 0,
+"gi": null,
+"contraindications": "Жирное жареное блюдо: ограничивать при панкреатите.",
+"allergens": [
+"chicken"
+]
+},
+{
+"name": "Куриное бедро (запечённое)",
+"category": "poultry",
+"kcal": 210,
+"protein": 24.0,
+"fat": 12.0,
+"carbs": 0,
+"gi": null,
+"contraindications": "",
+"allergens": [
+"chicken"
+]
+},
+{
+"name": "Куриное крыло (сырое)",
+"category": "poultry",
+"kcal": 175,
+"protein": 16.4,
+"fat": 12.0,
+"carbs": 0,
+"gi": null,
+"contraindications": "Тщательная термическая обработка: риск сальмонеллёза.",
+"allergens": [
+"chicken"
+]
+},
+{
+"name": "Куриное крыло (варёное)",
+"category": "poultry",
+"kcal": 185,
+"protein": 19.5,
+"fat": 11.5,
+"carbs": 0,
+"gi": null,
+"contraindications": "",
+"allergens": [
+"chicken"
+]
+},
+{
+"name": "Куриное крыло (жареное)",
+"category": "poultry",
+"kcal": 240,
+"protein": 24.0,
+"fat": 16.0,
+"carbs": 0,
+"gi": null,
+"contraindications": "Жирное жареное блюдо: ограничивать при панкреатите.",
+"allergens": [
+"chicken"
+]
+},
+{
+"name": "Куриное крыло (запечённое)",
+"category": "poultry",
+"kcal": 220,
+"protein": 25.0,
+"fat": 13.0,
+"carbs": 0,
+"gi": null,
+"contraindications": "",
+"allergens": [
+"chicken"
+]
+},
+{
+"name": "Куриная голень (сырая)",
+"category": "poultry",
+"kcal": 135,
+"protein": 17.0,
+"fat": 7.5,
+"carbs": 0,
+"gi": null,
+"contraindications": "Тщательная термическая обработка: риск сальмонеллёза.",
+"allergens": [
+"chicken"
+]
+},
+{
+"name": "Куриная голень (варёная)",
+"category": "poultry",
+"kcal": 158,
+"protein": 20.5,
+"fat": 8.1,
+"carbs": 0,
+"gi": null,
+"contraindications": "",
+"allergens": [
+"chicken"
+]
+},
+{
+"name": "Куриная голень (жареная)",
+"category": "poultry",
+"kcal": 190,
+"protein": 22.0,
+"fat": 12.0,
+"carbs": 0,
+"gi": null,
+"contraindications": "Жареное блюдо: ограничивать при гастрите и панкреатите.",
+"allergens": [
+"chicken"
+]
+},
+{
+"name": "Куриная голень (запечённая)",
+"category": "poultry",
+"kcal": 170,
+"protein": 23.0,
+"fat": 9.0,
+"carbs": 0,
+"gi": null,
+"contraindications": "",
+"allergens": [
+"chicken"
+]
+},
+{
+"name": "Куриная кожа (жареная)",
+"category": "poultry",
+"kcal": 440,
+"protein": 9.0,
+"fat": 45.0,
+"carbs": 0,
+"gi": null,
+"contraindications": "Очень жирное: ограничивать при панкреатите и лишнем весе.",
+"allergens": [
+"chicken"
+]
+},
+{
+"name": "Куриная печень (сырая)",
+"category": "poultry",
+"kcal": 140,
+"protein": 20.4,
+"fat": 6.0,
+"carbs": 0,
+"gi": null,
+"contraindications": "Много пуринов и холестерина; осторожно при подагре.",
+"allergens": [
+"chicken",
+"offal"
+]
+},
+{
+"name": "Куриная печень (варёная)",
+"category": "poultry",
+"kcal": 155,
+"protein": 20.9,
+"fat": 7.1,
+"carbs": 0,
+"gi": null,
+"contraindications": "Много пуринов и холестерина; осторожно при подагре.",
+"allergens": [
+"chicken",
+"offal"
+]
+},
+{
+"name": "Куриная печень (жареная)",
+"category": "poultry",
+"kcal": 162,
+"protein": 18.0,
+"fat": 9.0,
+"carbs": 0,
+"gi": null,
+"contraindications": "Пурины и жареные жиры: осторожно при подагре и панкреатите.",
+"allergens": [
+"chicken",
+"offal"
+]
+},
+{
+"name": "Куриные сердечки (сырые)",
+"category": "poultry",
+"kcal": 153,
+"protein": 14.3,
+"fat": 10.2,
+"carbs": 0,
+"gi": null,
+"contraindications": "Субпродукты: пурины, холестерин; осторожно при подагре.",
+"allergens": [
+"chicken",
+"offal"
+]
+},
+{
+"name": "Куриные сердечки (варёные)",
+"category": "poultry",
+"kcal": 160,
+"protein": 16.0,
+"fat": 11.0,
+"carbs": 0,
+"gi": null,
+"contraindications": "Субпродукты: пурины, холестерин; осторожно при подагре.",
+"allergens": [
+"chicken",
+"offal"
+]
+},
+{
+"name": "Куриные желудки (сырые)",
+"category": "poultry",
+"kcal": 120,
+"protein": 15.0,
+"fat": 6.5,
+"carbs": 0,
+"gi": null,
+"contraindications": "Субпродукты: много пуринов; осторожно при подагре.",
+"allergens": [
+"chicken",
+"offal"
+]
+},
+{
+"name": "Куриные желудки (варёные)",
+"category": "poultry",
+"kcal": 135,
+"protein": 17.0,
+"fat": 7.0,
+"carbs": 0,
+"gi": null,
+"contraindications": "Субпродукты: много пуринов; осторожно при подагре.",
+"allergens": [
+"chicken",
+"offal"
+]
+},
+{
+"name": "Курица целиком (сырая)",
+"category": "poultry",
+"kcal": 177,
+"protein": 17.7,
+"fat": 11.3,
+"carbs": 0,
+"gi": null,
+"contraindications": "Тщательная термическая обработка: риск сальмонеллёза.",
+"allergens": [
+"chicken"
+]
+},
+{
+"name": "Курица целиком (варёная)",
+"category": "poultry",
+"kcal": 190,
+"protein": 20.8,
+"fat": 12.0,
+"carbs": 0,
+"gi": null,
+"contraindications": "",
+"allergens": [
+"chicken"
+]
+},
+{
+"name": "Куриная грудка (копчёная)",
+"category": "poultry",
+"kcal": 150,
+"protein": 23.0,
+"fat": 6.0,
+"carbs": 0,
+"gi": null,
+"contraindications": "Копчёное и солёное: ограничивать при гипертонии и болезнях ЖКТ.",
+"allergens": [
+"chicken"
+]
+},
+{
+"name": "Наггетсы куриные (жареные)",
+"category": "poultry",
+"kcal": 296,
+"protein": 14.9,
+"fat": 14.0,
+"carbs": 14.0,
+"gi": null,
+"contraindications": "Жирное, панировка с глютеном; не подходит при целиакии.",
+"allergens": [
+"chicken",
+"gluten",
+"egg"
+]
+},
+{
+"name": "Корндог с курицей",
+"category": "poultry",
+"kcal": 245,
+"protein": 11.4,
+"fat": 12.3,
+"carbs": 22.0,
+"gi": null,
+"contraindications": "Высокая калорийность, содержит глютен, яйцо и молоко.",
+"allergens": [
+"chicken",
+"gluten",
+"egg",
+"milk"
+]
+},
+{
+"name": "Котлеты куриные (полуфабрикат)",
+"category": "poultry",
+"kcal": 185,
+"protein": 13.0,
+"fat": 12.0,
+"carbs": 7.0,
+"gi": null,
+"contraindications": "Только после полной прожарки: риск сальмонеллёза. Глютен, яйцо, молоко.",
+"allergens": [
+"chicken",
+"gluten",
+"egg",
+"milk"
+]
+},
+{
+"name": "Котлеты куриные (жареные)",
+"category": "poultry",
+"kcal": 222,
+"protein": 16.3,
+"fat": 12.6,
+"carbs": 7.4,
+"gi": null,
+"contraindications": "Жареное с глютеном и яйцом; ограничивать при панкреатите.",
+"allergens": [
+"chicken",
+"gluten",
+"egg",
+"milk"
+]
+},
+{
+"name": "Отбивная куриная (в панировке)",
+"category": "poultry",
+"kcal": 220,
+"protein": 20.0,
+"fat": 12.0,
+"carbs": 5.0,
+"gi": null,
+"contraindications": "Панировка содержит глютен и яйцо.",
+"allergens": [
+"chicken",
+"gluten",
+"egg"
+]
+},
+{
+"name": "Паштет из куриной печени",
+"category": "poultry",
+"kcal": 337,
+"protein": 12.0,
+"fat": 31.0,
+"carbs": 3.0,
+"gi": null,
+"contraindications": "Очень жирный, пурины и витамин A: осторожно при подагре и болезнях печени.",
+"allergens": [
+"chicken",
+"offal",
+"milk"
+]
+},
+{
+"name": "Филе индейки (сырое)",
+"category": "poultry",
+"kcal": 110,
+"protein": 24.0,
+"fat": 1.5,
+"carbs": 0,
+"gi": null,
+"contraindications": "Тщательная термическая обработка.",
+"allergens": [
+"turkey"
+]
+},
+{
+"name": "Филе индейки (варёное)",
+"category": "poultry",
+"kcal": 135,
+"protein": 29.5,
+"fat": 1.7,
+"carbs": 0,
+"gi": null,
+"contraindications": "",
+"allergens": [
+"turkey"
+]
+},
+{
+"name": "Филе индейки (запечённое)",
+"category": "poultry",
+"kcal": 150,
+"protein": 29.0,
+"fat": 3.0,
+"carbs": 0,
+"gi": null,
+"contraindications": "",
+"allergens": [
+"turkey"
+]
+},
+{
+"name": "Филе индейки (жареное)",
+"category": "poultry",
+"kcal": 160,
+"protein": 27.0,
+"fat": 5.0,
+"carbs": 0,
+"gi": null,
+"contraindications": "Жареное блюдо: ограничивать при гастрите.",
+"allergens": [
+"turkey"
+]
+},
+{
+"name": "Бедро индейки (сырое)",
+"category": "poultry",
+"kcal": 142,
+"protein": 20.3,
+"fat": 6.3,
+"carbs": 0,
+"gi": null,
+"contraindications": "Тщательная термическая обработка.",
+"allergens": [
+"turkey"
+]
+},
+{
+"name": "Бедро индейки (варёное)",
+"category": "poultry",
+"kcal": 165,
+"protein": 22.0,
+"fat": 8.0,
+"carbs": 0,
+"gi": null,
+"contraindications": "",
+"allergens": [
+"turkey"
+]
+},
+{
+"name": "Бедро индейки (запечённое)",
+"category": "poultry",
+"kcal": 175,
+"protein": 23.0,
+"fat": 9.0,
+"carbs": 0,
+"gi": null,
+"contraindications": "",
+"allergens": [
+"turkey"
+]
+},
+{
+"name": "Фарш индейки (полуфабрикат)",
+"category": "poultry",
+"kcal": 185,
+"protein": 14.0,
+"fat": 14.0,
+"carbs": 3.0,
+"gi": null,
+"contraindications": "Только после полной термической обработки.",
+"allergens": [
+"turkey"
+]
+},
+{
+"name": "Котлеты из индейки (жареные)",
+"category": "poultry",
+"kcal": 220,
+"protein": 16.0,
+"fat": 14.0,
+"carbs": 7.0,
+"gi": null,
+"contraindications": "Жареное с глютеном и яйцом; ограничивать при панкреатите.",
+"allergens": [
+"turkey",
+"gluten",
+"egg"
+]
+},
+{
+"name": "Печень индейки (варёная)",
+"category": "poultry",
+"kcal": 150,
+"protein": 20.0,
+"fat": 6.5,
+"carbs": 0,
+"gi": null,
+"contraindications": "Субпродукты: пурины, холестерин; осторожно при подагре.",
+"allergens": [
+"turkey",
+"offal"
+]
+},
+{
+"name": "Сердце индейки (варёное)",
+"category": "poultry",
+"kcal": 155,
+"protein": 16.0,
+"fat": 10.0,
+"carbs": 0,
+"gi": null,
+"contraindications": "Субпродукты: много пуринов; осторожно при подагре.",
+"allergens": [
+"turkey",
+"offal"
+]
+},
+{
+"name": "Индейка (копчёная грудка)",
+"category": "poultry",
+"kcal": 135,
+"protein": 21.0,
+"fat": 5.0,
+"carbs": 0,
+"gi": null,
+"contraindications": "Копчёное и солёное: ограничивать при гипертонии.",
+"allergens": [
+"turkey"
+]
+},
+{
+"name": "Утиная грудка (сырая)",
+"category": "poultry",
+"kcal": 115,
+"protein": 19.5,
+"fat": 3.5,
+"carbs": 0,
+"gi": null,
+"contraindications": "Хорошо прожаривать: риск инфекций.",
+"allergens": [
+"duck"
+]
+},
+{
+"name": "Утиная грудка (запечённая)",
+"category": "poultry",
+"kcal": 160,
+"protein": 21.0,
+"fat": 8.5,
+"carbs": 0,
+"gi": null,
+"contraindications": "",
+"allergens": [
+"duck"
+]
+},
+{
+"name": "Утиная ножка (жареная)",
+"category": "poultry",
+"kcal": 300,
+"protein": 17.5,
+"fat": 26.0,
+"carbs": 0,
+"gi": null,
+"contraindications": "Очень жирное: ограничивать при панкреатите и холецистите.",
+"allergens": [
+"duck"
+]
+},
+{
+"name": "Утиная печень (жареная)",
+"category": "poultry",
+"kcal": 420,
+"protein": 11.5,
+"fat": 42.0,
+"carbs": 0,
+"gi": null,
+"contraindications": "Очень жирное, пурины и витамин A: осторожно при подагре и болезнях печени.",
+"allergens": [
+"duck",
+"offal"
+]
+},
+{
+"name": "Гусиное мясо (сырое)",
+"category": "poultry",
+"kcal": 160,
+"protein": 16.0,
+"fat": 10.0,
+"carbs": 0,
+"gi": null,
+"contraindications": "",
+"allergens": [
+"goose"
+]
+},
+{
+"name": "Гусиное мясо (тушёное)",
+"category": "poultry",
+"kcal": 250,
+"protein": 16.0,
+"fat": 21.0,
+"carbs": 0,
+"gi": null,
+"contraindications": "Жирное: ограничивать при панкреатите и холецистите.",
+"allergens": [
+"goose"
+]
+},
+{
+"name": "Гусиная грудка (запечённая)",
+"category": "poultry",
+"kcal": 210,
+"protein": 19.0,
+"fat": 15.0,
+"carbs": 0,
+"gi": null,
+"contraindications": "Жирновата: осторожно при болезнях ЖКТ.",
+"allergens": [
+"goose"
+]
+},
+{
+"name": "Перепелиное мясо (сырое)",
+"category": "poultry",
+"kcal": 130,
+"protein": 19.5,
+"fat": 5.0,
+"carbs": 0,
+"gi": null,
+"contraindications": "Тщательная термическая обработка.",
+"allergens": [
+"quail"
+]
+},
+{
+"name": "Перепелиное мясо (варёное)",
+"category": "poultry",
+"kcal": 150,
+"protein": 22.0,
+"fat": 7.0,
+"carbs": 0,
+"gi": null,
+"contraindications": "",
+"allergens": [
+"quail"
+]
+},
+{
+"name": "Перепёлка (запечённая)",
+"category": "poultry",
+"kcal": 195,
+"protein": 22.0,
+"fat": 12.5,
+"carbs": 0,
+"gi": null,
+"contraindications": "Дичь: много пуринов; осторожно при подагре.",
+"allergens": [
+"quail"
+]
+},
+{
+"name": "Перепелиные яйца (варёные)",
+"category": "poultry",
+"kcal": 158,
+"protein": 12.7,
+"fat": 11.5,
+"carbs": 0.7,
+"gi": null,
+"contraindications": "",
+"allergens": [
+"egg"
+]
+},
+{
+"name": "Мясо голубя (сырое)",
+"category": "poultry",
+"kcal": 170,
+"protein": 21.0,
+"fat": 8.0,
+"carbs": 0,
+"gi": null,
+"contraindications": "Дичь: много пуринов; осторожно при подагре.",
+"allergens": [
+"pigeon"
+]
+},
+{
+"name": "Карп (сырой)",
+"category": "fish",
+"kcal": 126,
+"protein": 16.8,
+"fat": 5.3,
+"carbs": 0,
+"gi": null,
+"contraindications": "Пресноводная рыба: риск паразитов, только после обработки.",
+"allergens": [
+"fish"
+]
+},
+{
+"name": "Карп (жареный)",
+"category": "fish",
+"kcal": 143,
+"protein": 18.5,
+"fat": 6.2,
+"carbs": 0,
+"gi": null,
+"contraindications": "Жареное блюдо: ограничивать при панкреатите.",
+"allergens": [
+"fish"
+]
+},
+{
+"name": "Карась (сырой)",
+"category": "fish",
+"kcal": 87,
+"protein": 17.7,
+"fat": 0.7,
+"carbs": 0,
+"gi": null,
+"contraindications": "Пресноводная рыба: риск паразитов, только после обработки.",
+"allergens": [
+"fish"
+]
+},
+{
+"name": "Карась (жареный)",
+"category": "fish",
+"kcal": 134,
+"protein": 15.8,
+"fat": 7.5,
+"carbs": 0,
+"gi": null,
+"contraindications": "Жареное блюдо: ограничивать при панкреатите.",
+"allergens": [
+"fish"
+]
+},
+{
+"name": "Щука (сырая)",
+"category": "fish",
+"kcal": 82,
+"protein": 18.4,
+"fat": 0.8,
+"carbs": 0,
+"gi": null,
+"contraindications": "Пресноводная рыба: высокий риск паразитов; не рекомендуется беременным.",
+"allergens": [
+"fish"
+]
+},
+{
+"name": "Щука (варёная)",
+"category": "fish",
+"kcal": 97,
+"protein": 21.4,
+"fat": 1.1,
+"carbs": 0,
+"gi": null,
+"contraindications": "",
+"allergens": [
+"fish"
+]
+},
+{
+"name": "Щука (жареная)",
+"category": "fish",
+"kcal": 112,
+"protein": 18.7,
+"fat": 4.0,
+"carbs": 0,
+"gi": null,
+"contraindications": "Жареное блюдо: ограничивать при гастрите.",
+"allergens": [
+"fish"
+]
+},
+{
+"name": "Икра щуки (солёная)",
+"category": "fish",
+"kcal": 106,
+"protein": 24.0,
+"fat": 2.3,
+"carbs": 1.3,
+"gi": null,
+"contraindications": "Много соли: ограничивать при гипертонии и отёках.",
+"allergens": [
+"fish"
+]
+},
+{
+"name": "Судак (сырой)",
+"category": "fish",
+"kcal": 83,
+"protein": 18.4,
+"fat": 0.9,
+"carbs": 0,
+"gi": null,
+"contraindications": "Пресноводная рыба: риск паразитов, только после обработки.",
+"allergens": [
+"fish"
+]
+},
+{
+"name": "Судак (запечённый)",
+"category": "fish",
+"kcal": 100,
+"protein": 19.5,
+"fat": 2.0,
+"carbs": 0,
+"gi": null,
+"contraindications": "",
+"allergens": [
+"fish"
+]
+},
+{
+"name": "Сом (сырой)",
+"category": "fish",
+"kcal": 131,
+"protein": 16.3,
+"fat": 7.0,
+"carbs": 0,
+"gi": null,
+"contraindications": "Пресноводная рыба: риск паразитов, только после обработки.",
+"allergens": [
+"fish"
+]
+},
+{
+"name": "Сом (жареный)",
+"category": "fish",
+"kcal": 160,
+"protein": 16.0,
+"fat": 9.5,
+"carbs": 0,
+"gi": null,
+"contraindications": "Жирное жареное: ограничивать при панкреатите.",
+"allergens": [
+"fish"
+]
+},
+{
+"name": "Окунь речной (сырой)",
+"category": "fish",
+"kcal": 82,
+"protein": 18.5,
+"fat": 0.9,
+"carbs": 0,
+"gi": null,
+"contraindications": "Пресноводная рыба: риск паразитов, только после обработки.",
+"allergens": [
+"fish"
+]
+},
+{
+"name": "Окунь речной (варёный)",
+"category": "fish",
+"kcal": 95,
+"protein": 20.8,
+"fat": 1.0,
+"carbs": 0,
+"gi": null,
+"contraindications": "",
+"allergens": [
+"fish"
+]
+},
+{
+"name": "Линь (сырой)",
+"category": "fish",
+"kcal": 91,
+"protein": 16.3,
+"fat": 2.2,
+"carbs": 0,
+"gi": null,
+"contraindications": "Пресноводная рыба: риск паразитов, только после обработки.",
+"allergens": [
+"fish"
+]
+},
+{
+"name": "Налим (сырой)",
+"category": "fish",
+"kcal": 90,
+"protein": 16.1,
+"fat": 2.6,
+"carbs": 0,
+"gi": null,
+"contraindications": "Пресноводная рыба: риск паразитов, только после обработки.",
+"allergens": [
+"fish"
+]
+},
+{
+"name": "Налим (запечённый)",
+"category": "fish",
+"kcal": 105,
+"protein": 18.0,
+"fat": 3.5,
+"carbs": 0,
+"gi": null,
+"contraindications": "",
+"allergens": [
+"fish"
+]
+},
+{
+"name": "Треска (сырая)",
+"category": "fish",
+"kcal": 78,
+"protein": 17.5,
+"fat": 0.7,
+"carbs": 0,
+"gi": null,
+"contraindications": "",
+"allergens": [
+"fish"
+]
+},
+{
+"name": "Треска (варёная)",
+"category": "fish",
+"kcal": 70,
+"protein": 17.8,
+"fat": 0.7,
+"carbs": 0,
+"gi": null,
+"contraindications": "",
+"allergens": [
+"fish"
+]
+},
+{
+"name": "Треска (запечённая)",
+"category": "fish",
+"kcal": 105,
+"protein": 19.0,
+"fat": 3.5,
+"carbs": 0,
+"gi": null,
+"contraindications": "",
+"allergens": [
+"fish"
+]
+},
+{
+"name": "Треска (жареная)",
+"category": "fish",
+"kcal": 132,
+"protein": 17.0,
+"fat": 6.0,
+"carbs": 0,
+"gi": null,
+"contraindications": "Жареное блюдо: ограничивать при панкреатите.",
+"allergens": [
+"fish"
+]
+},
+{
+"name": "Печень трески (консервированная)",
+"category": "fish",
+"kcal": 613,
+"protein": 4.2,
+"fat": 65.7,
+"carbs": 0,
+"gi": null,
+"contraindications": "Очень жирная, много витаминов A и D: осторожно при желчнокаменной болезни.",
+"allergens": [
+"fish"
+]
+},
+{
+"name": "Пикша (сырая)",
+"category": "fish",
+"kcal": 79,
+"protein": 17.2,
+"fat": 0.6,
+"carbs": 0,
+"gi": null,
+"contraindications": "",
+"allergens": [
+"fish"
+]
+},
+{
+"name": "Пикша (запечённая)",
+"category": "fish",
+"kcal": 95,
+"protein": 18.5,
+"fat": 2.0,
+"carbs": 0,
+"gi": null,
+"contraindications": "",
+"allergens": [
+"fish"
+]
+},
+{
+"name": "Минтай (сырой)",
+"category": "fish",
+"kcal": 70,
+"protein": 16.0,
+"fat": 1.0,
+"carbs": 0,
+"gi": null,
+"contraindications": "",
+"allergens": [
+"fish"
+]
+},
+{
+"name": "Минтай (жареный)",
+"category": "fish",
+"kcal": 130,
+"protein": 15.0,
+"fat": 7.0,
+"carbs": 0,
+"gi": null,
+"contraindications": "Жареное блюдо: ограничивать при панкреатите.",
+"allergens": [
+"fish"
+]
+},
+{
+"name": "Хек (сырой)",
+"category": "fish",
+"kcal": 95,
+"protein": 16.6,
+"fat": 2.2,
+"carbs": 0,
+"gi": null,
+"contraindications": "",
+"allergens": [
+"fish"
+]
+},
+{
+"name": "Морской окунь (сырой)",
+"category": "fish",
+"kcal": 106,
+"protein": 18.7,
+"fat": 3.2,
+"carbs": 0,
+"gi": null,
+"contraindications": "",
+"allergens": [
+"fish"
+]
+},
+{
+"name": "Палтус (сырой)",
+"category": "fish",
+"kcal": 120,
+"protein": 18.9,
+"fat": 4.2,
+"carbs": 0,
+"gi": null,
+"contraindications": "",
+"allergens": [
+"fish"
+]
+},
+{
+"name": "Тилапия (сырая)",
+"category": "fish",
+"kcal": 96,
+"protein": 20.1,
+"fat": 1.7,
+"carbs": 0,
+"gi": null,
+"contraindications": "",
+"allergens": [
+"fish"
+]
+},
+{
+"name": "Дорадо (сырая)",
+"category": "fish",
+"kcal": 103,
+"protein": 19.2,
+"fat": 2.6,
+"carbs": 0,
+"gi": null,
+"contraindications": "",
+"allergens": [
+"fish"
+]
+},
+{
+"name": "Сибас (сырой)",
+"category": "fish",
+"kcal": 96,
+"protein": 18.5,
+"fat": 2.6,
+"carbs": 0,
+"gi": null,
+"contraindications": "",
+"allergens": [
+"fish"
+]
+},
+{
+"name": "Камбала (сырая)",
+"category": "fish",
+"kcal": 90,
+"protein": 16.1,
+"fat": 2.5,
+"carbs": 0,
+"gi": null,
+"contraindications": "",
+"allergens": [
+"fish"
+]
+},
+{
+"name": "Камбала (запечённая)",
+"category": "fish",
+"kcal": 110,
+"protein": 17.5,
+"fat": 4.0,
+"carbs": 0,
+"gi": null,
+"contraindications": "",
+"allergens": [
+"fish"
+]
+},
+{
+"name": "Сёмга (сырая)",
+"category": "fish",
+"kcal": 202,
+"protein": 22.2,
+"fat": 12.3,
+"carbs": 0,
+"gi": null,
+"contraindications": "Сырая рыба: риск паразитов; не рекомендуется беременным.",
+"allergens": [
+"fish"
+]
+},
+{
+"name": "Сёмга (слабой соли)",
+"category": "fish",
+"kcal": 197,
+"protein": 22.0,
+"fat": 13.0,
+"carbs": 0,
+"gi": null,
+"contraindications": "Солёное и сыроватое: много соли, риск паразитов; беременным не рекомендуется.",
+"allergens": [
+"fish"
+]
+},
+{
+"name": "Сёмга (запечённая)",
+"category": "fish",
+"kcal": 215,
+"protein": 23.5,
+"fat": 13.5,
+"carbs": 0,
+"gi": null,
+"contraindications": "",
+"allergens": [
+"fish"
+]
+},
+{
+"name": "Нерка (сырая)",
+"category": "fish",
+"kcal": 138,
+"protein": 21.2,
+"fat": 5.6,
+"carbs": 0,
+"gi": null,
+"contraindications": "Сырая рыба: риск паразитов; не рекомендуется беременным.",
+"allergens": [
+"fish"
+]
+},
+{
+"name": "Нерка (запечённая)",
+"category": "fish",
+"kcal": 150,
+"protein": 22.0,
+"fat": 6.5,
+"carbs": 0,
+"gi": null,
+"contraindications": "",
+"allergens": [
+"fish"
+]
+},
+{
+"name": "Горбуша (сырая)",
+"category": "fish",
+"kcal": 140,
+"protein": 20.5,
+"fat": 6.3,
+"carbs": 0,
+"gi": null,
+"contraindications": "Сырая рыба: риск паразитов; не рекомендуется беременным.",
+"allergens": [
+"fish"
+]
+},
+{
+"name": "Горбуша (запечённая)",
+"category": "fish",
+"kcal": 168,
+"protein": 25.0,
+"fat": 7.0,
+"carbs": 0,
+"gi": null,
+"contraindications": "",
+"allergens": [
+"fish"
+]
+},
+{
+"name": "Горбуша (слабой соли)",
+"category": "fish",
+"kcal": 153,
+"protein": 21.0,
+"fat": 7.5,
+"carbs": 0,
+"gi": null,
+"contraindications": "Много соли, сыроватое мясо: осторожно при гипертонии, беременным не рекомендуется.",
+"allergens": [
+"fish"
+]
+},
+{
+"name": "Кета (сырая)",
+"category": "fish",
+"kcal": 127,
+"protein": 19.5,
+"fat": 5.1,
+"carbs": 0,
+"gi": null,
+"contraindications": "Сырая рыба: риск паразитов; не рекомендуется беременным.",
+"allergens": [
+"fish"
+]
+},
+{
+"name": "Кета (слабой соли)",
+"category": "fish",
+"kcal": 145,
+"protein": 20.0,
+"fat": 6.5,
+"carbs": 0,
+"gi": null,
+"contraindications": "Много соли: ограничивать при гипертонии и отёках.",
+"allergens": [
+"fish"
+]
+},
+{
+"name": "Форель (сырая)",
+"category": "fish",
+"kcal": 119,
+"protein": 22.0,
+"fat": 5.0,
+"carbs": 0,
+"gi": null,
+"contraindications": "Сырая рыба: риск паразитов; не рекомендуется беременным.",
+"allergens": [
+"fish"
+]
+},
+{
+"name": "Форель (горячего копчения)",
+"category": "fish",
+"kcal": 166,
+"protein": 20.8,
+"fat": 9.3,
+"carbs": 0,
+"gi": null,
+"contraindications": "Копчёное и солёное: ограничивать при гипертонии и болезнях ЖКТ.",
+"allergens": [
+"fish"
+]
+},
+{
+"name": "Осётр (сырой)",
+"category": "fish",
+"kcal": 117,
+"protein": 16.5,
+"fat": 5.5,
+"carbs": 0,
+"gi": null,
+"contraindications": "Сырая рыба: риск паразитов; не рекомендуется беременным.",
+"allergens": [
+"fish"
+]
+},
+{
+"name": "Осётр (на пару)",
+"category": "fish",
+"kcal": 122,
+"protein": 17.0,
+"fat": 5.8,
+"carbs": 0,
+"gi": null,
+"contraindications": "",
+"allergens": [
+"fish"
+]
+},
+{
+"name": "Сельдь (слабосолёная)",
+"category": "fish",
+"kcal": 158,
+"protein": 15.7,
+"fat": 10.0,
+"carbs": 0,
+"gi": null,
+"contraindications": "Много соли: ограничивать при гипертонии и отёках.",
+"allergens": [
+"fish"
+]
+},
+{
+"name": "Сельдь (горячего копчения)",
+"category": "fish",
+"kcal": 221,
+"protein": 22.1,
+"fat": 15.1,
+"carbs": 0,
+"gi": null,
+"contraindications": "Копчёное и солёное: ограничивать при гипертонии и болезнях ЖКТ.",
+"allergens": [
+"fish"
+]
+},
+{
+"name": "Скумбрия (горячего копчения)",
+"category": "fish",
+"kcal": 221,
+"protein": 18.0,
+"fat": 21.0,
+"carbs": 0,
+"gi": null,
+"contraindications": "Копчёное, жирное и солёное: осторожно при гипертонии и панкреатите.",
+"allergens": [
+"fish"
+]
+},
+{
+"name": "Лещ (вяленый)",
+"category": "fish",
+"kcal": 183,
+"protein": 21.6,
+"fat": 9.5,
+"carbs": 0,
+"gi": null,
+"contraindications": "Очень много соли: не рекомендуется при гипертонии и болезнях почек.",
+"allergens": [
+"fish"
+]
+},
+{
+"name": "Килька каспийская (вяленая)",
+"category": "fish",
+"kcal": 234,
+"protein": 14.1,
+"fat": 19.2,
+"carbs": 0,
+"gi": null,
+"contraindications": "Очень много соли: не рекомендуется при гипертонии и болезнях почек.",
+"allergens": [
+"fish"
+]
+},
+{
+"name": "Рыба сушёная (юкола)",
+"category": "fish",
+"kcal": 290,
+"protein": 24.0,
+"fat": 8.0,
+"carbs": 0,
+"gi": null,
+"contraindications": "Очень много соли: не рекомендуется при гипертонии и болезнях почек.",
+"allergens": [
+"fish"
+]
+},
+{
+"name": "Сайра (консервы натуральные)",
+"category": "fish",
+"kcal": 143,
+"protein": 23.7,
+"fat": 5.4,
+"carbs": 0,
+"gi": null,
+"contraindications": "Много соли и консервантов: умеренно при гипертонии.",
+"allergens": [
+"fish"
+]
+},
+{
+"name": "Сардины (консервы в масле)",
+"category": "fish",
+"kcal": 221,
+"protein": 17.3,
+"fat": 16.7,
+"carbs": 0,
+"gi": null,
+"contraindications": "Жирное и солёное: умеренно при гипертонии и панкреатите.",
+"allergens": [
+"fish"
+]
+},
+{
+"name": "Шпроты (консервы в масле)",
+"category": "fish",
+"kcal": 290,
+"protein": 17.4,
+"fat": 24.9,
+"carbs": 0,
+"gi": null,
+"contraindications": "Копчёное, жирное, много соли: ограничивать при гипертонии.",
+"allergens": [
+"fish"
+]
+},
+{
+"name": "Тунец (консервы в собственном соку)",
+"category": "fish",
+"kcal": 96,
+"protein": 22.7,
+"fat": 1.0,
+"carbs": 0,
+"gi": null,
+"contraindications": "Содержит соль; при частом употреблении — следить за ртутью.",
+"allergens": [
+"fish"
+]
+},
+{
+"name": "Горбуша (консервы)",
+"category": "fish",
+"kcal": 195,
+"protein": 20.7,
+"fat": 12.0,
+"carbs": 0,
+"gi": null,
+"contraindications": "Много соли и консервантов: умеренно при гипертонии.",
+"allergens": [
+"fish"
+]
+},
+{
+"name": "Мидии (консервы в масле)",
+"category": "fish",
+"kcal": 195,
+"protein": 16.8,
+"fat": 13.9,
+"carbs": 0,
+"gi": null,
+"contraindications": "Жирное и солёное: умеренно при гипертонии и панкреатите.",
+"allergens": [
+"mussel"
+]
+},
+{
+"name": "Икра красная (лососёвых рыб)",
+"category": "fish",
+"kcal": 245,
+"protein": 32.0,
+"fat": 15.0,
+"carbs": 3.0,
+"gi": null,
+"contraindications": "Много соли: осторожно при гипертонии, болезнях почек, беременности.",
+"allergens": [
+"fish"
+]
+},
+{
+"name": "Икра чёрная (осетровых рыб)",
+"category": "fish",
+"kcal": 238,
+"protein": 28.9,
+"fat": 9.7,
+"carbs": 1.7,
+"gi": null,
+"contraindications": "Много соли: осторожно при гипертонии, болезнях почек, беременности.",
+"allergens": [
+"fish"
+]
+},
+{
+"name": "Крабовые палочки",
+"category": "fish",
+"kcal": 73,
+"protein": 6.0,
+"fat": 0.3,
+"carbs": 13.9,
+"gi": null,
+"contraindications": "Пищевые добавки и крахмал: осторожно при аллергии на рыбу.",
+"allergens": [
+"fish"
+]
+},
+{
+"name": "Кальмар (сырой)",
+"category": "fish",
+"kcal": 75,
+"protein": 18.0,
+"fat": 2.2,
+"carbs": 0,
+"gi": null,
+"contraindications": "Сырой продукт: риск инфекций; лучше термически обработать.",
+"allergens": [
+"squid"
+]
+},
+{
+"name": "Кальмар (варёный)",
+"category": "fish",
+"kcal": 112,
+"protein": 21.5,
+"fat": 2.5,
+"carbs": 0,
+"gi": null,
+"contraindications": "",
+"allergens": [
+"squid"
+]
+},
+{
+"name": "Кольца кальмара (жареные в кляре)",
+"category": "fish",
+"kcal": 198,
+"protein": 13.7,
+"fat": 11.8,
+"carbs": 10.8,
+"gi": null,
+"contraindications": "Жареное с глютеном: ограничивать при целиакии и панкреатите.",
+"allergens": [
+"squid",
+"gluten"
+]
+},
+{
+"name": "Кальмар (сушёный/копчёный)",
+"category": "fish",
+"kcal": 287,
+"protein": 22.7,
+"fat": 10.7,
+"carbs": 0,
+"gi": null,
+"contraindications": "Очень много соли: не рекомендуется при гипертонии.",
+"allergens": [
+"squid"
+]
+},
+{
+"name": "Креветки (сырые)",
+"category": "fish",
+"kcal": 95,
+"protein": 21.7,
+"fat": 1.0,
+"carbs": 0,
+"gi": null,
+"contraindications": "Сырые: риск инфекций и паразитов; беременным не рекомендуются.",
+"allergens": [
+"shrimp"
+]
+},
+{
+"name": "Креветки (варёные)",
+"category": "fish",
+"kcal": 99,
+"protein": 22.0,
+"fat": 1.0,
+"carbs": 0,
+"gi": null,
+"contraindications": "Высокий холестерин: осторожно при атеросклерозе.",
+"allergens": [
+"shrimp"
+]
+},
+{
+"name": "Мидии (сырые)",
+"category": "fish",
+"kcal": 77,
+"protein": 11.5,
+"fat": 2.0,
+"carbs": 0,
+"gi": null,
+"contraindications": "Сырые моллюски: высокий риск инфекций; беременным не рекомендуются.",
+"allergens": [
+"mussel"
+]
+},
+{
+"name": "Мидии (варёные)",
+"category": "fish",
+"kcal": 86,
+"protein": 20.4,
+"fat": 2.3,
+"carbs": 0,
+"gi": null,
+"contraindications": "",
+"allergens": [
+"mussel"
+]
+},
+{
+"name": "Гребешки (сырые)",
+"category": "fish",
+"kcal": 88,
+"protein": 16.6,
+"fat": 1.2,
+"carbs": 0,
+"gi": null,
+"contraindications": "Сырые моллюски: риск инфекций; беременным не рекомендуются.",
+"allergens": [
+"scallop"
+]
+},
+{
+"name": "Гребешки (варёные)",
+"category": "fish",
+"kcal": 110,
+"protein": 22.0,
+"fat": 2.0,
+"carbs": 0,
+"gi": null,
+"contraindications": "",
+"allergens": [
+"scallop"
+]
+},
+{
+"name": "Осьминог (варёный)",
+"category": "fish",
+"kcal": 82,
+"protein": 21.5,
+"fat": 0.7,
+"carbs": 0,
+"gi": null,
+"contraindications": "Возможна перекрёстная аллергия с кальмаром.",
+"allergens": [
+"squid"
+]
+},
+{
+"name": "Краб (варёное мясо)",
+"category": "fish",
+"kcal": 87,
+"protein": 15.4,
+"fat": 1.3,
+"carbs": 0,
+"gi": null,
+"contraindications": "",
+"allergens": [
+"crab"
+]
+},
+{
+"name": "Устрицы (сырые)",
+"category": "fish",
+"kcal": 50,
+"protein": 9.0,
+"fat": 3.0,
+"carbs": 4.9,
+"gi": null,
+"contraindications": "Сырые моллюски: высокий риск инфекций; беременным и детям не рекомендуются.",
+"allergens": [
+"oyster"
+]
+}
+]

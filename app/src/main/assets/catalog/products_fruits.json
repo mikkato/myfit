@@ -1,0 +1,971 @@
+[
+{
+"name": "Яблоко",
+"category": "fruits",
+"kcal": 47,
+"protein": 0.4,
+"fat": 0.4,
+"carbs": 9.8,
+"gi": 30,
+"contraindications": "",
+"allergens": []
+},
+{
+"name": "Яблоко печёное",
+"category": "fruits",
+"kcal": 47,
+"protein": 0.4,
+"fat": 0.4,
+"carbs": 11.3,
+"gi": 35,
+"contraindications": "",
+"allergens": []
+},
+{
+"name": "Банан",
+"category": "fruits",
+"kcal": 96,
+"protein": 1.5,
+"fat": 0.5,
+"carbs": 21.0,
+"gi": 60,
+"contraindications": "спелые — диабет: высокая ГИ",
+"allergens": []
+},
+{
+"name": "Банан зелёный (незрелый)",
+"category": "fruits",
+"kcal": 89,
+"protein": 1.5,
+"fat": 0.2,
+"carbs": 23.0,
+"gi": 42,
+"contraindications": "",
+"allergens": []
+},
+{
+"name": "Груша",
+"category": "fruits",
+"kcal": 57,
+"protein": 0.4,
+"fat": 0.2,
+"carbs": 10.3,
+"gi": 34,
+"contraindications": "",
+"allergens": []
+},
+{
+"name": "Апельсин",
+"category": "fruits",
+"kcal": 43,
+"protein": 0.9,
+"fat": 0.2,
+"carbs": 8.1,
+"gi": 40,
+"contraindications": "цитрус — аллерген; кислый при гастрите",
+"allergens": []
+},
+{
+"name": "Мандарин",
+"category": "fruits",
+"kcal": 53,
+"protein": 0.8,
+"fat": 0.3,
+"carbs": 10.6,
+"gi": 40,
+"contraindications": "цитрус — аллерген",
+"allergens": []
+},
+{
+"name": "Грейпфрут",
+"category": "fruits",
+"kcal": 35,
+"protein": 0.8,
+"fat": 0.1,
+"carbs": 6.5,
+"gi": 25,
+"contraindications": "взаимодействует с некоторыми лекарствами",
+"allergens": []
+},
+{
+"name": "Лимон",
+"category": "fruits",
+"kcal": 29,
+"protein": 1.1,
+"fat": 0.3,
+"carbs": 3.0,
+"gi": 20,
+"contraindications": "кислый — с осторожностью при гастрите",
+"allergens": []
+},
+{
+"name": "Киви",
+"category": "fruits",
+"kcal": 47,
+"protein": 0.8,
+"fat": 0.4,
+"carbs": 8.1,
+"gi": 50,
+"contraindications": "аллерген",
+"allergens": []
+},
+{
+"name": "Манго",
+"category": "fruits",
+"kcal": 67,
+"protein": 0.5,
+"fat": 0.3,
+"carbs": 15.0,
+"gi": 55,
+"contraindications": "сладкое — диабет: учитывать порцию",
+"allergens": []
+},
+{
+"name": "Ананас",
+"category": "fruits",
+"kcal": 52,
+"protein": 0.4,
+"fat": 0.2,
+"carbs": 11.8,
+"gi": 65,
+"contraindications": "кислый/острый — гастрит",
+"allergens": []
+},
+{
+"name": "Папайя",
+"category": "fruits",
+"kcal": 43,
+"protein": 0.5,
+"fat": 0.3,
+"carbs": 8.3,
+"gi": 58,
+"contraindications": "",
+"allergens": []
+},
+{
+"name": "Авокадо",
+"category": "fruits",
+"kcal": 160,
+"protein": 2.0,
+"fat": 14.7,
+"carbs": 8.5,
+"gi": 15,
+"contraindications": "высокая калорийность — учитывать порцию",
+"allergens": []
+},
+{
+"name": "Персик",
+"category": "fruits",
+"kcal": 45,
+"protein": 0.9,
+"fat": 0.1,
+"carbs": 9.5,
+"gi": 35,
+"contraindications": "",
+"allergens": []
+},
+{
+"name": "Нектарин",
+"category": "fruits",
+"kcal": 48,
+"protein": 0.9,
+"fat": 0.3,
+"carbs": 9.8,
+"gi": 35,
+"contraindications": "",
+"allergens": []
+},
+{
+"name": "Абрикос",
+"category": "fruits",
+"kcal": 44,
+"protein": 0.9,
+"fat": 0.1,
+"carbs": 9.0,
+"gi": 34,
+"contraindications": "",
+"allergens": []
+},
+{
+"name": "Слива",
+"category": "fruits",
+"kcal": 43,
+"protein": 0.8,
+"fat": 0.2,
+"carbs": 9.5,
+"gi": 34,
+"contraindications": "слабительное при избытке",
+"allergens": []
+},
+{
+"name": "Вишня",
+"category": "fruits",
+"kcal": 52,
+"protein": 0.8,
+"fat": 0.5,
+"carbs": 10.6,
+"gi": 22,
+"contraindications": "",
+"allergens": []
+},
+{
+"name": "Черешня",
+"category": "fruits",
+"kcal": 52,
+"protein": 1.1,
+"fat": 0.4,
+"carbs": 10.9,
+"gi": 22,
+"contraindications": "",
+"allergens": []
+},
+{
+"name": "Виноград",
+"category": "fruits",
+"kcal": 65,
+"protein": 0.6,
+"fat": 0.6,
+"carbs": 15.4,
+"gi": 55,
+"contraindications": "диабет: высокая сахаристость",
+"allergens": []
+},
+{
+"name": "Виноград изюмный тёмный",
+"category": "fruits",
+"kcal": 72,
+"protein": 0.6,
+"fat": 0.6,
+"carbs": 17.0,
+"gi": 55,
+"contraindications": "диабет: высокая сахаристость",
+"allergens": []
+},
+{
+"name": "Арбуз",
+"category": "fruits",
+"kcal": 38,
+"protein": 0.6,
+"fat": 0.1,
+"carbs": 8.8,
+"gi": 75,
+"contraindications": "высокая ГИ — диабет: порция",
+"allergens": []
+},
+{
+"name": "Дыня",
+"category": "fruits",
+"kcal": 35,
+"protein": 0.6,
+"fat": 0.0,
+"carbs": 8.2,
+"gi": 65,
+"contraindications": "высокая ГИ — диабет: порция",
+"allergens": []
+},
+{
+"name": "Инжир свежий",
+"category": "fruits",
+"kcal": 49,
+"protein": 0.7,
+"fat": 0.2,
+"carbs": 11.2,
+"gi": 55,
+"contraindications": "",
+"allergens": []
+},
+{
+"name": "Хурма",
+"category": "fruits",
+"kcal": 67,
+"protein": 0.5,
+"fat": 0.4,
+"carbs": 15.3,
+"gi": 50,
+"contraindications": "незрелая — риск bezoar при избытке",
+"allergens": []
+},
+{
+"name": "Гранат",
+"category": "fruits",
+"kcal": 72,
+"protein": 0.7,
+"fat": 0.6,
+"carbs": 14.6,
+"gi": 35,
+"contraindications": "кислый — гастрит",
+"allergens": []
+},
+{
+"name": "Фейхоа",
+"category": "fruits",
+"kcal": 44,
+"protein": 1.5,
+"fat": 0.4,
+"carbs": 9.6,
+"gi": 30,
+"contraindications": "",
+"allergens": []
+},
+{
+"name": "Земляника садовая",
+"category": "fruits",
+"kcal": 33,
+"protein": 0.7,
+"fat": 0.3,
+"carbs": 7.5,
+"gi": 32,
+"contraindications": "сильный аллерген",
+"allergens": []
+},
+{
+"name": "Клубника",
+"category": "fruits",
+"kcal": 33,
+"protein": 0.8,
+"fat": 0.4,
+"carbs": 7.5,
+"gi": 32,
+"contraindications": "сильный аллерген",
+"allergens": []
+},
+{
+"name": "Малина",
+"category": "fruits",
+"kcal": 41,
+"protein": 0.8,
+"fat": 0.5,
+"carbs": 8.3,
+"gi": 32,
+"contraindications": "",
+"allergens": []
+},
+{
+"name": "Смородина чёрная",
+"category": "fruits",
+"kcal": 44,
+"protein": 1.0,
+"fat": 0.4,
+"carbs": 8.1,
+"gi": 22,
+"contraindications": "",
+"allergens": []
+},
+{
+"name": "Смородина красная",
+"category": "fruits",
+"kcal": 43,
+"protein": 0.6,
+"fat": 0.2,
+"carbs": 7.7,
+"gi": 22,
+"contraindications": "кислая — гастрит",
+"allergens": []
+},
+{
+"name": "Голубика",
+"category": "fruits",
+"kcal": 44,
+"protein": 0.7,
+"fat": 0.3,
+"carbs": 8.1,
+"gi": 30,
+"contraindications": "",
+"allergens": []
+},
+{
+"name": "Черника",
+"category": "fruits",
+"kcal": 44,
+"protein": 1.1,
+"fat": 0.6,
+"carbs": 7.6,
+"gi": 30,
+"contraindications": "",
+"allergens": []
+},
+{
+"name": "Брусника",
+"category": "fruits",
+"kcal": 46,
+"protein": 0.7,
+"fat": 0.5,
+"carbs": 9.6,
+"gi": 25,
+"contraindications": "кислая — гастрит",
+"allergens": []
+},
+{
+"name": "Клюква",
+"category": "fruits",
+"kcal": 28,
+"protein": 0.5,
+"fat": 0.2,
+"carbs": 3.9,
+"gi": 20,
+"contraindications": "кислая — гастрит; кисель/морс — с сахаром",
+"allergens": []
+},
+{
+"name": "Облепиха",
+"category": "fruits",
+"kcal": 82,
+"protein": 0.9,
+"fat": 5.4,
+"carbs": 5.7,
+"gi": 30,
+"contraindications": "жирновата — холецистит; кислая — гастрит",
+"allergens": []
+},
+{
+"name": "Калина",
+"category": "fruits",
+"kcal": 26,
+"protein": 0.7,
+"fat": 0.0,
+"carbs": 7.0,
+"gi": 25,
+"contraindications": "кислая — гастрит",
+"allergens": []
+},
+{
+"name": "Крыжовник",
+"category": "fruits",
+"kcal": 43,
+"protein": 0.7,
+"fat": 0.2,
+"carbs": 9.1,
+"gi": 25,
+"contraindications": "кислый — гастрит",
+"allergens": []
+},
+{
+"name": "Йошта",
+"category": "fruits",
+"kcal": 44,
+"protein": 0.8,
+"fat": 0.4,
+"carbs": 8.5,
+"gi": 25,
+"contraindications": "",
+"allergens": []
+},
+{
+"name": "Смородина белая",
+"category": "fruits",
+"kcal": 43,
+"protein": 0.6,
+"fat": 0.2,
+"carbs": 8.0,
+"gi": 25,
+"contraindications": "",
+"allergens": []
+},
+{
+"name": "Персик консервированный",
+"category": "fruits",
+"kcal": 54,
+"protein": 0.4,
+"fat": 0.1,
+"carbs": 13.0,
+"gi": 55,
+"contraindications": "сироп — сахар, диабет",
+"allergens": []
+},
+{
+"name": "Ананас консервированный",
+"category": "fruits",
+"kcal": 57,
+"protein": 0.4,
+"fat": 0.1,
+"carbs": 14.0,
+"gi": 60,
+"contraindications": "сироп — сахар",
+"allergens": []
+},
+{
+"name": "Груша консервированная",
+"category": "fruits",
+"kcal": 57,
+"protein": 0.4,
+"fat": 0.1,
+"carbs": 14.0,
+"gi": 50,
+"contraindications": "сироп — сахар",
+"allergens": []
+},
+{
+"name": "Грецкий орех",
+"category": "fruits",
+"kcal": 654,
+"protein": 15.2,
+"fat": 65.2,
+"carbs": 7.0,
+"gi": 15,
+"contraindications": "калорийный; аллерген — ограничивать порцию",
+"allergens": [
+"nuts"
+]
+},
+{
+"name": "Миндаль",
+"category": "fruits",
+"kcal": 609,
+"protein": 18.6,
+"fat": 53.7,
+"carbs": 13.0,
+"gi": 15,
+"contraindications": "калорийный; аллерген",
+"allergens": [
+"nuts"
+]
+},
+{
+"name": "Кешью",
+"category": "fruits",
+"kcal": 553,
+"protein": 18.5,
+"fat": 43.9,
+"carbs": 30.0,
+"gi": 22,
+"contraindications": "калорийный; аллерген",
+"allergens": [
+"nuts"
+]
+},
+{
+"name": "Фундук",
+"category": "fruits",
+"kcal": 628,
+"protein": 16.1,
+"fat": 66.9,
+"carbs": 4.6,
+"gi": 15,
+"contraindications": "калорийный; аллерген",
+"allergens": [
+"nuts"
+]
+},
+{
+"name": "Фисташки",
+"category": "fruits",
+"kcal": 600,
+"protein": 20.6,
+"fat": 50.0,
+"carbs": 13.0,
+"gi": 15,
+"contraindications": "солёные — гипертония; аллерген",
+"allergens": [
+"nuts"
+]
+},
+{
+"name": "Арахис",
+"category": "fruits",
+"kcal": 551,
+"protein": 26.3,
+"fat": 45.2,
+"carbs": 9.9,
+"gi": 14,
+"contraindications": "сильный аллерген; солёный — гипертония",
+"allergens": [
+"peanut"
+]
+},
+{
+"name": "Кедровый орех",
+"category": "fruits",
+"kcal": 673,
+"protein": 13.7,
+"fat": 68.4,
+"carbs": 6.8,
+"gi": 15,
+"contraindications": "калорийный; аллерген",
+"allergens": [
+"nuts"
+]
+},
+{
+"name": "Бразильский орех",
+"category": "fruits",
+"kcal": 656,
+"protein": 14.5,
+"fat": 67.1,
+"carbs": 7.6,
+"gi": 15,
+"contraindications": "селен — не более 2-3 шт/день",
+"allergens": [
+"nuts"
+]
+},
+{
+"name": "Пекан",
+"category": "fruits",
+"kcal": 691,
+"protein": 9.2,
+"fat": 72.0,
+"carbs": 13.9,
+"gi": 10,
+"contraindications": "калорийный; аллерген",
+"allergens": [
+"nuts"
+]
+},
+{
+"name": "Макадамия",
+"category": "fruits",
+"kcal": 718,
+"protein": 7.9,
+"fat": 75.8,
+"carbs": 13.8,
+"gi": 15,
+"contraindications": "самый жирный орех — ограничивать",
+"allergens": [
+"nuts"
+]
+},
+{
+"name": "Семена подсолнечника",
+"category": "fruits",
+"kcal": 578,
+"protein": 20.7,
+"fat": 52.9,
+"carbs": 10.5,
+"gi": 25,
+"contraindications": "калорийные; солёные — гипертония",
+"allergens": [
+"nuts"
+]
+},
+{
+"name": "Тыквенные семечки",
+"category": "fruits",
+"kcal": 556,
+"protein": 24.5,
+"fat": 45.8,
+"carbs": 10.7,
+"gi": 25,
+"contraindications": "калорийные",
+"allergens": []
+},
+{
+"name": "Семена льна",
+"category": "fruits",
+"kcal": 534,
+"protein": 18.3,
+"fat": 42.2,
+"carbs": 28.9,
+"gi": 35,
+"contraindications": "много клетчатки — вздутие; пить воду",
+"allergens": []
+},
+{
+"name": "Семена чиа",
+"category": "fruits",
+"kcal": 486,
+"protein": 16.5,
+"fat": 30.7,
+"carbs": 42.1,
+"gi": 35,
+"contraindications": "набухают — запивать; вздутие",
+"allergens": []
+},
+{
+"name": "Кунжут",
+"category": "fruits",
+"kcal": 573,
+"protein": 19.4,
+"fat": 48.7,
+"carbs": 23.4,
+"gi": 35,
+"contraindications": "аллерген",
+"allergens": [
+"sesame"
+]
+},
+{
+"name": "Курага",
+"category": "fruits",
+"kcal": 215,
+"protein": 5.2,
+"fat": 0.3,
+"carbs": 51.0,
+"gi": 30,
+"contraindications": "слабительное при избытке",
+"allergens": []
+},
+{
+"name": "Чернослив",
+"category": "fruits",
+"kcal": 240,
+"protein": 2.3,
+"fat": 0.7,
+"carbs": 57.5,
+"gi": 29,
+"contraindications": "сильное слабительное при избытке",
+"allergens": []
+},
+{
+"name": "Изюм",
+"category": "fruits",
+"kcal": 264,
+"protein": 2.9,
+"fat": 0.6,
+"carbs": 66.0,
+"gi": 65,
+"contraindications": "диабет: высокая ГИ и сахар",
+"allergens": []
+},
+{
+"name": "Финики",
+"category": "fruits",
+"kcal": 274,
+"protein": 2.5,
+"fat": 0.2,
+"carbs": 69.0,
+"gi": 103,
+"contraindications": "очень высокая ГИ — диабет: исключить/ограничить",
+"allergens": []
+},
+{
+"name": "Инжир сушёный",
+"category": "fruits",
+"kcal": 241,
+"protein": 3.1,
+"fat": 0.8,
+"carbs": 57.9,
+"gi": 40,
+"contraindications": "слабительное; сахар",
+"allergens": []
+},
+{
+"name": "Яблоки сушёные",
+"category": "fruits",
+"kcal": 253,
+"protein": 0.9,
+"fat": 0.1,
+"carbs": 68.0,
+"gi": 35,
+"contraindications": "сахар",
+"allergens": []
+},
+{
+"name": "Банановые чипсы",
+"category": "fruits",
+"kcal": 545,
+"protein": 1.9,
+"fat": 35.0,
+"carbs": 54.0,
+"gi": 50,
+"contraindications": "жареные в масле — калорийные",
+"allergens": []
+},
+{
+"name": "Цукаты (манго/папайя)",
+"category": "fruits",
+"kcal": 320,
+"protein": 0.4,
+"fat": 0.1,
+"carbs": 80.0,
+"gi": 65,
+"contraindications": "много добавленного сахара",
+"allergens": []
+},
+{
+"name": "Кокос свежий",
+"category": "fruits",
+"kcal": 354,
+"protein": 3.3,
+"fat": 33.5,
+"carbs": 6.2,
+"gi": 45,
+"contraindications": "насыщенные жиры — ограничивать",
+"allergens": [
+"nuts"
+]
+},
+{
+"name": "Кокосовая стружка подслащённая",
+"category": "fruits",
+"kcal": 450,
+"protein": 1.5,
+"fat": 30.0,
+"carbs": 45.0,
+"gi": 45,
+"contraindications": "сахар и жиры",
+"allergens": [
+"nuts"
+]
+},
+{
+"name": "Финиковая паста",
+"category": "fruits",
+"kcal": 280,
+"protein": 2.2,
+"fat": 0.3,
+"carbs": 70.0,
+"gi": 100,
+"contraindications": "очень высокая ГИ — диабет",
+"allergens": []
+},
+{
+"name": "Груша запечённая с мёдом",
+"category": "fruits",
+"kcal": 85,
+"protein": 0.5,
+"fat": 0.2,
+"carbs": 20.0,
+"gi": 50,
+"contraindications": "мёд — аллерген",
+"allergens": [
+"honey"
+]
+},
+{
+"name": "Яблоко запечённое с корицей",
+"category": "fruits",
+"kcal": 52,
+"protein": 0.4,
+"fat": 0.4,
+"carbs": 12.0,
+"gi": 38,
+"contraindications": "",
+"allergens": []
+},
+{
+"name": "Яблочное пюре детское",
+"category": "fruits",
+"kcal": 70,
+"protein": 0.3,
+"fat": 0.1,
+"carbs": 16.0,
+"gi": 44,
+"contraindications": "",
+"allergens": []
+},
+{
+"name": "Фруктовый салат со сметаной",
+"category": "fruits",
+"kcal": 95,
+"protein": 1.3,
+"fat": 4.0,
+"carbs": 13.0,
+"gi": 45,
+"contraindications": "",
+"allergens": [
+"milk"
+]
+},
+{
+"name": "Киви-йогурт фруктовый",
+"category": "fruits",
+"kcal": 80,
+"protein": 3.0,
+"fat": 1.5,
+"carbs": 13.5,
+"gi": 45,
+"contraindications": "",
+"allergens": [
+"milk"
+]
+},
+{
+"name": "Хурма вяленая",
+"category": "fruits",
+"kcal": 127,
+"protein": 0.9,
+"fat": 0.8,
+"carbs": 28.0,
+"gi": 55,
+"contraindications": "сахар",
+"allergens": []
+},
+{
+"name": "Черешня замороженная",
+"category": "fruits",
+"kcal": 50,
+"protein": 1.0,
+"fat": 0.4,
+"carbs": 10.3,
+"gi": 22,
+"contraindications": "",
+"allergens": []
+},
+{
+"name": "Ягодная смесь замороженная",
+"category": "fruits",
+"kcal": 45,
+"protein": 0.8,
+"fat": 0.3,
+"carbs": 9.0,
+"gi": 30,
+"contraindications": "",
+"allergens": []
+},
+{
+"name": "Виноградный сок",
+"category": "fruits",
+"kcal": 68,
+"protein": 0.3,
+"fat": 0.2,
+"carbs": 16.0,
+"gi": 66,
+"contraindications": "диабет: высокий сахар без клетчатки",
+"allergens": []
+},
+{
+"name": "Вишнёвый сок",
+"category": "fruits",
+"kcal": 50,
+"protein": 0.5,
+"fat": 0.1,
+"carbs": 11.5,
+"gi": 52,
+"contraindications": "сахар",
+"allergens": []
+},
+{
+"name": "Грейпфрутовый сок свежевыжатый",
+"category": "fruits",
+"kcal": 38,
+"protein": 0.7,
+"fat": 0.1,
+"carbs": 7.5,
+"gi": 48,
+"contraindications": "взаимодействует с лекарствами",
+"allergens": []
+},
+{
+"name": "Яблоко свеженарезанное",
+"category": "fruits",
+"kcal": 47,
+"protein": 0.4,
+"fat": 0.4,
+"carbs": 9.8,
+"gi": 30,
+"contraindications": "",
+"allergens": []
+},
+{
+"name": "Апельсиновые дольки",
+"category": "fruits",
+"kcal": 43,
+"protein": 0.9,
+"fat": 0.2,
+"carbs": 8.1,
+"gi": 40,
+"contraindications": "цитрус — аллерген",
+"allergens": []
+},
+{
+"name": "Фейхоа пюре с сахаром",
+"category": "fruits",
+"kcal": 130,
+"protein": 1.0,
+"fat": 0.3,
+"carbs": 30.0,
+"gi": 55,
+"contraindications": "сахар",
+"allergens": []
+}
+]

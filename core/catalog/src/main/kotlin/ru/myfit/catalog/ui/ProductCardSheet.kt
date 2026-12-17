@@ -46,6 +46,11 @@ fun ProductCardSheet(
     sessionAdded: Int,
     onAdd: (grams: Int) -> Unit,
     onScanMore: () -> Unit,
+    // Встроенный каталог (поправки владельца 17.12): ГИ, противопоказания,
+    // аллергены — показываются когда слой каталога их знает.
+    gi: Int? = null,
+    contraindications: String? = null,
+    allergens: List<String> = emptyList(),
     modifier: Modifier = Modifier,
 ) {
     val scaled = nutriments.forGrams(grams.toDouble())
@@ -104,6 +109,35 @@ fun ProductCardSheet(
                 "Ж ${scaled.fatG.toInt()} · У ${scaled.carbG.toInt()}",
             style = MfText.bodyLarge,
         )
+        // Строка на 100 г из справочника (БЖУ/ккал) + ГИ — карточка продукта
+        // (поправки владельца 17.12: «в карточке БЖУ, ГИ, калорийность»).
+        Text(
+            buildString {
+                append(
+                    "на 100 г: ${nutriments.kcal100g.toInt()} ккал · " +
+                        "Б ${fmt1(nutriments.protein100g)} · Ж ${fmt1(nutriments.fat100g)}" +
+                        " · У ${fmt1(nutriments.carb100g)}",
+                )
+                if (gi != null) append(" · ГИ $gi")
+            },
+            style = MfText.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        // Противопоказания и аллергены — плашкой WARN, когда известны.
+        if (!contraindications.isNullOrBlank()) {
+            Spacer(Modifier.height(MfSpace.s2))
+            ru.myfit.ui.MfWarnPlate(
+                text = "Противопоказания: $contraindications",
+                kind = ru.myfit.ui.MfPlateKind.WARN,
+            )
+        }
+        if (allergens.isNotEmpty()) {
+            Spacer(Modifier.height(MfSpace.s2))
+            ru.myfit.ui.MfWarnPlate(
+                text = "Аллергены: ${allergens.joinToString(", ") { allergenRu(it) }}",
+                kind = ru.myfit.ui.MfPlateKind.WARN,
+            )
+        }
         Spacer(Modifier.height(MfSpace.s4))
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -134,6 +168,49 @@ fun ProductCardSheet(
             }
         }
     }
+}
+
+/** 1 знак после запятой, без «.0» — компактный БЖУ на 100 г. */
+private fun fmt1(v: Double): String =
+    if (v % 1.0 == 0.0) v.toInt().toString() else String.format(java.util.Locale.US, "%.1f", v)
+
+/** Аллерген-ключ каталога → русская подпись (перечень enum сид-дампа). */
+private fun allergenRu(key: String): String = when (key.lowercase()) {
+    "beef" -> "говядина"
+    "pork" -> "свинина"
+    "lamb" -> "баранина"
+    "goat" -> "козлятина"
+    "rabbit" -> "кролик"
+    "horse" -> "конина"
+    "offal" -> "субпродукты"
+    "chicken" -> "курица"
+    "turkey" -> "индейка"
+    "duck" -> "утка"
+    "goose" -> "гусь"
+    "quail" -> "перепёлка"
+    "pigeon" -> "голубь"
+    "fish" -> "рыба"
+    "shellfish" -> "морепродукты"
+    "squid" -> "кальмар"
+    "shrimp" -> "креветки"
+    "mussel" -> "мидии"
+    "crab" -> "краб"
+    "scallop" -> "гребешок"
+    "oyster" -> "устрицы"
+    "egg" -> "яйцо"
+    "soy" -> "соя"
+    "milk" -> "молоко"
+    "gluten" -> "глютен"
+    "nuts" -> "орехи"
+    "peanut" -> "арахис"
+    "sesame" -> "кунжут"
+    "honey" -> "мёд"
+    "mustard" -> "горчица"
+    "celery" -> "сельдерей"
+    "garlic" -> "чеснок"
+    "mushroom" -> "грибы"
+    "nightshade" -> "паслёновые"
+    else -> key
 }
 
 /**

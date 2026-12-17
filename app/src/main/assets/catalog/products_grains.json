@@ -1,0 +1,1835 @@
+[
+{
+"name": "Гречка (сухая)",
+"category": "grains",
+"kcal": 343,
+"protein": 12.6,
+"fat": 3.3,
+"carbs": 62.1,
+"gi": 50,
+"contraindications": "",
+"allergens": []
+},
+{
+"name": "Гречка зелёная (сырая, сухая)",
+"category": "grains",
+"kcal": 353,
+"protein": 12.6,
+"fat": 3.4,
+"carbs": 62.1,
+"gi": 45,
+"contraindications": "",
+"allergens": []
+},
+{
+"name": "Гречка (готовая, на воде)",
+"category": "grains",
+"kcal": 110,
+"protein": 4.2,
+"fat": 1.1,
+"carbs": 21.3,
+"gi": 55,
+"contraindications": "",
+"allergens": []
+},
+{
+"name": "Гречневые хлопья (сухие)",
+"category": "grains",
+"kcal": 353,
+"protein": 12.0,
+"fat": 3.1,
+"carbs": 65.0,
+"gi": 60,
+"contraindications": "",
+"allergens": []
+},
+{
+"name": "Рис белый (сухая)",
+"category": "grains",
+"kcal": 349,
+"protein": 6.7,
+"fat": 0.7,
+"carbs": 78.9,
+"gi": 70,
+"contraindications": "",
+"allergens": []
+},
+{
+"name": "Рис белый (готовый, рассыпчатый)",
+"category": "grains",
+"kcal": 116,
+"protein": 2.2,
+"fat": 0.5,
+"carbs": 24.9,
+"gi": 75,
+"contraindications": "",
+"allergens": []
+},
+{
+"name": "Каша рисовая вязкая (на воде)",
+"category": "grains",
+"kcal": 97,
+"protein": 2.1,
+"fat": 0.2,
+"carbs": 21.8,
+"gi": 60,
+"contraindications": "",
+"allergens": []
+},
+{
+"name": "Рис бурый (сухая)",
+"category": "grains",
+"kcal": 362,
+"protein": 7.5,
+"fat": 2.7,
+"carbs": 74.9,
+"gi": 55,
+"contraindications": "",
+"allergens": []
+},
+{
+"name": "Рис бурый (готовый)",
+"category": "grains",
+"kcal": 123,
+"protein": 2.7,
+"fat": 1.0,
+"carbs": 25.6,
+"gi": 55,
+"contraindications": "",
+"allergens": []
+},
+{
+"name": "Рис басмати (сухая)",
+"category": "grains",
+"kcal": 349,
+"protein": 8.0,
+"fat": 1.1,
+"carbs": 76.6,
+"gi": 55,
+"contraindications": "",
+"allergens": []
+},
+{
+"name": "Рис жасминовый (сухая)",
+"category": "grains",
+"kcal": 360,
+"protein": 7.0,
+"fat": 0.6,
+"carbs": 80.0,
+"gi": 75,
+"contraindications": "",
+"allergens": []
+},
+{
+"name": "Рис арборио (сухая)",
+"category": "grains",
+"kcal": 344,
+"protein": 6.5,
+"fat": 1.0,
+"carbs": 78.0,
+"gi": 65,
+"contraindications": "",
+"allergens": []
+},
+{
+"name": "Рис красный (сухая)",
+"category": "grains",
+"kcal": 360,
+"protein": 7.5,
+"fat": 2.5,
+"carbs": 76.0,
+"gi": 55,
+"contraindications": "",
+"allergens": []
+},
+{
+"name": "Рис чёрный (сухая)",
+"category": "grains",
+"kcal": 357,
+"protein": 9.0,
+"fat": 2.0,
+"carbs": 74.0,
+"gi": 55,
+"contraindications": "",
+"allergens": []
+},
+{
+"name": "Рис дикий (сухая)",
+"category": "grains",
+"kcal": 332,
+"protein": 14.7,
+"fat": 1.1,
+"carbs": 74.9,
+"gi": 45,
+"contraindications": "",
+"allergens": []
+},
+{
+"name": "Каша рисовая (на молоке)",
+"category": "grains",
+"kcal": 97,
+"protein": 3.3,
+"fat": 2.1,
+"carbs": 16.0,
+"gi": 60,
+"contraindications": "",
+"allergens": [
+"milk"
+]
+},
+{
+"name": "Рисовые хлопья (сухие)",
+"category": "grains",
+"kcal": 366,
+"protein": 7.4,
+"fat": 0.7,
+"carbs": 80.0,
+"gi": 80,
+"contraindications": "",
+"allergens": []
+},
+{
+"name": "Рисовая мука",
+"category": "grains",
+"kcal": 366,
+"protein": 5.9,
+"fat": 1.4,
+"carbs": 80.1,
+"gi": null,
+"contraindications": "",
+"allergens": []
+},
+{
+"name": "Овсяная крупа (сухая)",
+"category": "grains",
+"kcal": 379,
+"protein": 13.1,
+"fat": 6.2,
+"carbs": 66.3,
+"gi": 40,
+"contraindications": "",
+"allergens": [
+"gluten"
+]
+},
+{
+"name": "Хлопья «Геркулес» (сухие)",
+"category": "grains",
+"kcal": 366,
+"protein": 12.0,
+"fat": 6.0,
+"carbs": 62.0,
+"gi": 40,
+"contraindications": "",
+"allergens": [
+"gluten"
+]
+},
+{
+"name": "Каша овсяная (на воде)",
+"category": "grains",
+"kcal": 88,
+"protein": 3.0,
+"fat": 1.7,
+"carbs": 15.0,
+"gi": 40,
+"contraindications": "",
+"allergens": [
+"gluten"
+]
+},
+{
+"name": "Каша овсяная (на молоке)",
+"category": "grains",
+"kcal": 102,
+"protein": 3.5,
+"fat": 3.0,
+"carbs": 14.2,
+"gi": 45,
+"contraindications": "",
+"allergens": [
+"gluten",
+"milk"
+]
+},
+{
+"name": "Овсянка быстрого приготовления (сухая)",
+"category": "grains",
+"kcal": 366,
+"protein": 12.0,
+"fat": 6.0,
+"carbs": 62.0,
+"gi": 75,
+"contraindications": "Сахарный диабет 2 типа (высокий ГИ)",
+"allergens": [
+"gluten"
+]
+},
+{
+"name": "Овсяная мука",
+"category": "grains",
+"kcal": 368,
+"protein": 14.0,
+"fat": 7.0,
+"carbs": 61.0,
+"gi": null,
+"contraindications": "",
+"allergens": [
+"gluten"
+]
+},
+{
+"name": "Овсяное молоко (без сахара)",
+"category": "grains",
+"kcal": 46,
+"protein": 1.0,
+"fat": 1.5,
+"carbs": 7.0,
+"gi": 70,
+"contraindications": "",
+"allergens": [
+"gluten"
+]
+},
+{
+"name": "Манка (сухая)",
+"category": "grains",
+"kcal": 328,
+"protein": 11.6,
+"fat": 1.0,
+"carbs": 67.0,
+"gi": 65,
+"contraindications": "",
+"allergens": [
+"gluten"
+]
+},
+{
+"name": "Каша манная (на воде)",
+"category": "grains",
+"kcal": 105,
+"protein": 2.5,
+"fat": 0.3,
+"carbs": 22.5,
+"gi": 65,
+"contraindications": "",
+"allergens": [
+"gluten"
+]
+},
+{
+"name": "Каша манная (на молоке)",
+"category": "grains",
+"kcal": 120,
+"protein": 3.2,
+"fat": 2.6,
+"carbs": 19.0,
+"gi": 65,
+"contraindications": "Сахарный диабет 2 типа (высокий ГИ)",
+"allergens": [
+"gluten",
+"milk"
+]
+},
+{
+"name": "Смолка пшеничная (сухая)",
+"category": "grains",
+"kcal": 335,
+"protein": 11.5,
+"fat": 1.2,
+"carbs": 69.0,
+"gi": 65,
+"contraindications": "",
+"allergens": [
+"gluten"
+]
+},
+{
+"name": "Каша смолка (приготовленная на воде)",
+"category": "grains",
+"kcal": 99,
+"protein": 2.4,
+"fat": 0.2,
+"carbs": 21.0,
+"gi": 68,
+"contraindications": "",
+"allergens": [
+"gluten"
+]
+},
+{
+"name": "Пшено (сухая)",
+"category": "grains",
+"kcal": 342,
+"protein": 11.5,
+"fat": 3.3,
+"carbs": 66.9,
+"gi": 60,
+"contraindications": "",
+"allergens": []
+},
+{
+"name": "Пшено (готовое, рассыпчатое)",
+"category": "grains",
+"kcal": 118,
+"protein": 3.9,
+"fat": 1.5,
+"carbs": 23.6,
+"gi": 65,
+"contraindications": "",
+"allergens": []
+},
+{
+"name": "Каша пшённая (на воде)",
+"category": "grains",
+"kcal": 107,
+"protein": 3.0,
+"fat": 1.2,
+"carbs": 20.5,
+"gi": 70,
+"contraindications": "",
+"allergens": []
+},
+{
+"name": "Перловка (сухая)",
+"category": "grains",
+"kcal": 320,
+"protein": 9.3,
+"fat": 1.0,
+"carbs": 67.0,
+"gi": 30,
+"contraindications": "",
+"allergens": [
+"gluten"
+]
+},
+{
+"name": "Перловка (готовая)",
+"category": "grains",
+"kcal": 109,
+"protein": 3.1,
+"fat": 0.4,
+"carbs": 23.7,
+"gi": 25,
+"contraindications": "",
+"allergens": [
+"gluten"
+]
+},
+{
+"name": "Ячневая крупа (сухая)",
+"category": "grains",
+"kcal": 313,
+"protein": 9.3,
+"fat": 1.1,
+"carbs": 65.5,
+"gi": 28,
+"contraindications": "",
+"allergens": [
+"gluten"
+]
+},
+{
+"name": "Каша ячневая (на воде)",
+"category": "grains",
+"kcal": 98,
+"protein": 2.6,
+"fat": 0.4,
+"carbs": 20.5,
+"gi": 25,
+"contraindications": "",
+"allergens": [
+"gluten"
+]
+},
+{
+"name": "Ячменные хлопья (сухие)",
+"category": "grains",
+"kcal": 320,
+"protein": 9.0,
+"fat": 1.0,
+"carbs": 66.0,
+"gi": 30,
+"contraindications": "",
+"allergens": [
+"gluten"
+]
+},
+{
+"name": "Пшеничная крупа (сухая)",
+"category": "grains",
+"kcal": 340,
+"protein": 11.0,
+"fat": 1.3,
+"carbs": 68.0,
+"gi": 45,
+"contraindications": "",
+"allergens": [
+"gluten"
+]
+},
+{
+"name": "Каша пшеничная (на воде)",
+"category": "grains",
+"kcal": 97,
+"protein": 2.6,
+"fat": 0.3,
+"carbs": 20.0,
+"gi": 45,
+"contraindications": "",
+"allergens": [
+"gluten"
+]
+},
+{
+"name": "Крупа полбы (сухая)",
+"category": "grains",
+"kcal": 346,
+"protein": 15.0,
+"fat": 2.5,
+"carbs": 61.0,
+"gi": 45,
+"contraindications": "",
+"allergens": [
+"gluten"
+]
+},
+{
+"name": "Булгур (сухая)",
+"category": "grains",
+"kcal": 342,
+"protein": 12.3,
+"fat": 1.3,
+"carbs": 63.3,
+"gi": 46,
+"contraindications": "",
+"allergens": [
+"gluten"
+]
+},
+{
+"name": "Булгур (готовый)",
+"category": "grains",
+"kcal": 83,
+"protein": 3.0,
+"fat": 0.4,
+"carbs": 15.0,
+"gi": 46,
+"contraindications": "",
+"allergens": [
+"gluten"
+]
+},
+{
+"name": "Кускус (сухой)",
+"category": "grains",
+"kcal": 376,
+"protein": 14.9,
+"fat": 0.9,
+"carbs": 75.0,
+"gi": 65,
+"contraindications": "",
+"allergens": [
+"gluten"
+]
+},
+{
+"name": "Кускус (готовый)",
+"category": "grains",
+"kcal": 112,
+"protein": 3.8,
+"fat": 0.1,
+"carbs": 23.2,
+"gi": 65,
+"contraindications": "",
+"allergens": [
+"gluten"
+]
+},
+{
+"name": "Кускус жемчужный (итальянский, готовый)",
+"category": "grains",
+"kcal": 112,
+"protein": 3.8,
+"fat": 0.1,
+"carbs": 23.2,
+"gi": 65,
+"contraindications": "",
+"allergens": [
+"gluten"
+]
+},
+{
+"name": "Киноа (сухая)",
+"category": "grains",
+"kcal": 368,
+"protein": 14.1,
+"fat": 6.1,
+"carbs": 64.2,
+"gi": 53,
+"contraindications": "",
+"allergens": []
+},
+{
+"name": "Киноа (готовая)",
+"category": "grains",
+"kcal": 120,
+"protein": 4.4,
+"fat": 1.9,
+"carbs": 21.3,
+"gi": 53,
+"contraindications": "",
+"allergens": []
+},
+{
+"name": "Амарант (сухая)",
+"category": "grains",
+"kcal": 371,
+"protein": 13.5,
+"fat": 6.5,
+"carbs": 65.0,
+"gi": 45,
+"contraindications": "",
+"allergens": []
+},
+{
+"name": "Сорго (сухая)",
+"category": "grains",
+"kcal": 329,
+"protein": 10.6,
+"fat": 3.5,
+"carbs": 74.6,
+"gi": 55,
+"contraindications": "",
+"allergens": []
+},
+{
+"name": "Маш (сухая)",
+"category": "grains",
+"kcal": 300,
+"protein": 23.5,
+"fat": 2.0,
+"carbs": 46.0,
+"gi": 35,
+"contraindications": "Может вызывать вздутие живота",
+"allergens": []
+},
+{
+"name": "Маш (отварной)",
+"category": "grains",
+"kcal": 105,
+"protein": 7.0,
+"fat": 0.4,
+"carbs": 19.0,
+"gi": 30,
+"contraindications": "Может вызывать вздутие живота",
+"allergens": []
+},
+{
+"name": "Чечевица зелёная (сухая)",
+"category": "grains",
+"kcal": 353,
+"protein": 25.4,
+"fat": 1.1,
+"carbs": 60.1,
+"gi": 25,
+"contraindications": "Может вызывать вздутие живота",
+"allergens": []
+},
+{
+"name": "Чечевица зелёная (отварная)",
+"category": "grains",
+"kcal": 116,
+"protein": 9.0,
+"fat": 0.4,
+"carbs": 20.1,
+"gi": 25,
+"contraindications": "Может вызывать вздутие живота",
+"allergens": []
+},
+{
+"name": "Чечевица красная (сухая)",
+"category": "grains",
+"kcal": 358,
+"protein": 25.0,
+"fat": 1.5,
+"carbs": 63.0,
+"gi": 28,
+"contraindications": "Может вызывать вздутие живота",
+"allergens": []
+},
+{
+"name": "Чечевица красная (отварная)",
+"category": "grains",
+"kcal": 116,
+"protein": 9.0,
+"fat": 0.4,
+"carbs": 19.5,
+"gi": 30,
+"contraindications": "Может вызывать вздутие живота",
+"allergens": []
+},
+{
+"name": "Чечевица чёрная «Белуга» (сухая)",
+"category": "grains",
+"kcal": 353,
+"protein": 25.0,
+"fat": 1.1,
+"carbs": 60.0,
+"gi": 25,
+"contraindications": "Может вызывать вздутие живота",
+"allergens": []
+},
+{
+"name": "Мука чечевичная",
+"category": "grains",
+"kcal": 350,
+"protein": 24.0,
+"fat": 1.2,
+"carbs": 61.0,
+"gi": null,
+"contraindications": "Может вызывать вздутие живота",
+"allergens": []
+},
+{
+"name": "Нут (сухая)",
+"category": "grains",
+"kcal": 364,
+"protein": 19.3,
+"fat": 6.1,
+"carbs": 61.0,
+"gi": 35,
+"contraindications": "Может вызывать вздутие живота",
+"allergens": []
+},
+{
+"name": "Нут (отварной)",
+"category": "grains",
+"kcal": 164,
+"protein": 8.9,
+"fat": 2.6,
+"carbs": 27.4,
+"gi": 28,
+"contraindications": "Может вызывать вздутие живота",
+"allergens": []
+},
+{
+"name": "Нут (консервированный)",
+"category": "grains",
+"kcal": 120,
+"protein": 6.5,
+"fat": 2.0,
+"carbs": 19.0,
+"gi": 32,
+"contraindications": "Может вызывать вздутие живота",
+"allergens": []
+},
+{
+"name": "Мука нутовая (бесан)",
+"category": "grains",
+"kcal": 361,
+"protein": 22.0,
+"fat": 6.5,
+"carbs": 58.0,
+"gi": null,
+"contraindications": "",
+"allergens": []
+},
+{
+"name": "Фасоль красная (сухая)",
+"category": "grains",
+"kcal": 295,
+"protein": 24.1,
+"fat": 1.1,
+"carbs": 60.0,
+"gi": 28,
+"contraindications": "Может вызывать вздутие живота",
+"allergens": []
+},
+{
+"name": "Фасоль красная (отварная)",
+"category": "grains",
+"kcal": 127,
+"protein": 8.7,
+"fat": 0.5,
+"carbs": 22.8,
+"gi": 24,
+"contraindications": "Может вызывать вздутие живота",
+"allergens": []
+},
+{
+"name": "Фасоль белая (сухая)",
+"category": "grains",
+"kcal": 295,
+"protein": 21.5,
+"fat": 1.1,
+"carbs": 60.0,
+"gi": 30,
+"contraindications": "Может вызывать вздутие живота",
+"allergens": []
+},
+{
+"name": "Фасоль белая (отварная)",
+"category": "grains",
+"kcal": 139,
+"protein": 8.7,
+"fat": 0.6,
+"carbs": 25.1,
+"gi": 30,
+"contraindications": "Может вызывать вздутие живота",
+"allergens": []
+},
+{
+"name": "Фасоль чёрная (отварная)",
+"category": "grains",
+"kcal": 132,
+"protein": 8.9,
+"fat": 0.5,
+"carbs": 23.7,
+"gi": 30,
+"contraindications": "Может вызывать вздутие живота",
+"allergens": []
+},
+{
+"name": "Фасоль пинто (отварная)",
+"category": "grains",
+"kcal": 143,
+"protein": 9.0,
+"fat": 0.6,
+"carbs": 26.2,
+"gi": 39,
+"contraindications": "Может вызывать вздутие живота",
+"allergens": []
+},
+{
+"name": "Фасоль красная (консервированная)",
+"category": "grains",
+"kcal": 71,
+"protein": 4.8,
+"fat": 0.5,
+"carbs": 13.0,
+"gi": 35,
+"contraindications": "Может вызывать вздутие живота",
+"allergens": []
+},
+{
+"name": "Фасоль лима (отварная)",
+"category": "grains",
+"kcal": 115,
+"protein": 7.8,
+"fat": 0.6,
+"carbs": 20.0,
+"gi": 32,
+"contraindications": "Может вызывать вздутие живота",
+"allergens": []
+},
+{
+"name": "Бобы (отварные)",
+"category": "grains",
+"kcal": 88,
+"protein": 7.8,
+"fat": 0.7,
+"carbs": 13.0,
+"gi": 40,
+"contraindications": "Содержат вичин — опасно при фавизме",
+"allergens": []
+},
+{
+"name": "Горох (сухой колотый)",
+"category": "grains",
+"kcal": 299,
+"protein": 20.5,
+"fat": 2.0,
+"carbs": 49.5,
+"gi": 30,
+"contraindications": "Может вызывать вздутие живота",
+"allergens": []
+},
+{
+"name": "Каша гороховая (на воде)",
+"category": "grains",
+"kcal": 113,
+"protein": 7.7,
+"fat": 0.6,
+"carbs": 19.5,
+"gi": 40,
+"contraindications": "Может вызывать вздутие живота",
+"allergens": []
+},
+{
+"name": "Горох зелёный (консервированный)",
+"category": "grains",
+"kcal": 71,
+"protein": 5.4,
+"fat": 0.4,
+"carbs": 12.0,
+"gi": 45,
+"contraindications": "Может вызывать вздутие живота",
+"allergens": []
+},
+{
+"name": "Мука гороховая",
+"category": "grains",
+"kcal": 313,
+"protein": 24.0,
+"fat": 1.5,
+"carbs": 50.0,
+"gi": null,
+"contraindications": "Может вызывать вздутие живота",
+"allergens": []
+},
+{
+"name": "Соя (сухая)",
+"category": "grains",
+"kcal": 381,
+"protein": 36.5,
+"fat": 19.9,
+"carbs": 30.2,
+"gi": null,
+"contraindications": "Может вызывать вздутие живота",
+"allergens": [
+"soy"
+]
+},
+{
+"name": "Соя (отварная)",
+"category": "grains",
+"kcal": 173,
+"protein": 16.6,
+"fat": 9.0,
+"carbs": 8.4,
+"gi": 18,
+"contraindications": "Может вызывать вздутие живота",
+"allergens": [
+"soy"
+]
+},
+{
+"name": "Тофу (твёрдый)",
+"category": "grains",
+"kcal": 116,
+"protein": 12.5,
+"fat": 6.5,
+"carbs": 2.6,
+"gi": 15,
+"contraindications": "",
+"allergens": [
+"soy"
+]
+},
+{
+"name": "Текстурированная соевая белая основа (сухая)",
+"category": "grains",
+"kcal": 337,
+"protein": 51.5,
+"fat": 1.5,
+"carbs": 45.0,
+"gi": null,
+"contraindications": "Индивидуальная непереносимость сои",
+"allergens": [
+"soy"
+]
+},
+{
+"name": "Соевая мука",
+"category": "grains",
+"kcal": 436,
+"protein": 43.6,
+"fat": 17.9,
+"carbs": 33.9,
+"gi": null,
+"contraindications": "",
+"allergens": [
+"soy"
+]
+},
+{
+"name": "Соевое молоко (без сахара)",
+"category": "grains",
+"kcal": 33,
+"protein": 3.5,
+"fat": 1.8,
+"carbs": 1.2,
+"gi": 34,
+"contraindications": "",
+"allergens": [
+"soy"
+]
+},
+{
+"name": "Эдамаме (варёные)",
+"category": "grains",
+"kcal": 121,
+"protein": 11.9,
+"fat": 5.2,
+"carbs": 8.9,
+"gi": 18,
+"contraindications": "",
+"allergens": [
+"soy"
+]
+},
+{
+"name": "Макароны (сухие, гр. A)",
+"category": "grains",
+"kcal": 344,
+"protein": 14.1,
+"fat": 1.5,
+"carbs": 71.5,
+"gi": null,
+"contraindications": "",
+"allergens": [
+"gluten"
+]
+},
+{
+"name": "Макароны (варёные al dente)",
+"category": "grains",
+"kcal": 158,
+"protein": 5.8,
+"fat": 0.9,
+"carbs": 30.9,
+"gi": 45,
+"contraindications": "",
+"allergens": [
+"gluten"
+]
+},
+{
+"name": "Спагетти (сухие)",
+"category": "grains",
+"kcal": 344,
+"protein": 14.0,
+"fat": 1.5,
+"carbs": 71.5,
+"gi": null,
+"contraindications": "",
+"allergens": [
+"gluten"
+]
+},
+{
+"name": "Спагетти (варёные al dente)",
+"category": "grains",
+"kcal": 158,
+"protein": 5.8,
+"fat": 0.9,
+"carbs": 30.9,
+"gi": 45,
+"contraindications": "",
+"allergens": [
+"gluten"
+]
+},
+{
+"name": "Спирали фузилли (сухие)",
+"category": "grains",
+"kcal": 353,
+"protein": 14.0,
+"fat": 2.0,
+"carbs": 70.0,
+"gi": null,
+"contraindications": "",
+"allergens": [
+"gluten"
+]
+},
+{
+"name": "Спирали фузилли (варёные)",
+"category": "grains",
+"kcal": 160,
+"protein": 5.8,
+"fat": 0.8,
+"carbs": 31.0,
+"gi": 48,
+"contraindications": "",
+"allergens": [
+"gluten"
+]
+},
+{
+"name": "Ракушки (сухие)",
+"category": "grains",
+"kcal": 350,
+"protein": 12.5,
+"fat": 1.5,
+"carbs": 72.0,
+"gi": null,
+"contraindications": "",
+"allergens": [
+"gluten"
+]
+},
+{
+"name": "Ракушки (варёные)",
+"category": "grains",
+"kcal": 157,
+"protein": 5.5,
+"fat": 0.7,
+"carbs": 31.0,
+"gi": 50,
+"contraindications": "",
+"allergens": [
+"gluten"
+]
+},
+{
+"name": "Макаронные изделия «рожки» (сухие)",
+"category": "grains",
+"kcal": 350,
+"protein": 12.0,
+"fat": 1.0,
+"carbs": 71.5,
+"gi": null,
+"contraindications": "",
+"allergens": [
+"gluten"
+]
+},
+{
+"name": "Макаронные изделия «рожки» (варёные)",
+"category": "grains",
+"kcal": 155,
+"protein": 5.8,
+"fat": 1.0,
+"carbs": 30.5,
+"gi": 48,
+"contraindications": "",
+"allergens": [
+"gluten"
+]
+},
+{
+"name": "Макароны цельнозерновые (сухие)",
+"category": "grains",
+"kcal": 338,
+"protein": 13.5,
+"fat": 2.0,
+"carbs": 66.0,
+"gi": null,
+"contraindications": "",
+"allergens": [
+"gluten"
+]
+},
+{
+"name": "Макароны цельнозерновые (варёные)",
+"category": "grains",
+"kcal": 124,
+"protein": 5.0,
+"fat": 1.1,
+"carbs": 26.5,
+"gi": 42,
+"contraindications": "",
+"allergens": [
+"gluten"
+]
+},
+{
+"name": "Листы для лазаньи (сухие)",
+"category": "grains",
+"kcal": 344,
+"protein": 13.0,
+"fat": 1.5,
+"carbs": 70.0,
+"gi": null,
+"contraindications": "",
+"allergens": [
+"gluten"
+]
+},
+{
+"name": "Лапша яичная домашняя (сухая)",
+"category": "grains",
+"kcal": 347,
+"protein": 12.0,
+"fat": 2.5,
+"carbs": 69.0,
+"gi": null,
+"contraindications": "",
+"allergens": [
+"gluten",
+"egg"
+]
+},
+{
+"name": "Лапша яичная домашняя (варёная)",
+"category": "grains",
+"kcal": 151,
+"protein": 5.0,
+"fat": 2.5,
+"carbs": 28.0,
+"gi": 55,
+"contraindications": "",
+"allergens": [
+"gluten",
+"egg"
+]
+},
+{
+"name": "Лапша быстрого приготовления «Доширак» (сухая, с приправами)",
+"category": "grains",
+"kcal": 455,
+"protein": 9.0,
+"fat": 17.0,
+"carbs": 63.0,
+"gi": 70,
+"contraindications": "Много соли и насыщенных жиров; не для ежедневного питания",
+"allergens": [
+"gluten"
+]
+},
+{
+"name": "Лапша рисовая (сухая)",
+"category": "grains",
+"kcal": 364,
+"protein": 3.4,
+"fat": 0.4,
+"carbs": 82.0,
+"gi": null,
+"contraindications": "",
+"allergens": []
+},
+{
+"name": "Лапша рисовая (варёная)",
+"category": "grains",
+"kcal": 109,
+"protein": 0.9,
+"fat": 0.2,
+"carbs": 24.5,
+"gi": 45,
+"contraindications": "",
+"allergens": []
+},
+{
+"name": "Стеклянная лапша (сухая)",
+"category": "grains",
+"kcal": 336,
+"protein": 0.1,
+"fat": 0.0,
+"carbs": 83.5,
+"gi": null,
+"contraindications": "",
+"allergens": []
+},
+{
+"name": "Стеклянная лапша (варёная)",
+"category": "grains",
+"kcal": 78,
+"protein": 0.2,
+"fat": 0.1,
+"carbs": 18.0,
+"gi": 35,
+"contraindications": "",
+"allergens": []
+},
+{
+"name": "Лапша ширатаки (конняку, готовая)",
+"category": "grains",
+"kcal": 9,
+"protein": 0.3,
+"fat": 0.1,
+"carbs": 2.0,
+"gi": null,
+"contraindications": "",
+"allergens": []
+},
+{
+"name": "Хлеб белый (кирпичный)",
+"category": "grains",
+"kcal": 254,
+"protein": 6.8,
+"fat": 3.3,
+"carbs": 50.6,
+"gi": 80,
+"contraindications": "",
+"allergens": [
+"gluten"
+]
+},
+{
+"name": "Багет",
+"category": "grains",
+"kcal": 277,
+"protein": 9.7,
+"fat": 1.3,
+"carbs": 54.7,
+"gi": 85,
+"contraindications": "Сахарный диабет 2 типа (высокий ГИ)",
+"allergens": [
+"gluten"
+]
+},
+{
+"name": "Хлеб серый (ржано-пшеничный)",
+"category": "grains",
+"kcal": 259,
+"protein": 6.6,
+"fat": 2.5,
+"carbs": 48.6,
+"gi": 65,
+"contraindications": "",
+"allergens": [
+"gluten"
+]
+},
+{
+"name": "Хлеб «Бородинский»",
+"category": "grains",
+"kcal": 220,
+"protein": 6.5,
+"fat": 2.0,
+"carbs": 43.1,
+"gi": 45,
+"contraindications": "",
+"allergens": [
+"gluten"
+]
+},
+{
+"name": "Хлеб ржаной (из обдирной муки)",
+"category": "grains",
+"kcal": 259,
+"protein": 6.6,
+"fat": 2.5,
+"carbs": 48.0,
+"gi": 50,
+"contraindications": "",
+"allergens": [
+"gluten"
+]
+},
+{
+"name": "Хлеб цельнозерновой",
+"category": "grains",
+"kcal": 243,
+"protein": 8.0,
+"fat": 3.0,
+"carbs": 43.0,
+"gi": 50,
+"contraindications": "",
+"allergens": [
+"gluten"
+]
+},
+{
+"name": "Хлеб с семенами (подсолнечник, лён, кунжут)",
+"category": "grains",
+"kcal": 244,
+"protein": 9.0,
+"fat": 8.0,
+"carbs": 30.0,
+"gi": 45,
+"contraindications": "",
+"allergens": [
+"gluten",
+"sesame"
+]
+},
+{
+"name": "Хлеб тостовый (подсушенный)",
+"category": "grains",
+"kcal": 263,
+"protein": 8.0,
+"fat": 2.5,
+"carbs": 49.0,
+"gi": 78,
+"contraindications": "",
+"allergens": [
+"gluten"
+]
+},
+{
+"name": "Сухари из белого хлеба",
+"category": "grains",
+"kcal": 311,
+"protein": 9.0,
+"fat": 1.0,
+"carbs": 65.0,
+"gi": 75,
+"contraindications": "",
+"allergens": [
+"gluten"
+]
+},
+{
+"name": "Хлебцы ржаные (пластины)",
+"category": "grains",
+"kcal": 295,
+"protein": 10.0,
+"fat": 3.0,
+"carbs": 55.0,
+"gi": 45,
+"contraindications": "",
+"allergens": [
+"gluten"
+]
+},
+{
+"name": "Хлебцы цельнозерновые хрустящие",
+"category": "grains",
+"kcal": 340,
+"protein": 12.0,
+"fat": 3.0,
+"carbs": 63.0,
+"gi": 48,
+"contraindications": "",
+"allergens": [
+"gluten"
+]
+},
+{
+"name": "Бублики (с кунжутом)",
+"category": "grains",
+"kcal": 251,
+"protein": 9.0,
+"fat": 2.5,
+"carbs": 48.0,
+"gi": 72,
+"contraindications": "",
+"allergens": [
+"gluten",
+"sesame"
+]
+},
+{
+"name": "Булочка сдобная молочная",
+"category": "grains",
+"kcal": 316,
+"protein": 7.6,
+"fat": 10.0,
+"carbs": 49.0,
+"gi": 75,
+"contraindications": "Сахарный диабет 2 типа (высокий ГИ)",
+"allergens": [
+"gluten",
+"milk",
+"egg"
+]
+},
+{
+"name": "Лаваш тонкий армянский",
+"category": "grains",
+"kcal": 277,
+"protein": 9.5,
+"fat": 2.0,
+"carbs": 55.0,
+"gi": 60,
+"contraindications": "",
+"allergens": [
+"gluten"
+]
+},
+{
+"name": "Пита (лепёшка)",
+"category": "grains",
+"kcal": 275,
+"protein": 9.4,
+"fat": 1.2,
+"carbs": 55.7,
+"gi": 57,
+"contraindications": "",
+"allergens": [
+"gluten"
+]
+},
+{
+"name": "Тортилья пшеничная",
+"category": "grains",
+"kcal": 312,
+"protein": 8.5,
+"fat": 9.3,
+"carbs": 49.9,
+"gi": 52,
+"contraindications": "",
+"allergens": [
+"gluten"
+]
+},
+{
+"name": "Тортилья кукурузная",
+"category": "grains",
+"kcal": 218,
+"protein": 5.7,
+"fat": 2.9,
+"carbs": 44.6,
+"gi": 46,
+"contraindications": "",
+"allergens": []
+},
+{
+"name": "Панировочные сухари (пшеничные)",
+"category": "grains",
+"kcal": 350,
+"protein": 11.0,
+"fat": 1.5,
+"carbs": 70.0,
+"gi": null,
+"contraindications": "",
+"allergens": [
+"gluten"
+]
+},
+{
+"name": "Пресный хрустящий хлеб (матца-тип)",
+"category": "grains",
+"kcal": 357,
+"protein": 10.0,
+"fat": 1.0,
+"carbs": 75.0,
+"gi": 70,
+"contraindications": "",
+"allergens": [
+"gluten"
+]
+},
+{
+"name": "Мука пшеничная высшего сорта",
+"category": "grains",
+"kcal": 342,
+"protein": 10.3,
+"fat": 1.1,
+"carbs": 69.1,
+"gi": null,
+"contraindications": "",
+"allergens": [
+"gluten"
+]
+},
+{
+"name": "Мука пшеничная 1-го сорта",
+"category": "grains",
+"kcal": 338,
+"protein": 8.5,
+"fat": 0.8,
+"carbs": 70.6,
+"gi": null,
+"contraindications": "",
+"allergens": [
+"gluten"
+]
+},
+{
+"name": "Мука пшеничная 2-го сорта",
+"category": "grains",
+"kcal": 329,
+"protein": 11.5,
+"fat": 1.5,
+"carbs": 63.7,
+"gi": null,
+"contraindications": "",
+"allergens": [
+"gluten"
+]
+},
+{
+"name": "Мука пшеничная цельнозерновая",
+"category": "grains",
+"kcal": 340,
+"protein": 13.2,
+"fat": 2.5,
+"carbs": 63.0,
+"gi": null,
+"contraindications": "",
+"allergens": [
+"gluten"
+]
+},
+{
+"name": "Мука ржаная обдирная",
+"category": "grains",
+"kcal": 338,
+"protein": 8.9,
+"fat": 1.5,
+"carbs": 73.0,
+"gi": null,
+"contraindications": "",
+"allergens": [
+"gluten"
+]
+},
+{
+"name": "Мука полбяная",
+"category": "grains",
+"kcal": 346,
+"protein": 15.0,
+"fat": 2.5,
+"carbs": 61.0,
+"gi": null,
+"contraindications": "",
+"allergens": [
+"gluten"
+]
+},
+{
+"name": "Мука кукурузная",
+"category": "grains",
+"kcal": 361,
+"protein": 6.9,
+"fat": 3.9,
+"carbs": 73.1,
+"gi": null,
+"contraindications": "",
+"allergens": []
+},
+{
+"name": "Мука миндальная",
+"category": "grains",
+"kcal": 588,
+"protein": 21.2,
+"fat": 53.7,
+"carbs": 21.6,
+"gi": null,
+"contraindications": "",
+"allergens": [
+"nuts"
+]
+},
+{
+"name": "Мука кокосовая",
+"category": "grains",
+"kcal": 443,
+"protein": 14.3,
+"fat": 13.3,
+"carbs": 60.0,
+"gi": null,
+"contraindications": "",
+"allergens": []
+},
+{
+"name": "Отруби пшеничные",
+"category": "grains",
+"kcal": 216,
+"protein": 15.6,
+"fat": 4.3,
+"carbs": 64.5,
+"gi": null,
+"contraindications": "",
+"allergens": [
+"gluten"
+]
+},
+{
+"name": "Отруби овсяные",
+"category": "grains",
+"kcal": 401,
+"protein": 17.0,
+"fat": 7.0,
+"carbs": 66.2,
+"gi": null,
+"contraindications": "",
+"allergens": [
+"gluten"
+]
+},
+{
+"name": "Отруби ржаные",
+"category": "grains",
+"kcal": 259,
+"protein": 14.0,
+"fat": 2.0,
+"carbs": 40.5,
+"gi": null,
+"contraindications": "",
+"allergens": [
+"gluten"
+]
+},
+{
+"name": "Семя льна (молотое)",
+"category": "grains",
+"kcal": 495,
+"protein": 18.3,
+"fat": 42.2,
+"carbs": 28.9,
+"gi": null,
+"contraindications": "",
+"allergens": []
+},
+{
+"name": "Псиллиум (шелуха подорожника)",
+"category": "grains",
+"kcal": 208,
+"protein": 1.7,
+"fat": 0.7,
+"carbs": 81.0,
+"gi": null,
+"contraindications": "",
+"allergens": []
+},
+{
+"name": "Кукурузная крупа (сухая)",
+"category": "grains",
+"kcal": 338,
+"protein": 8.3,
+"fat": 1.2,
+"carbs": 71.9,
+"gi": null,
+"contraindications": "",
+"allergens": []
+},
+{
+"name": "Каша кукурузная (полента, на воде)",
+"category": "grains",
+"kcal": 86,
+"protein": 1.9,
+"fat": 0.6,
+"carbs": 18.0,
+"gi": 65,
+"contraindications": "",
+"allergens": []
+},
+{
+"name": "Мюсли классические (сухие, без сахара)",
+"category": "grains",
+"kcal": 361,
+"protein": 10.0,
+"fat": 7.0,
+"carbs": 63.0,
+"gi": 45,
+"contraindications": "",
+"allergens": [
+"gluten"
+]
+},
+{
+"name": "Мюсли с сухофруктами (сухие)",
+"category": "grains",
+"kcal": 364,
+"protein": 9.0,
+"fat": 7.0,
+"carbs": 65.0,
+"gi": 50,
+"contraindications": "",
+"allergens": [
+"gluten"
+]
+},
+{
+"name": "Гранола запечённая (с мёдом и орехами)",
+"category": "grains",
+"kcal": 480,
+"protein": 10.0,
+"fat": 20.0,
+"carbs": 65.0,
+"gi": 60,
+"contraindications": "",
+"allergens": [
+"gluten",
+"nuts",
+"honey"
+]
+},
+{
+"name": "Гранола с сухофруктами (без орехов, на мёду)",
+"category": "grains",
+"kcal": 460,
+"protein": 8.0,
+"fat": 18.0,
+"carbs": 68.0,
+"gi": 62,
+"contraindications": "",
+"allergens": [
+"gluten",
+"honey"
+]
+},
+{
+"name": "Мультизлак (смесь каш, сухая)",
+"category": "grains",
+"kcal": 370,
+"protein": 12.0,
+"fat": 5.0,
+"carbs": 65.0,
+"gi": 50,
+"contraindications": "",
+"allergens": [
+"gluten"
+]
+},
+{
+"name": "Кукурузные хлопья (без сахара)",
+"category": "grains",
+"kcal": 371,
+"protein": 6.9,
+"fat": 0.4,
+"carbs": 84.1,
+"gi": 80,
+"contraindications": "Сахарный диабет 2 типа (высокий ГИ)",
+"allergens": [
+"gluten"
+]
+},
+{
+"name": "Кукурузные палочки (глазированные)",
+"category": "grains",
+"kcal": 392,
+"protein": 7.5,
+"fat": 12.0,
+"carbs": 65.0,
+"gi": 70,
+"contraindications": "Сахарный диабет 2 типа (высокий ГИ)",
+"allergens": [
+"gluten"
+]
+},
+{
+"name": "Попкорн (без масла и сахара)",
+"category": "grains",
+"kcal": 387,
+"protein": 12.2,
+"fat": 4.5,
+"carbs": 71.6,
+"gi": 65,
+"contraindications": "",
+"allergens": []
+},
+{
+"name": "Рисовый напиток (без сахара)",
+"category": "grains",
+"kcal": 58,
+"protein": 0.6,
+"fat": 1.2,
+"carbs": 11.0,
+"gi": 86,
+"contraindications": "Сахарный диабет 2 типа (высокий ГИ)",
+"allergens": []
+},
+{
+"name": "Миндальное молоко (без сахара)",
+"category": "grains",
+"kcal": 15,
+"protein": 0.6,
+"fat": 1.1,
+"carbs": 0.4,
+"gi": null,
+"contraindications": "",
+"allergens": [
+"nuts"
+]
+},
+{
+"name": "Хлопья киноа (сухие)",
+"category": "grains",
+"kcal": 368,
+"protein": 14.1,
+"fat": 6.1,
+"carbs": 64.2,
+"gi": 53,
+"contraindications": "",
+"allergens": []
+},
+{
+"name": "Кускус жемчужный перлито (сухой)",
+"category": "grains",
+"kcal": 376,
+"protein": 14.9,
+"fat": 0.9,
+"carbs": 75.0,
+"gi": 65,
+"contraindications": "",
+"allergens": [
+"gluten"
+]
+}
+]

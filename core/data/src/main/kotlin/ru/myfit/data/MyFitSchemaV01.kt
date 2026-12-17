@@ -30,7 +30,11 @@ object MyFitSchemaV01 {
             nutriscore    TEXT,
             image_url     TEXT,
             source_updated_t INTEGER,
-            fetched_at    INTEGER NOT NULL
+            fetched_at    INTEGER NOT NULL,
+            -- V5 (17.12): каноническая категория ProductCategories.KEYS (seed/DumpImporter).
+            -- В CREATE обязательно — onCreate не выполняет ALTER из onUpgrade; ALTER-ветка
+            -- oldVersion<5 в MyFitDb добирает колонку у существующих баз.
+            category      TEXT
         )
         """.trimIndent(),
         "CREATE INDEX IF NOT EXISTS idx_products_source ON products(source, external_id)",
@@ -420,5 +424,33 @@ object MyFitSchemaV01 {
         )
         """.trimIndent(),
         "CREATE INDEX IF NOT EXISTS idx_ai_usage_period ON ai_usage(period)",
+
+        // ── V5 (17.12) product_extra — продуктовые доп. поля встроенного каталога ──
+        // Products расширять ALTER-колонками нельзя (CHECK/ALTER ограничены), поэтому
+        // доп. поля живут в таблице-расширении поверх products по gtin.
+        // КОНТРАКТ КОЛОНОК: gtin PK → products.gtin, category — категория каталога,
+        // gi — гликемический индекс (INTEGER, NULL = неизвестен), contraindications —
+        // свободный текст, allergens — CSV через ',' (склейка списка в importer).
+        """
+        CREATE TABLE IF NOT EXISTS product_extra (
+            gtin               TEXT PRIMARY KEY,
+            category           TEXT,
+            gi                 INTEGER,
+            contraindications  TEXT,
+            allergens          TEXT
+        )
+        """.trimIndent(),
+
+        // ── V5 (17.12) recent_products — недавно использованные товары ────────────
+        // КОНТРАКТ КОЛОНОК: product_ref PK → products.gtin, name — денормализация
+        // под быстрый домашний список, last_used_at — epoch ms, use_count — накопитель.
+        """
+        CREATE TABLE IF NOT EXISTS recent_products (
+            product_ref  TEXT PRIMARY KEY,
+            name         TEXT NOT NULL,
+            last_used_at INTEGER NOT NULL,
+            use_count    INTEGER NOT NULL DEFAULT 1
+        )
+        """.trimIndent(),
     )
 }

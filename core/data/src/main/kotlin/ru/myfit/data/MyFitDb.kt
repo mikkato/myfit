@@ -53,6 +53,15 @@ class MyFitDb(context: Context) :
                 """.trimIndent(),
             )
         }
+        // V5 (17.12): products.category — ALTER не знает IF NOT EXISTS, повторяемая
+        // попытка ловится SQLiteException (прецедент ALTER-колонки V2).
+        if (oldVersion < 5) {
+            try {
+                db.execSQL("ALTER TABLE products ADD COLUMN category TEXT")
+            } catch (_: android.database.sqlite.SQLiteException) {
+                // колонка уже есть (например, свежая база добилась повторным прогоном)
+            }
+        }
     }
 
     companion object {
@@ -61,6 +70,6 @@ class MyFitDb(context: Context) :
         // EXISTS идемпотентен — полный прогон statements в onUpgrade достраивает
         // её у всех существующих БД (отдельная ветка oldVersion<4 не нужна,
         // в отличие от ALTER-колонки V2).
-        const val VERSION = 4
+        const val VERSION = 5
     }
 }

@@ -9,6 +9,7 @@ import ru.myfit.catalog.CatalogRepository
 import ru.myfit.catalog.GtinNormalizer
 import ru.myfit.catalog.MissQueue
 import ru.myfit.catalog.OffRateLimited
+import ru.myfit.catalog.RecentProducts
 import ru.myfit.catalog.UserProductsRepo
 import ru.myfit.model.MealType
 import ru.myfit.model.Product
@@ -26,6 +27,10 @@ class CatalogViewModel(
     private val missQueue: MissQueue,
     private val userProducts: UserProductsRepo,
     private val diary: DiaryRepository,
+    // Недавние продукты из дневника (поправки владельца 17.12): топ-10 под
+    // строкой поиска при пустом вводе и участник автодополнения. null — слой
+    // выключен (хост-тесты без БД дневника).
+    private val recent: RecentProducts? = null,
 ) {
     var query by mutableStateOf("")
         private set
@@ -47,19 +52,30 @@ class CatalogViewModel(
     var cardProduct by mutableStateOf<Product?>(null)
         private set
 
+    /** Последний код, по которому уже ходили в каскад (защита от повторного
+     *  сетевого MISS, когда debounce-поиск догоняет ручной/скан-поиск). */
+    private var lastCodeLookup: String? = null
+
     /** Ввод поля поиска (метод, не сеттер — JVM-коллизии с [query] нет). */
     fun onQueryChange(q: String) {
         query = q
         // Ввод кода сбрасывает прежнюю MISS-плашку, выдача пересобирается на Искать.
         missCode = null
         rateLimited = false
+        lastCodeLookup = null
     }
 
-    /** Поиск: цифры → нормализация + каскад по коду; иначе локальный LIKE. */
+    /**
+     * Поиск: цифры → нормализация + каскад по коду; текст → локальный каскад
+     * (база FTS → user_products), затем дозаполнение недавними из дневника
+     * (поправки 17.12: «ранее введённые» — второй слой подсказок). Пустой
+     * ввод → топ-10 недавних (быстрый выбор под строкой поиска).
+     */
     suspend fun search() {
         val q = query.trim()
         if (q.isEmpty()) {
-            results = emptyList(); missCode = null
+            results = recentsFor("")
+            missCode = null
             return
         }
         busy = true
@@ -69,7 +85,12 @@ class CatalogViewModel(
             val digits = q.filter { it.isDigit() }
             val looksLikeCode = digits.length >= 8 && digits == q.replace(" ", "")
             if (looksLikeCode) {
+                // Повторный проход по тому же коду (поле не менялось, а
+                // автопоиск по debounce догнал ручной/скан-поиск) — не двойной
+                // сетевой MISS, а тихий no-op.
+                if (lastCodeLookup == digits) return
                 val norm = GtinNormalizer.normalize(digits)
+                lastCodeLookup = digits
                 if (norm == null) {
                     missCode = digits
                     consecutiveMisses++
@@ -83,13 +104,25 @@ class CatalogViewModel(
                     } else consecutiveMisses = 0
                 }
             } else {
-                results = runCatching { catalog.searchLocal(q) }.getOrDefault(emptyList())
+                val local = runCatching { catalog.searchLocal(q) }.getOrDefault(emptyList())
+                // Недавние поверх базы: свои (по имени) дописываем, уже
+                // присутствующие в выдаке не дублируем (ключ — ref/имя).
+                val recentRows = recentsFor(q).filter { r ->
+                    local.none { it.name.equals(r.name, ignoreCase = true) ||
+                        (it.gtin != null && it.gtin == r.gtin) }
+                }
+                results = local + recentRows
                 missCode = null
             }
         } finally {
             busy = false
         }
     }
+
+    /** Топ-N недавних с фильтром по вводу; слой выключен — пусто. */
+    private fun recentsFor(q: String): List<Product> =
+        recent?.let { r -> runCatching { r.top(q) }.getOrDefault(emptyList()) }
+            ?: emptyList()
 
     /** Декод со сканера: нормализация → каскад → карточка либо MISS. */
     suspend fun onDecoded(raw: String): DecodedOutcome {

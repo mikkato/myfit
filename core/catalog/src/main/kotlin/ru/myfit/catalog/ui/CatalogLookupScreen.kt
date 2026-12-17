@@ -17,6 +17,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -63,12 +64,20 @@ fun CatalogLookupScreen(
     onLabelPhoto: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
+    // Поиск по вводу (поправка владельца 17.12: «поиск не срабатывает, сразу
+    // предлагает скан»): debounce 400 мс на локальный каскад (ТЗ §5.3 запрещает
+    // search-as-you-type по СЕТИ OFF; локальный FTS дёшев и сети не трогает —
+    // сеть ходит только по коду/скану). Пустой ввод даёт топ-10 недавних.
+    LaunchedEffect(query) {
+        kotlinx.coroutines.delay(400)
+        onSearch()
+    }
     Column(modifier = modifier.fillMaxWidth().padding(horizontal = MfSpace.s4)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             OutlinedTextField(
                 value = query,
                 onValueChange = onQueryChange,
-                label = { Text("Поиск товара или код") },
+                label = { Text("Поиск продукта или код") },
                 singleLine = true,
                 modifier = Modifier.weight(1f).heightIn(min = MfSize.inputHit),
             )
@@ -147,7 +156,7 @@ fun CatalogLookupScreen(
                 ru.myfit.ui.MfEmptyState(
                     glyph = ru.myfit.ui.MfGlyph.barcode,
                     text = if (isOffline) "В офлайн-срезе не найдено — включите сеть"
-                    else "Ничего не найдено. Отсканируйте код или создайте товар вручную.",
+                    else "Ничего не найдено. Уточните название, отсканируйте код или создайте товар вручную.",
                 )
             }
         }
