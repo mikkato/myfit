@@ -23,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import ru.myfit.model.MealType
 import ru.myfit.model.Nutriments
 import ru.myfit.ui.MfSize
@@ -95,12 +96,14 @@ fun ProductCardSheet(
             Row(horizontalArrangement = Arrangement.spacedBy(MfSpace.s2)) {
                 OutlinedButton(
                     onClick = { onGramsChange((grams + portion.toInt()).coerceIn(0, 500)) },
-                    modifier = Modifier.heightIn(min = MfSize.btnHit),
-                ) { Text("Порция +${portion.toInt()} г") }
+                    // Аудит-рой 17.12: weight — кнопки делят ширину, текст не
+                    // сплющивается в «лесенку» на узких экранах.
+                    modifier = Modifier.weight(1f).heightIn(min = MfSize.btnHit),
+                ) { Text("Порция +${portion.toInt()} г", maxLines = 1) }
                 OutlinedButton(
                     onClick = { onGramsChange(portion.toInt().coerceAtMost(500)) },
-                    modifier = Modifier.heightIn(min = MfSize.btnHit),
-                ) { Text("1 порция") }
+                    modifier = Modifier.weight(1f).heightIn(min = MfSize.btnHit),
+                ) { Text("1 порция", maxLines = 1) }
             }
         }
         Spacer(Modifier.height(MfSpace.s3))
@@ -164,6 +167,10 @@ fun ProductCardSheet(
                     "Сессия: +$sessionAdded",
                     style = MfText.labelLarge,
                     color = MaterialTheme.colorScheme.primary,
+                    // Аудит-рой 17.12: weight+Ellipsis против сплющивания.
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
                 )
             }
         }
@@ -230,6 +237,9 @@ fun MissScreen(
     Column(
         modifier = modifier
             .fillMaxWidth()
+            // Аудит-рой 17.12: встраивается в конечную высоту оверлея — без
+            // скролла кнопки уезжали под навбар при крупном шрифте/3+ MISS.
+            .verticalScroll(rememberScrollState())
             .padding(MfSpace.s4),
         verticalArrangement = Arrangement.spacedBy(MfSpace.s3),
     ) {

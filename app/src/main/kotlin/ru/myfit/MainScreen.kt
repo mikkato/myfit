@@ -45,6 +45,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.Color
@@ -2915,6 +2916,9 @@ private fun DiaryTopBar(
                     style = MfText.titleLarge,
                     color = Color(palette.onSurface),
                     maxLines = 1,
+                    // Аудит-рой 17.12: с кнопкой «Сегодня» на узких экранах
+                    // дата резалась без эллипсиса.
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
             IconButton(

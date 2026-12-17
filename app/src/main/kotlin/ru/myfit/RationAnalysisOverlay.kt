@@ -80,14 +80,28 @@ fun RationAnalysisOverlay(
             )
         }
         if (state.error != null) {
-            MfWarnPlate(state.error ?: "", kind = MfPlateKind.ERROR)
+            MfWarnPlate(state.error, kind = MfPlateKind.ERROR)
         }
         if (!state.hasEntries && !state.running && state.answer == null) {
-            Text(
-                "Записей за день пока нет — сначала добавьте блюда в дневник.",
-                style = MfText.bodyMedium,
-                color = Color(palette.onSurfaceVariant),
-            )
+            // Аудит-рой 17.12: hero-глиф + центр, как в RationOverlay (§1.8).
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(vertical = MfSpace.s8),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                MfGlyph(
+                    glyph = MfGlyph.sparkles,
+                    desc = "Пусто",
+                    size = MfIcon.heroEmpty,
+                    tint = Color(palette.onSurfaceVariant),
+                )
+                Spacer(Modifier.height(MfSpace.s3))
+                Text(
+                    "Записей за день пока нет — сначала добавьте блюда в дневник.",
+                    style = MfText.bodyMedium,
+                    color = Color(palette.onSurfaceVariant),
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                )
+            }
         }
         // Кнопка запуска (хит ≥ btnHit): глиф sparkles + подпись.
         TextButton(

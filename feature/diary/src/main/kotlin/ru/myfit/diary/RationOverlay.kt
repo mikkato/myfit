@@ -58,15 +58,25 @@ fun RationOverlay(
     ) {
         if (dayEntries.isEmpty()) {
             // Пустое состояние (честно: не «0 ккал», а «нет записей»).
-            Text(
-                "Записей за день нет",
-                style = MfText.bodyMedium,
-                color = Color(palette.onSurfaceVariant),
-                textAlign = TextAlign.Center,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = MfSpace.s6),
-            )
+            // Аудит-рой 17.12: hero-глиф 64dp + центр, как MfEmptyState (§1.8).
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(vertical = MfSpace.s8),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                ru.myfit.ui.MfGlyph(
+                    glyph = ru.myfit.ui.MfGlyph.plate,
+                    desc = "Пусто",
+                    size = ru.myfit.ui.MfIcon.heroEmpty,
+                    tint = Color(palette.onSurfaceVariant),
+                )
+                Spacer(Modifier.height(MfSpace.s3))
+                Text(
+                    "Записей за день нет",
+                    style = MfText.bodyMedium,
+                    color = Color(palette.onSurfaceVariant),
+                    textAlign = TextAlign.Center,
+                )
+            }
         } else {
             // Итог дня (если вызывающий поднял агрегат).
             if (totals != null) {

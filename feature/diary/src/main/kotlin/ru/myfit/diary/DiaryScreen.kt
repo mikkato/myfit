@@ -264,7 +264,9 @@ fun DiaryScreen(
         Text(
             "Приёмы пищи",
             style = MfText.titleMedium,
-            modifier = Modifier.padding(top = MfSpace.s3),
+            // Аудит-рой 17.12: fillMaxWidth — заголовок слева, как остальные
+            // секции (иначе центрировался родительским Column), + нижний зазор.
+            modifier = Modifier.fillMaxWidth().padding(top = MfSpace.s3, bottom = MfSpace.s1),
         )
         MealGridRows(mealTotals = mealTotals, onAddMeal = onAddMeal)
         // Ряд «Вода» + «Вес» (правка 17.12): вода — половина ширины, вес —
@@ -441,18 +443,23 @@ fun KcalRing(
             modifier = Modifier.padding(horizontal = MfSpace.s4),
         ) {
             Text("${consumedKcal.toInt()}", style = MfText.displayNumber)
-            Text("из ${targetKcal.toInt()} ккал", style = MfText.bodySmall)
+            Text("из ${targetKcal.toInt()} ккал", style = MfText.bodySmall, maxLines = 1)
             Spacer(Modifier.height(MfSpace.s1))
             when {
                 consumedKcal > targetKcal -> Text(
                     "перерасход ${(consumedKcal - targetKcal).toInt()}",
                     style = MfText.numberSmall,
                     color = Color(palette.kcalOver),
+                    // Аудит-рой 17.12: в кольце 168dp перенос лез на дугу.
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 else -> Text(
                     "осталось ${(targetKcal - consumedKcal).toInt()}",
                     style = MfText.numberSmall,
                     color = Color(palette.onSurfaceVariant),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
             if (overFraction > 0f) {
@@ -646,11 +653,14 @@ private fun WeekStepsCard(
                 "Шаги за неделю",
                 style = MfText.titleMedium,
                 modifier = Modifier.weight(1f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
             Text(
                 DiaryScreenLogic.formatIntRu(sum),
                 style = MfText.bodyMedium,
                 color = Color(palette.onSurfaceVariant),
+                maxLines = 1,
             )
         }
         Spacer(Modifier.height(MfSpace.s3))
@@ -750,18 +760,23 @@ private fun WaterCard(
             Spacer(Modifier.size(MfSpace.s2))
             Text("Вода", style = MfText.titleMedium)
         }
-        Row(verticalAlignment = Alignment.Bottom) {
+        Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.fillMaxWidth()) {
             // Единица одна — мл (аудит 13.12: «250 мл / 2 л» смешивало мл и л;
             // formatMlRu округляет л до десятых и врал бы про 250 мл).
             Text(
                 waterMl?.let { "${DiaryScreenLogic.formatIntRu(it)}${DiaryScreenLogic.NBSP}мл" } ?: "—",
                 style = MfText.titleMedium,
+                maxLines = 1,
             )
             Spacer(Modifier.size(MfSpace.s1))
             Text(
                 "из ${DiaryScreenLogic.formatIntRu(target)}${DiaryScreenLogic.NBSP}мл",
                 style = MfText.bodySmall,
                 color = Color(palette.onSurfaceVariant),
+                // Аудит-рой 17.12: без weight/ellipsis на крупном шрифте резалось.
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false),
             )
         }
         Box(
@@ -935,6 +950,8 @@ private fun MealCard(
             .clickable(onClick = { onAddMeal(meal) })
             .padding(MfSpace.s4),
         verticalArrangement = Arrangement.spacedBy(MfSpace.s2),
+        // Поправка владельца 17.12: содержимое карточки — по центру.
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         MfGlyph(
             glyph = glyph,
@@ -1148,6 +1165,8 @@ fun WeightDayCard(
                     "Взвеситься",
                     style = MfText.labelInline,
                     maxLines = 1,
+                    // Аудит-рой 17.12: полуширина + крупный шрифт — резалось.
+                    overflow = TextOverflow.Ellipsis,
                     color = Color(palette.onPrimaryContainer),
                 )
             }

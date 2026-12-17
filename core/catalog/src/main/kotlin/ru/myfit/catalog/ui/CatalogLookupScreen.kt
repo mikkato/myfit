@@ -25,6 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
 import ru.myfit.model.MealType
 import ru.myfit.model.Product
 import ru.myfit.ui.MfGlyph
@@ -115,6 +116,10 @@ fun CatalogLookupScreen(
                     "Сессия: +$sessionAdded",
                     style = MfText.labelLarge,
                     color = MaterialTheme.colorScheme.primary,
+                    // Аудит-рой 17.12: без weight текст сплющивалось в столбик.
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
                 )
             }
         }
@@ -125,6 +130,20 @@ fun CatalogLookupScreen(
                 isOffline = isOffline,
                 onManual = onManualCreate,
                 onFillLater = if (consecutiveMisses >= 3) onFillLater else null,
+            )
+        } else if (results.isEmpty()) {
+            // Пустые состояния (аудит-рой 17.12): раньше MfEmptyState стоял ПОСЛЕ
+            // LazyColumn в непрокручиваемом Column и отжимался за край — теперь
+            // ветки взаимоисключающие и видны всегда.
+            ru.myfit.ui.MfEmptyState(
+                glyph = ru.myfit.ui.MfGlyph.barcode,
+                text = when {
+                    query.isNotBlank() && isOffline ->
+                        "В офлайн-срезе не найдено — включите сеть"
+                    query.isNotBlank() ->
+                        "Ничего не найдено. Уточните название, отсканируйте код или создайте товар вручную."
+                    else -> "Введите название продукта или отсканируйте код"
+                },
             )
         } else {
             LazyColumn(modifier = Modifier.fillMaxWidth()) {
@@ -140,7 +159,12 @@ fun CatalogLookupScreen(
                         ProductImage(gtin = p.gtin, name = p.name, size = MfSize.avatarSize)
                         Spacer(Modifier.width(MfSpace.s3))
                         Column(Modifier.weight(1f)) {
-                            Text(p.name, style = MfText.titleSmall)
+                            Text(
+                                p.name,
+                                style = MfText.titleSmall,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
                             Text(
                                 "${p.nutriments.kcal100g.toInt()} ккал/100 г",
                                 style = MfText.bodySmall,
@@ -149,15 +173,6 @@ fun CatalogLookupScreen(
                         }
                     }
                 }
-            }
-            // Аудит 14.12 (волна 2): пустой результат — MfEmptyState (hero-глиф
-            // + подпись), а не голая строка.
-            if (results.isEmpty() && query.isNotBlank()) {
-                ru.myfit.ui.MfEmptyState(
-                    glyph = ru.myfit.ui.MfGlyph.barcode,
-                    text = if (isOffline) "В офлайн-срезе не найдено — включите сеть"
-                    else "Ничего не найдено. Уточните название, отсканируйте код или создайте товар вручную.",
-                )
             }
         }
     }

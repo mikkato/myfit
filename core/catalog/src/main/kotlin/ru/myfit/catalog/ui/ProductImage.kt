@@ -4,6 +4,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -44,8 +45,11 @@ fun ProductImage(
     val density = LocalDensity.current
     val px = remember(density, size) { with(density) { size.roundToPx() } }
     val shape = RoundedCornerShape(MfRadius.sm)
+    // Поправка 17.12: Box применяет .size(size) — раньше параметр size не
+    // участвовал в модифайере, и в Row-выдаче картинка растягивалась на
+    // всё доступное место («гигантские картинки» в поиске).
     Box(
-        modifier = modifier.clip(shape).background(MaterialTheme.colorScheme.surfaceVariant),
+        modifier = modifier.size(size).clip(shape).background(MaterialTheme.colorScheme.surfaceVariant),
         contentAlignment = Alignment.Center,
     ) {
         when {
@@ -105,7 +109,10 @@ private fun GeneratedStub(gtin: String?, name: String, px: Int) {
 @Composable
 fun LetterTile(name: String, modifier: Modifier = Modifier, size: Dp = 40.dp) {
     Box(
+        // Аудит-рой 17.12: параметр size обязан применяться (тот же класс бага,
+        // что в ProductImage) — иначе плитка схлопывается до буквы.
         modifier = modifier
+            .size(size)
             .clip(RoundedCornerShape(MfRadius.sm))
             .background(MaterialTheme.colorScheme.surfaceVariant),
         contentAlignment = Alignment.Center,
