@@ -249,8 +249,21 @@ class AppContainer(private val app: Application) {
 
     val syncTransport: ru.myfit.sync.DiskTransport by lazy { ru.myfit.sync.HttpsDiskTransport() }
 
+    /** ClientID, введённый пользователем (Настройки → Синхронизация), шифром. */
+    val syncClientIdStore: ru.myfit.sync.ClientIdStore by lazy {
+        ru.myfit.sync.ClientIdStore(syncKv, syncSecrets)
+    }
+
+    /**
+     * Рабочий ClientID: пользовательский (правка 18.12) иначе сборочный
+     * BuildConfig.YANDEX_CLIENT_ID. Дёргается на каждый запрос Яндекса —
+     * смена клиента в UI действует сразу.
+     */
+    fun syncClientId(): String =
+        syncClientIdStore.clientId() ?: BuildConfig.YANDEX_CLIENT_ID
+
     val syncOAuth: ru.myfit.sync.YandexOAuthClient by lazy {
-        ru.myfit.sync.YandexOAuthClient(syncTransport, BuildConfig.YANDEX_CLIENT_ID)
+        ru.myfit.sync.YandexOAuthClient(syncTransport, clientId = { syncClientId() })
     }
 
     val syncTokens: ru.myfit.sync.TokenRepository by lazy {

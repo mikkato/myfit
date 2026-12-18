@@ -72,9 +72,10 @@ sealed interface SyncAuthState {
 
 // ── Замороженные тексты (§5.3/§5.4/§5.5; все русские, без Material-иконок) ──
 
-/** Плашка не настроенного клиента (задача волной B: с указанием, где добавить). */
+/** Плашка не настроенного клиента (правка 18.12: клиент вводится в приложении). */
 const val SYNC_NOT_CONFIGURED_PLATE =
-    "OAuth-клиент не настроен — добавьте YANDEX_CLIENT_ID в local.properties"
+    "OAuth-клиент не настроен — введите ClientID вашего приложения " +
+        "Яндекса ниже или создайте его на oauth.yandex.ru/client/new"
 
 /** Вводная + строка R10 (дословно заморожена §5.3 «Не авторизован»). */
 const val SYNC_NOT_LOGGED_IN_LINE =
@@ -96,7 +97,7 @@ const val SYNC_RELOGIN_BUTTON = "Сменить аккаунт Яндекса"
 const val SYNC_PUSH_BUTTON = "Выгрузить на Диск"
 const val SYNC_PUSH_BUTTON_BUSY = "Синхронизация…"
 const val SYNC_PULL_BUTTON = "Загрузить с Диска"
-const val SYNC_CODE_FIELD_LABEL = "Код подтверждения с oauth.yandex.ru/verification_code"
+const val SYNC_CODE_FIELD_LABEL = "Код из адресной строки (myfit://oauth?code=…)"
 const val SYNC_CHECK_CODE_BUTTON = "Проверить код"
 const val SYNC_PULL_DIALOG_TITLE = "Загрузить копию с Диска?"
 /** Подсказка зоны «Копии» (правка UI 13.12): зачем две кнопки. */
@@ -255,11 +256,18 @@ fun SyncScreen(
     errorLine: String? = null,
     // Правка 13.12: висит незавершённый PKCE перевхода из LoggedIn (смена Диска).
     reloginPending: Boolean = false,
+    // Правка 18.12: ClientID, заданный в сборке (BuildConfig) — подсказка в UI;
+    // onSaveClient — сохранение пользовательского ClientID (пустая строка =
+    // сброс к сборочному). Оба необязательны: тесты/хосты без них не видят поля.
+    buildClientIdSet: Boolean = false,
+    onSaveClient: ((String) -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val palette = LocalMfPalette.current
     val sections = syncVisibleSections(authState, pullPlan, reloginPending)
     var manualCode by rememberSaveable { mutableStateOf("") }
+    var clientIdInput by rememberSaveable { mutableStateOf("") }
+    var clientIdSaved by rememberSaveable { mutableStateOf(false) }
 
     Column(
         modifier = modifier
@@ -276,6 +284,54 @@ fun SyncScreen(
         }
         if (SyncSection.WAITING_PLATE in sections) {
             MfWarnPlate(SYNC_WAITING_PLATE)
+        }
+
+        // ── OAuth-клиент (правка владельца 18.12) ──────────────────────────
+        // Пользователь вводит ClientID своего приложения Яндекса прямо здесь;
+        // Client Secret не запрашивается — вход идёт по authorization code + PKCE,
+        // публичный клиент секрета не имеет. Пустое поле «Сохранить» = сброс к
+        // клиенту из сборки.
+        if (onSaveClient != null) {
+            FormSection(title = "OAuth-клиент Яндекса") {
+                Text(
+                    if (buildClientIdSet) {
+                        "Клиент из сборки задан. Введите свой ClientID, чтобы " +
+                            "использовать своё приложение Яндекса."
+                    } else {
+                        "Введите ClientID приложения с oauth.yandex.ru/client/new. " +
+                            "В поле «Допустимые redirect URI» укажите ровно: myfit://oauth"
+                    },
+                    style = MfText.bodySmall,
+                    color = Color(palette.onSurfaceVariant),
+                )
+                OutlinedTextField(
+                    value = clientIdInput,
+                    onValueChange = { clientIdInput = it.trim() },
+                    label = { Text("ClientID") },
+                    singleLine = true,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = MfSize.inputHit),
+                )
+                OutlinedButton(
+                    onClick = {
+                        onSaveClient(clientIdInput)
+                        clientIdSaved = true
+                        clientIdInput = ""
+                    },
+                    enabled = clientIdInput.isNotBlank(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = MfSize.btnHit),
+                ) { Text("Сохранить ClientID") }
+                if (clientIdSaved) {
+                    Text(
+                        "ClientID сохранён. Выполните вход заново.",
+                        style = MfText.bodySmall,
+                        color = Color(palette.primary),
+                    )
+                }
+            }
         }
 
         // ── Зона «Аккаунт» ────────────────────────────────────────────────

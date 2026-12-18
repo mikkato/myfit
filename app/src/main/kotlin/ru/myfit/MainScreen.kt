@@ -664,6 +664,9 @@ fun MainScreen(
     // M5 «чат»: движок перечитывается при входе в таб Ассистента (эндпоинт
     // мог измениться в Настройках между входами).
     var chatEngine by remember { mutableStateOf<ru.myfit.inference.ChatEngine?>(null) }
+    // Поправка 18.12: лента/ввод чата переживают уход с таба (безусловные табы
+    // без потери состояния).
+    val chatScreenCache = remember { ru.myfit.aichat.ChatScreenCache() }
     LaunchedEffect(tab, endpointsRev) {
         if (tab != Tab.ASSISTANT.ordinal) return@LaunchedEffect
         chatEngine = withContext(Dispatchers.IO) {
@@ -1185,11 +1188,11 @@ fun MainScreen(
     // 3) смотрим прошлый день → возврат на сегодня (ввод в БД — не теряется);
     // 4) главный экран → запрос подтверждения выхода.
     var exitConfirm by remember { mutableStateOf(false) }
-    // Поправки владельца 17.12: навбар кликабелен при открытом оверлее; тап по
-    // иконке «Дневник» из любого оверлея — подтверждение выхода (другие табы —
-    // прежнее прямое переключение, см. ScanFabNavigationBar onSelect).
-    var leaveOverlayConfirm by remember { mutableStateOf(false) }
-    androidx.activity.compose.BackHandler(enabled = !exitConfirm && !leaveOverlayConfirm) {
+    // Поправка владельца 18.12: табы нижнего тулбара переключаются БЕЗУСЛОВНО
+    // (подтверждение выхода из оверлея убрано); оверлеи закрываются при
+    // переключении, ввод сохраняется (query — в catalogVm, граммовка/приём —
+    // saveable, чат — ChatScreenCache).
+    androidx.activity.compose.BackHandler(enabled = !exitConfirm) {
         when {
             overlays.closeTopmostScreen() -> Unit
             tab != Tab.DIARY.ordinal -> tab = Tab.DIARY.ordinal
@@ -1236,49 +1239,6 @@ fun MainScreen(
         }
     }
 
-    // Диалог выхода из оверлея по иконке «Дневник» (поправки владельца 17.12):
-    // тот же образец, что exitConfirm — «Да» закрывает ВСЕ оверлеи цепочкой
-    // closeTopmostScreen (Overlays.kt занят родителем, helper не добавляем)
-    // и ведёт на Дневник; «Нет» — остаться.
-    if (leaveOverlayConfirm) {
-        androidx.compose.ui.window.Dialog(onDismissRequest = { leaveOverlayConfirm = false }) {
-            Surface(
-                shape = ru.myfit.ui.MfRadius.shapeLg,
-                color = Color(LocalMfPalette.current.surface),
-            ) {
-                Column(modifier = Modifier.padding(MfSpace.s4)) {
-                    Text("Вернуться на страницу дневника?", style = MfText.titleMedium)
-                    Text(
-                        "Изменения будут потеряны.",
-                        style = MfText.bodyMedium,
-                        color = Color(LocalMfPalette.current.onSurfaceVariant),
-                    )
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.End,
-                    ) {
-                        TextButton(
-                            onClick = { leaveOverlayConfirm = false },
-                            modifier = Modifier.heightIn(min = MfSize.hitMin),
-                        ) {
-                            Text("Нет", color = Color(LocalMfPalette.current.primary))
-                        }
-                        TextButton(
-                            onClick = {
-                                while (overlays.closeTopmostScreen()) { }
-                                leaveOverlayConfirm = false
-                                tab = Tab.DIARY.ordinal
-                            },
-                            modifier = Modifier.heightIn(min = MfSize.hitMin),
-                        ) {
-                            Text("Да", color = Color(LocalMfPalette.current.primary))
-                        }
-                    }
-                }
-            }
-        }
-    }
-
     Scaffold(
         topBar = {
             if (Tab.entries[tab] == Tab.DIARY && !overlays.profileOpen) {
@@ -1298,14 +1258,11 @@ fun MainScreen(
             ScanFabNavigationBar(
                 tab = tab,
                 onSelect = { index ->
-                    // Поправки владельца 17.12: тап «Дневник» при открытом
-                    // оверлее — подтверждение выхода; остальные табы — как
-                    // раньше (прямое переключение).
-                    if (index == Tab.DIARY.ordinal && overlays.anyScreenOpen()) {
-                        leaveOverlayConfirm = true
-                    } else {
-                        tab = index
-                    }
+                    // Поправка владельца 18.12: переход по любому табу
+                    // безусловный; открытый оверлей закрываем цепочкой —
+                    // состояние ввода при этом не теряется.
+                    while (overlays.closeTopmostScreen()) { }
+                    tab = index
                 },
                 onScan = {
                     overlays.lookupOpen = false
@@ -1417,6 +1374,7 @@ fun MainScreen(
                     }
                 },
                 onRecheckEndpoint = { endpointsRev++ },
+                cache = chatScreenCache,
             )
             Tab.SETTINGS -> SettingsScreen(
                 stepsEnabled = stepsEnabled,
@@ -2155,10 +2113,25 @@ fun MainScreen(
                     onLogout = { syncLogout() },
                     onDismissPull = { syncPullPlan = null },
                     authState = when {
-                        BuildConfig.YANDEX_CLIENT_ID.isBlank() -> SyncAuthState.NotConfigured
+                        // Правка 18.12: клиент считается и из настроек приложения,
+                        // не только из сборки.
+                        container.syncClientId().isBlank() -> SyncAuthState.NotConfigured
                         syncAuthorized -> SyncAuthState.LoggedIn("Яндекс Диск")
                         syncWaiting -> SyncAuthState.WaitingCode
                         else -> SyncAuthState.NotLoggedIn
+                    },
+                    buildClientIdSet = BuildConfig.YANDEX_CLIENT_ID.isNotBlank(),
+                    onSaveClient = { cid ->
+                        // Смена клиента инвалидирует старый граф: токены и
+                        // незавершённый PKCE принадлежат прежнему клиенту.
+                        if (container.syncClientIdStore.setClientId(cid)) {
+                            container.syncTokens.logout()
+                            container.syncTokens.clearPkcePending()
+                            syncError = null
+                        } else {
+                            syncError = "Не удалось сохранить ClientID (хранилище недоступно)."
+                        }
+                        syncRefreshState()
                     },
                     // LoggedIn + висящий PKCE = незавершённый перевход («смена Диска»).
                     reloginPending = syncAuthorized && syncWaiting,

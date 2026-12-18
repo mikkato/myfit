@@ -107,6 +107,9 @@ fun ChatScreen(
     toolSource: ChatToolSource? = null,
     onConfirmWrite: suspend (pendingJson: String) -> String = { "" },
     onRecheckEndpoint: () -> Unit = {},
+    // Холдер состояния поверх вкладок (поправка 18.12): null — локальный
+    // remember (прежнее поведение, тесты/хосты без холдера).
+    cache: ChatScreenCache? = null,
 ) {
     if (engine == null) {
         AssistantEmptyScreen(
@@ -119,9 +122,13 @@ fun ChatScreen(
 
     val palette = LocalMfPalette.current
     val scope = rememberCoroutineScope()
-    val chatItems = remember(engine.vmKey) { mutableStateListOf<ChatItem>() }
-    var input by remember(engine.vmKey) { mutableStateOf("") }
-    var busy by remember(engine.vmKey) { mutableStateOf(false) }
+    // Состояние — через кэш поверх вкладок (поправка 18.12); без кэша —
+    // локальный холдер (то же поведение, что прежний remember(vmKey)).
+    val state = cache ?: remember { ChatScreenCache() }
+    state.ensure(engine.vmKey)
+    val chatItems = state.items
+    var input by BackedState({ state.input }, { state.input = it })
+    var busy by BackedState({ state.busy }, { state.busy = it })
     val listState = rememberLazyListState()
 
     val loop = remember(engine, toolSource) { ChatToolLoop(engine, toolSource) }
@@ -129,7 +136,7 @@ fun ChatScreen(
         ChatPrompts.systemPrompt(toolCatalogOf(toolSource))
     }
     // Движок чата (лента в движковых сообщениях — тот же порядок, что в ленте UI).
-    val history = remember(engine.vmKey) { mutableStateListOf<ChatMessage>() }
+    val history = state.history
 
     fun scrollToBottom() {
         if (chatItems.isNotEmpty()) scope.launch { listState.animateScrollToItem(chatItems.size - 1) }

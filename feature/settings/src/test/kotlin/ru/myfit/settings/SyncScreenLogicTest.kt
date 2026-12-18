@@ -142,11 +142,14 @@ class SyncScreenLogicTest {
     }
 
     @Test
-    fun `not configured status is the local properties plate`() {
+    fun `not configured status is the client-id plate`() {
+        // 18.12: плашка переведена на ввод ClientID в приложении (константа
+        // обновлена сознательно) — тест держится за константу, не за литерал.
         assertEquals(
-            listOf("OAuth-клиент не настроен — добавьте YANDEX_CLIENT_ID в local.properties"),
+            listOf(SYNC_NOT_CONFIGURED_PLATE),
             syncStatusLines(SyncAuthState.NotConfigured, null),
         )
+        assertTrue(SYNC_NOT_CONFIGURED_PLATE.contains("ClientID"))
     }
 
     // ── доступность кнопок ──

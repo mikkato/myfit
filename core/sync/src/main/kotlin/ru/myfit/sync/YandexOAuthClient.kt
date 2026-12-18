@@ -21,16 +21,25 @@ data class PkcePending(val codeVerifier: String, val state: String, val startedA
  * (research §1). form-urlencoded собирается вручную (паттерн проекта), JSON —
  * org.json. Транспорт — общий [DiskTransport] (host-тесты подставляют фейк).
  */
+/**
+ * Клиент Яндекса. clientId — поставщик, а не константа (правка 18.12): значение
+ * может прийти из настроек приложения (ввёл свой OAuth-клиент), иначе —
+ * BuildConfig.YANDEX_CLIENT_ID (§3). Провайдер дёргается на каждый запрос,
+ * поэтому смена клиента в UI действует сразу.
+ */
 class YandexOAuthClient(
     private val transport: DiskTransport,
-    private val clientId: String, // из BuildConfig.YANDEX_CLIENT_ID (§3)
+    private val clientId: () -> String,
     private val nowMs: () -> Long = System::currentTimeMillis,
 ) {
+    constructor(transport: DiskTransport, clientId: String,
+                nowMs: () -> Long = System::currentTimeMillis) :
+        this(transport, { clientId }, nowMs)
 
     /** GET https://oauth.yandex.ru/authorize — открывается ACTION_VIEW (S-2). */
     fun buildAuthUrl(pending: PkcePending, deviceId: String, deviceName: String): String =
         "$AUTHORIZE_URL?response_type=code" +
-            "&client_id=" + enc(clientId) +
+            "&client_id=" + enc(clientId()) +
             "&redirect_uri=" + enc(REDIRECT_URI) +
             "&state=" + enc(pending.state) +
             "&code_challenge=" + enc(Pkce.codeChallenge(pending.codeVerifier)) +
@@ -51,7 +60,7 @@ class YandexOAuthClient(
             body = formBody(
                 "grant_type" to "authorization_code",
                 "code" to code,
-                "client_id" to clientId,
+                "client_id" to clientId(),
                 "code_verifier" to codeVerifier,
             ),
         )
@@ -71,7 +80,7 @@ class YandexOAuthClient(
             body = formBody(
                 "grant_type" to "refresh_token",
                 "refresh_token" to refreshToken,
-                "client_id" to clientId,
+                "client_id" to clientId(),
             ),
         )
         return parseTokenResponse(response, "Сессия Яндекса истекла — нужен повторный вход")
@@ -89,7 +98,7 @@ class YandexOAuthClient(
                 headers = FORM_HEADERS,
                 body = formBody(
                     "access_token" to accessToken,
-                    "client_id" to clientId,
+                    "client_id" to clientId(),
                 ),
             )
         }.getOrNull()
