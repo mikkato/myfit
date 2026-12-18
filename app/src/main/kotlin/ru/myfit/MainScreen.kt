@@ -2120,7 +2120,7 @@ fun MainScreen(
                         syncWaiting -> SyncAuthState.WaitingCode
                         else -> SyncAuthState.NotLoggedIn
                     },
-                    buildClientIdSet = BuildConfig.YANDEX_CLIENT_ID.isNotBlank(),
+                    clientIdMasked = container.syncClientIdStore.masked(),
                     onSaveClient = { cid ->
                         // Смена клиента инвалидирует старый граф: токены и
                         // незавершённый PKCE принадлежат прежнему клиенту.

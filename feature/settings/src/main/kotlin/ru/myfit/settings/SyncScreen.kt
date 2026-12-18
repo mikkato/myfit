@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -121,6 +123,10 @@ const val SYNC_TOKEN_LINK_TEXT = "Как получить токен? Откры
 const val SYNC_TOKEN_LINK_UNAVAILABLE =
     "Не удалось открыть браузер — откройте oauth.yandex.ru/client/new вручную."
 
+// Правка 18.12: единственный redirect URI приложения — его пользователь
+// вставляет в настройках OAuth-приложения Яндекса (мастер шага 2 копирует).
+const val SYNC_REDIRECT_URI = "myfit://oauth"
+
 /** Видимые секции панели (чистая логика — покрыта SyncScreenLogicTest). */
 enum class SyncSection {
     WARN_NOT_CONFIGURED,
@@ -218,6 +224,48 @@ fun syncPullDialogWarn(plan: SyncPullPlanUi): String? =
     if (!plan.newerRemote) SYNC_PULL_WARN_OLDER else null
 
 /**
+ * Строка шага мастера подключения (правка 18.12): крупный номер в кружке +
+ * текст шага + опциональное действие справа. Простая визуальная нумерация —
+ * «для чайников»: порядок читается без вдумчивого чтения.
+ */
+@Composable
+private fun StepRow(
+    number: String,
+    text: String,
+    action: @Composable (() -> Unit)? = null,
+) {
+    val palette = LocalMfPalette.current
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = androidx.compose.ui.Alignment.Top,
+        horizontalArrangement = Arrangement.spacedBy(MfSpace.s3),
+    ) {
+        Text(
+            number,
+            style = MfText.titleMedium,
+            color = Color(palette.primary),
+            modifier = Modifier
+                .size(MfSize.avatarIcon)
+                .clip(androidx.compose.foundation.shape.CircleShape)
+                .background(Color(palette.primaryContainer))
+                .padding(top = 2.dp),
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+        )
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(MfSpace.s1),
+        ) {
+            Text(
+                text,
+                style = MfText.bodyMedium,
+                color = Color(palette.onSurface),
+            )
+            action?.invoke()
+        }
+    }
+}
+
+/**
  * Панель «Синхронизация» (SYNC-DESIGN §5, S-12): чистый оверлей-контент —
  * состояния авторизации, вход/ожидание кода, ручной код (S-14), выгрузка,
  * диалог подтверждения pull (S-7), выход (S-10). Сеть, Intent'ы, репозитории —
@@ -256,10 +304,9 @@ fun SyncScreen(
     errorLine: String? = null,
     // Правка 13.12: висит незавершённый PKCE перевхода из LoggedIn (смена Диска).
     reloginPending: Boolean = false,
-    // Правка 18.12: ClientID, заданный в сборке (BuildConfig) — подсказка в UI;
-    // onSaveClient — сохранение пользовательского ClientID (пустая строка =
-    // сброс к сборочному). Оба необязательны: тесты/хосты без них не видят поля.
-    buildClientIdSet: Boolean = false,
+// Правка 18.12: ClientID, введённый пользователем, в виде маски («…abc123»);
+// null — клиент не настроен (мастер показывает пошаговую инструкцию).
+    clientIdMasked: String? = null,
     onSaveClient: ((String) -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
@@ -268,6 +315,8 @@ fun SyncScreen(
     var manualCode by rememberSaveable { mutableStateOf("") }
     var clientIdInput by rememberSaveable { mutableStateOf("") }
     var clientIdSaved by rememberSaveable { mutableStateOf(false) }
+    var uriCopied by rememberSaveable { mutableStateOf(false) }
+    var clientPageError by rememberSaveable { mutableStateOf(false) }
 
     Column(
         modifier = modifier
@@ -286,29 +335,85 @@ fun SyncScreen(
             MfWarnPlate(SYNC_WAITING_PLATE)
         }
 
-        // ── OAuth-клиент (правка владельца 18.12) ──────────────────────────
-        // Пользователь вводит ClientID своего приложения Яндекса прямо здесь;
-        // Client Secret не запрашивается — вход идёт по authorization code + PKCE,
-        // публичный клиент секрета не имеет. Пустое поле «Сохранить» = сброс к
-        // клиенту из сборки.
+        // ── OAuth-клиент: пошаговая инструкция (правка владельца 18.12) ─────
+        // «Идеально и для чайников»: шаги 1-2-3 крупными цифрами, кнопка
+        // открытия страницы Яндекса, копирование redirect URI в один тап,
+        // статус «клиент настроен» с маской. Client Secret не запрашивается —
+        // вход по authorization code + PKCE, публичный клиент секрета не имеет.
         if (onSaveClient != null) {
-            FormSection(title = "OAuth-клиент Яндекса") {
+            FormSection(title = "Подключение Яндекс.Диска") {
+                val ctx = LocalContext.current
+                val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
+                // Статус: клиент уже настроен — показываем маску и не просим
+                // вводить заново (поле — только для замены).
+                if (clientIdMasked != null) {
+                    Text(
+                        "✓ Клиент настроен (…${clientIdMasked.takeLast(6)}). " +
+                            "Можно нажимать «Войти в Yandex.Disk» ниже.",
+                        style = MfText.bodyMedium,
+                        color = Color(palette.primary),
+                    )
+                } else {
+                    Text(
+                        "Подключение ещё не настроено. Выполните три шага ниже — " +
+                            "это один раз и меньше минуты.",
+                        style = MfText.bodyMedium,
+                        color = Color(palette.onSurface),
+                    )
+                }
+                StepRow("1", "Откройте страницу создания приложения Яндекса") {
+                    TextButton(
+                        onClick = {
+                            clientPageError = try {
+                                ctx.startActivity(
+                                    Intent(Intent.ACTION_VIEW, Uri.parse(SYNC_TOKEN_PAGE_URL)),
+                                )
+                                false
+                            } catch (_: ActivityNotFoundException) {
+                                true
+                            }
+                        },
+                        modifier = Modifier.heightIn(min = MfSize.hitMin),
+                    ) {
+                        Text("Открыть oauth.yandex.ru",
+                            color = Color(palette.link), maxLines = 1)
+                    }
+                }
+                if (clientPageError) {
+                    Text(
+                        SYNC_TOKEN_LINK_UNAVAILABLE,
+                        style = MfText.bodySmall,
+                        color = Color(palette.onSurfaceVariant),
+                    )
+                }
+                StepRow("2", "Внизу страницы, в поле «Допустимые redirect URI», " +
+                        "вставьте это значение:") {
+                    OutlinedButton(
+                        onClick = {
+                            clipboard.setText(androidx.compose.ui.text.AnnotatedString(SYNC_REDIRECT_URI))
+                            uriCopied = true
+                        },
+                        modifier = Modifier.heightIn(min = MfSize.btnHit),
+                    ) {
+                        Text(if (uriCopied) "Скопировано ✓" else SYNC_REDIRECT_URI,
+                            maxLines = 1)
+                    }
+                }
                 Text(
-                    if (buildClientIdSet) {
-                        "Клиент из сборки задан. Введите свой ClientID, чтобы " +
-                            "использовать своё приложение Яндекса."
-                    } else {
-                        "Введите ClientID приложения с oauth.yandex.ru/client/new. " +
-                            "В поле «Допустимые redirect URI» укажите ровно: myfit://oauth"
-                    },
+                    "Там же включите доступ «Яндекс.Диск: изменение и создание " +
+                        "файлов» и нажмите «Создать приложение».",
                     style = MfText.bodySmall,
                     color = Color(palette.onSurfaceVariant),
                 )
+                StepRow("3", "Скопируйте «Идентификатор приложения (ClientID)» " +
+                        "со страницы и вставьте сюда:") {
+                }
                 OutlinedTextField(
                     value = clientIdInput,
-                    onValueChange = { clientIdInput = it.trim() },
-                    label = { Text("ClientID") },
+                    onValueChange = { clientIdInput = it.filter { c -> !c.isWhitespace() } },
+                    label = { Text("ClientID — длинный набор букв и цифр") },
                     singleLine = true,
+                    placeholder = { Text("например: 12345abc6789de0f…") },
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = MfSize.inputHit),
@@ -319,18 +424,24 @@ fun SyncScreen(
                         clientIdSaved = true
                         clientIdInput = ""
                     },
-                    enabled = clientIdInput.isNotBlank(),
+                    enabled = clientIdInput.length >= 10,
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = MfSize.btnHit),
                 ) { Text("Сохранить ClientID") }
                 if (clientIdSaved) {
                     Text(
-                        "ClientID сохранён. Выполните вход заново.",
-                        style = MfText.bodySmall,
+                        "✓ Готово. Нажмите «Войти в Yandex.Disk» ниже и " +
+                            "разрешите доступ в браузере.",
+                        style = MfText.bodyMedium,
                         color = Color(palette.primary),
                     )
                 }
+                Text(
+                    "Client Secret вводить не нужно — программе он не требуется.",
+                    style = MfText.bodySmall,
+                    color = Color(palette.onSurfaceVariant),
+                )
             }
         }
 
