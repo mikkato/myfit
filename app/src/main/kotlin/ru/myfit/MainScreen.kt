@@ -968,7 +968,40 @@ fun MainScreen(
         }
     }
 
-    // Возврат OAuth-редиректа (myfit://oauth?code&state, §5.2): обмен кода на токены.
+    /**
+     * Правка владельца 19.12 — главный путь: вставленный готовый токен.
+     * Проверка «боевым» GET папки приложения (verify_token Яндекса мёртв):
+     * принят → сохраняем как external-токен и чистим незавершённый PKCE;
+     * отказ → русская ошибка, старое состояние не трогаем.
+     */
+    fun syncApplyToken(token: String) {
+        if (token.isBlank()) return
+        syncBusy = true
+        syncError = null
+        scope.launch {
+            val outcome = withContext(Dispatchers.IO) {
+                runCatching {
+                    ru.myfit.sync.DiskApi.probeToken(container.syncTransport, token)
+                        ?.let { error(it) } // русская строка → SyncDiskException
+                    container.syncTokens.saveExternalToken(token)
+                    // OAuth-граф с другим токеном больше не нужен.
+                    container.syncTokens.clearPkcePending()
+                }
+            }
+            syncBusy = false
+            if (outcome.isFailure) {
+                syncError = outcome.exceptionOrNull()?.message
+                    ?: "Токен не подошёл. Проверьте и повторите."
+            }
+            syncRefreshState()
+        }
+    }
+
+    // Возврат OAuth-редиректа (myfit://oauth, §5.2): две формы.
+    // a) code&state — классика PKCE: обмен кода на токены;
+    // b) implicit (#access_token=…) — токен из адресной строки приходит сам,
+    //    принимаем его тем же путём, что вставку вручную (правка 19.12: без
+    //    этой ветки «Разрешить» в браузере выглядел как «авторизация не работает»).
     LaunchedEffect(Unit) {
         container.oauthRedirectUri.collect { uriStr ->
             if (uriStr == null) return@collect
@@ -978,6 +1011,15 @@ fun MainScreen(
             val code = uri.getQueryParameter("code")
             val state = uri.getQueryParameter("state")
             val error = uri.getQueryParameter("error")
+            val implicitToken = uri.fragment
+                ?.split('&')
+                ?.firstOrNull { it.startsWith("access_token=") }
+                ?.removePrefix("access_token=")
+                ?.takeIf { it.isNotBlank() }
+            if (implicitToken != null) {
+                syncApplyToken(implicitToken)
+                return@collect
+            }
             syncBusy = true
             syncError = null
             val outcome = withContext(Dispatchers.IO) {
@@ -1036,35 +1078,6 @@ fun MainScreen(
             if (outcome.isFailure) {
                 syncError = outcome.exceptionOrNull()?.message
                     ?: "Код не подошёл. Проверьте и повторите."
-            }
-            syncRefreshState()
-        }
-    }
-
-    /**
-     * Правка владельца 19.12 — главный путь: вставленный готовый токен.
-     * Проверка «боевым» GET папки приложения (verify_token Яндекса мёртв):
-     * принят → сохраняем как external-токен и чистим незавершённый PKCE;
-     * отказ → русская ошибка, старое состояние не трогаем.
-     */
-    fun syncApplyToken(token: String) {
-        if (token.isBlank()) return
-        syncBusy = true
-        syncError = null
-        scope.launch {
-            val outcome = withContext(Dispatchers.IO) {
-                runCatching {
-                    ru.myfit.sync.DiskApi.probeToken(container.syncTransport, token)
-                        ?.let { error(it) } // русская строка → SyncDiskException
-                    container.syncTokens.saveExternalToken(token)
-                    // OAuth-граф с другим токеном больше не нужен.
-                    container.syncTokens.clearPkcePending()
-                }
-            }
-            syncBusy = false
-            if (outcome.isFailure) {
-                syncError = outcome.exceptionOrNull()?.message
-                    ?: "Токен не подошёл. Проверьте и повторите."
             }
             syncRefreshState()
         }
@@ -3086,30 +3099,36 @@ private fun ScanFabNavigationBar(
             Tab.entries.forEachIndexed { index, item ->
                 // Правка владельца 19.12: кнопка «Huawei Health» — строго левее
                 // «Настроек» (табы §3.0 FROZEN не трогаем: это кнопка-оверлей,
-                // не четвёртый таб). Хит 48, глиф 27 на стеклянной плашке,
-                // тот же визуал, что у соседних табов.
+                // не четвёртый таб). Тот же NavigationBarItem, что у табов:
+                // подпись «Huawei Health», глиф 27 на плашке 40, пилюля при
+                // активном оверлее — все размеры и оси совпадают с соседями.
                 if (index == Tab.SETTINGS.ordinal) {
-                    IconButton(
+                    NavigationBarItem(
+                        selected = huaweiActive,
                         onClick = onOpenHuawei,
-                        modifier = Modifier.size(MfSize.hitMin),
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(40.dp)
-                                .glassIconPlaque(plaque = 40.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            MfGlyph(
-                                glyph = MfGlyph.watch,
-                                desc = "Huawei Health",
-                                size = MfSize.tabIcon,
-                                tint = Color(
-                                    if (huaweiActive) palette.onSecondaryContainer
-                                    else palette.onSurfaceVariant,
-                                ),
-                            )
-                        }
-                    }
+                        icon = {
+                            Box(
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .glassIconPlaque(plaque = 40.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                MfGlyph(
+                                    glyph = MfGlyph.watch,
+                                    desc = "Huawei Health",
+                                    size = MfSize.tabIcon,
+                                    tint = Color(
+                                        if (huaweiActive) palette.onSecondaryContainer
+                                        else palette.onSurfaceVariant,
+                                    ),
+                                )
+                            }
+                        },
+                        label = {
+                            Text("Huawei Health", maxLines = 1,
+                                overflow = TextOverflow.Ellipsis, softWrap = false)
+                        },
+                    )
                 }
                 NavigationBarItem(
                     selected = tab == index,
