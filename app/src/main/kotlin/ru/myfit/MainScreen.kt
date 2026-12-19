@@ -1629,6 +1629,7 @@ fun MainScreen(
                 analogsError = null
             }, title = "Граммовка") {
                 ProductCardSheet(
+                    modifier = Modifier.weight(1f),
                     name = product.name,
                     brand = product.brand,
                     nutriments = product.nutriments,
@@ -1709,6 +1710,9 @@ fun MainScreen(
                 }
                 if (analogsShown && analogsError == null && !analogsBusy) {
                     AnalogsSheet(
+                        // Рой 19.12: без веса scroll-карточка выше съедала всю
+                        // высоту оверлея — список аналогов рендерился нулевым.
+                        modifier = Modifier.weight(1f),
                         currentName = product.name,
                         currentKcal = product.nutriments.kcal100g,
                         currentProtein = product.nutriments.protein100g,
@@ -2671,6 +2675,7 @@ fun MainScreen(
         if (overlays.rationOpen) {
             MfOverlayScreen(onClose = { overlays.rationOpen = false }, title = "Дневной рацион") {
                 RationOverlay(
+                    modifier = Modifier.weight(1f),
                     dayEntries = rationEntries,
                     totals = totals,
                     onEditGrams = { id, newGrams ->

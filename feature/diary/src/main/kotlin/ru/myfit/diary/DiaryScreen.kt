@@ -968,7 +968,8 @@ private fun MealCard(
         if (kcal != null) {
             Text(
                 DiaryScreenLogic.mealKcalLabel(kcal),
-                style = MfText.labelMedium,
+                // Рой 19.12: табельные цифры для КБЖУ (принцип 10/FD-8).
+                style = MfText.labelMedium.merge(ru.myfit.ui.MfType.tabularNums),
                 color = Color(palette.onSurfaceVariant),
             )
         }

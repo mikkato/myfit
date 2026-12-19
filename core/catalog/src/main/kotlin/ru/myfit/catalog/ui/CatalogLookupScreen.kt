@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -124,7 +125,11 @@ fun CatalogLookupScreen(
             }
         }
         if (missCode != null) {
+            // Рой 19.12: weight(1f) — ветка получает остаток высоты оверлея,
+            // иначе verticalScroll внутри MissScreen меряется бесконечностью
+            // (scroll range = 0) и кнопки MISS уезжают за край.
             MissScreen(
+                modifier = Modifier.weight(1f),
                 code = missCode,
                 consecutiveMisses = consecutiveMisses,
                 isOffline = isOffline,
@@ -146,8 +151,12 @@ fun CatalogLookupScreen(
                 },
             )
         } else {
-            LazyColumn(modifier = Modifier.fillMaxWidth()) {
-                items(results, key = { "${it.source}:${it.gtin ?: it.name}" }) { p ->
+            // Рой 19.12: weight(1f) — список берёт остаток высоты оверлея и
+            // скроллится (без веса Column-хост мерял его бесконечностью:
+            // видны были первые строки, хвост выдачи недостижим). Ключ строки
+            // с индексом — дубли имён в recent не роняют LazyColumn.
+            LazyColumn(modifier = Modifier.fillMaxWidth().weight(1f)) {
+                itemsIndexed(results, key = { i, p -> "$i:${p.source}:${p.gtin ?: p.name}" }) { _, p ->
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -169,6 +178,10 @@ fun CatalogLookupScreen(
                                 "${p.nutriments.kcal100g.toInt()} ккал/100 г",
                                 style = MfText.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                // Рой 19.12: при крупном шрифте строка не должна
+                                // переноситься и раздувать row.
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
                     }

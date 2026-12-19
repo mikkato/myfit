@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -62,7 +63,15 @@ fun ProductCardSheet(
             .verticalScroll(rememberScrollState())
             .padding(horizontal = MfSpace.s4, vertical = MfSpace.s3),
     ) {
-        Text(name, style = MfText.titleMedium, textAlign = TextAlign.Start)
+        // Рой 19.12: имя до 2 строк с «…» — 40+-символьные названия ВкусВилл
+        // не сдвигают слайдер и кнопки за складку экрана.
+        Text(
+            name,
+            style = MfText.titleMedium,
+            textAlign = TextAlign.Start,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
         if (!brand.isNullOrBlank()) {
             Text(
                 brand, style = MfText.bodySmall,
@@ -79,6 +88,8 @@ fun ProductCardSheet(
         )
         // Чипы-дельты ±10/25/50/100 (UI-док §2.4).
         Row(
+            // Рой 19.12: завершающий Spacer(s2) — последний чип не прижимается
+            // к краю вьюпорта (читается как переполнение, а не как скролл).
             modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(MfSpace.s2),
         ) {
@@ -90,6 +101,7 @@ fun ProductCardSheet(
                     modifier = Modifier.heightIn(min = MfSize.hitMin),
                 )
             }
+            Spacer(Modifier.width(MfSpace.s2))
         }
         if (portion != null) {
             Spacer(Modifier.height(MfSpace.s2))
@@ -99,7 +111,7 @@ fun ProductCardSheet(
                     // Аудит-рой 17.12: weight — кнопки делят ширину, текст не
                     // сплющивается в «лесенку» на узких экранах.
                     modifier = Modifier.weight(1f).heightIn(min = MfSize.btnHit),
-                ) { Text("Порция +${portion.toInt()} г", maxLines = 1) }
+                ) { Text("Порция +${portion.toInt()} г", maxLines = 1, overflow = TextOverflow.Ellipsis) }
                 OutlinedButton(
                     onClick = { onGramsChange(portion.toInt().coerceAtMost(500)) },
                     modifier = Modifier.weight(1f).heightIn(min = MfSize.btnHit),

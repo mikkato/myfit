@@ -1,5 +1,6 @@
 package ru.myfit.diary
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -25,14 +26,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import ru.myfit.model.FoodEntry
 import ru.myfit.model.MealType
 import ru.myfit.nutrition.DayTotals
 import ru.myfit.ui.LocalMfPalette
+import ru.myfit.ui.MfRadius
 import ru.myfit.ui.MfSize
 import ru.myfit.ui.MfSpace
 import ru.myfit.ui.MfText
-import ru.myfit.ui.glassCard
 
 /**
  * Оверлей «Дневной рацион» (поправки владельца 17.12): список записей дня
@@ -83,7 +85,10 @@ fun RationOverlay(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .glassCard()
+                        // Рой 19.12: внутри оверлея glassCard — no-op (LocalMfInOverlay,
+                        // аудит 14.12), поэтому строкам нужна явная подложка,
+                        // иначе записи сливаются с фоном листа без разделителей.
+                        .background(Color(palette.surfaceContainer), MfRadius.shapeMd)
                         .padding(MfSpace.s4),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(MfSpace.s3),
@@ -99,8 +104,9 @@ fun RationOverlay(
                         )
                     }
                     Text(
-                        "${DiaryScreenLogic.formatIntRu(totals.kcal.toInt())} ккал",
-                        style = MfText.titleMedium,
+                        "${DiaryScreenLogic.formatIntRu(totals.kcal.toInt())}" +
+                            "${DiaryScreenLogic.NBSP}ккал",
+                        style = MfText.numberTable,
                     )
                 }
             }
@@ -145,7 +151,9 @@ private fun RationEntryRow(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .glassCard()
+            // Рой 19.12: glassCard в оверлее — no-op; строкам записей нужна
+            // непрозрачная подложка, иначе «каша» без разделения.
+            .background(Color(palette.surfaceContainer), MfRadius.shapeMd)
             .padding(horizontal = MfSpace.s4, vertical = MfSpace.s2),
         verticalArrangement = Arrangement.spacedBy(MfSpace.s1),
     ) {
@@ -169,13 +177,38 @@ private fun RationEntryRow(
                     entry.productName,
                     style = MfText.titleSmall,
                     maxLines = 2,
+                    // Рой 19.12: длинное имя — многоточие, а не рубка посреди слова.
+                    overflow = TextOverflow.Ellipsis,
                 )
-                Text(
-                    "${DiaryScreenLogic.formatIntRu(entry.grams.toInt())} г · " +
-                        "${DiaryScreenLogic.formatIntRu(entry.kcal.toInt())} ккал",
-                    style = MfText.bodySmall,
-                    color = Color(palette.onSurfaceVariant),
-                )
+                // Рой 19.12: граммы слева, ккал у правого края — колонка чисел
+                // вместо «лесенки»; табельные цифры (принцип 10/FD-8) + NBSP.
+                Row(modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        "${DiaryScreenLogic.formatIntRu(entry.grams.toInt())}" +
+                            "${DiaryScreenLogic.NBSP}г",
+                        style = MfText.numberSmall,
+                        color = Color(palette.onSurfaceVariant),
+                        maxLines = 1,
+                    )
+                    Spacer(Modifier.weight(1f))
+                    Text(
+                        "${DiaryScreenLogic.formatIntRu(entry.kcal.toInt())}" +
+                            "${DiaryScreenLogic.NBSP}ккал",
+                        style = MfText.numberSmall,
+                        color = Color(palette.onSurfaceVariant),
+                        maxLines = 1,
+                    )
+                }
+            }
+            // Рой 19.12: явный аффорданс правки (тап по строке тоже работает).
+            TextButton(
+                onClick = {
+                    text = entry.grams.toInt().toString()
+                    editing = !editing
+                },
+                modifier = Modifier.heightIn(min = MfSize.btnHit),
+            ) {
+                Text("Изменить", color = Color(palette.primary))
             }
             TextButton(
                 onClick = onDelete,
