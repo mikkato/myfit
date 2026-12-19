@@ -18,15 +18,22 @@ data class RectF(val x: Float, val y: Float, val w: Float, val h: Float)
 /** Сегмент стека в значениях ряда (не в пикселях — пикселит вызывающий слой). */
 data class StackSegment(val index: Int, val from: Double, val to: Double, val hatched: Boolean)
 
-class ChartGeometry(val slotCount: Int, val widthPx: Float, val heightPx: Float) {
+class ChartGeometry(
+    val slotCount: Int,
+    val widthPx: Float,
+    val heightPx: Float,
+    /** Отступ рисования от кромок (правка 19.12, D4): крайние бары целиком в холсте. */
+    val insetPx: Float = 0f,
+) {
+    private val drawWidth: Float = (widthPx - 2f * insetPx).coerceAtLeast(1f)
 
-    /** Шаг между центрами соседних слотов (формула WeightScreen:188). */
-    val slotWidth: Float = if (slotCount > 1) widthPx / (slotCount - 1) else widthPx
+    /** Шаг между центрами соседних слотов (формула WeightScreen:188, в inset-рамке). */
+    val slotWidth: Float = if (slotCount > 1) drawWidth / (slotCount - 1) else drawWidth
 
     /** Центр слота i (x). */
     fun slotX(index: Int): Float = when {
         slotCount <= 1 -> widthPx / 2f
-        else -> widthPx * index / (slotCount - 1)
+        else -> insetPx + drawWidth * index / (slotCount - 1)
     }
 
     /** Доля по высоте -> y в пикселях (0 = низ, 1 = верх; зеркало fraction). */

@@ -65,12 +65,15 @@ object ChartLayout {
         val stack = spec.kind == ChartKind.STACKED_BAR
         val barSeries = when {
             stack -> spec.series.filter { it.stackGroup != null }
-            spec.kind == ChartKind.BAR -> spec.series.take(1)
+            // Правка 19.12: явные bar-серии (иначе — первая, обратная совместимость);
+            // скрытие бара тумблером не должно превращать MA7 в столбцы.
+            spec.kind == ChartKind.BAR ->
+                spec.series.filter { it.bar }.ifEmpty { spec.series.take(1) }
             else -> emptyList()
         }
         val lineSeries = when {
             stack -> spec.series.filter { it.stackGroup == null }
-            spec.kind == ChartKind.BAR -> spec.series.drop(1)
+            spec.kind == ChartKind.BAR -> spec.series.filter { it !in barSeries }
             else -> spec.series
         }
         val stackTotals: Map<String, Double> =

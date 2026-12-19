@@ -463,6 +463,10 @@ internal fun toolLabelRu(name: String): String = when (name) {
     "mf_steps" -> "Шаги за дни"
     "mf_product_search" -> "Поиск товара"
     "mf_recipe_calories_remaining" -> "Рецепты под остаток ккал"
+    "mf_sleep" -> "Сон за дни"
+    "mf_weight" -> "Вес"
+    "mf_vitals" -> "Витальные"
+    "mf_diary_range" -> "Дневник за период"
     else -> name
 }
 

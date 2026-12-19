@@ -26,6 +26,7 @@ data class ChartSeries(
     val points: List<ChartPoint>,
     val style: SeriesStyle,
     val dashed: Boolean = false,          // EMA/ghost — пунктир [8f, 6f] (WeightScreen-манера)
+    val bar: Boolean = false,             // BAR-режим: явная серия-столбец (иначе — первая)
     val showDots: Boolean = false,        // точки r=3dp на линии (вес)
     val stackGroup: String? = null,       // ключ стек-группы для STACKED_BAR (стадии сна)
 )
@@ -33,8 +34,17 @@ data class ChartSeries(
 /** Warn-аннотация (день + необязательная подпись; день из [ChartPoint.day]). */
 data class PointMarker(val day: String, val label: String?)
 
-/** Элемент текстовой легенды (доступность: линии различимы и текстом, §8.7). */
-data class LegendEntry(val label: String, val style: SeriesStyle, val dashed: Boolean)
+/**
+ * Элемент текстовой легенды (доступность: линии различимы и текстом, §8.7).
+ * [seriesId] — привязка к серии (правка владельца 19.12 «привязывай к
+ * легенде»); специальное значение "goal" — строка горизонтали цели.
+ */
+data class LegendEntry(
+    val label: String,
+    val style: SeriesStyle,
+    val dashed: Boolean,
+    val seriesId: String = "",
+)
 
 /**
  * Полная спецификация одного графика. Окно [fromDay..toDay] включительно,
@@ -53,4 +63,19 @@ data class ChartSpec(
     val legend: List<LegendEntry> = emptyList(),
     val emptyText: String,                // русское пустое состояние (всегда непустая строка)
     val semanticsLabel: String,           // contentDescription («График шагов»)
-)
+) {
+    /**
+     * Спецификация с выключенными тумблерами легенды сериями (правка 19.12):
+     * скрытые id убирают серии; "goal" в hidden снимает горизонталь цели;
+     * легенда фильтруется по тем же id.
+     */
+    fun withoutHidden(hidden: Set<String>): ChartSpec {
+        if (hidden.isEmpty()) return this
+        val hideGoal = "goal" in hidden
+        return copy(
+            series = series.filter { it.id !in hidden },
+            goalValue = if (hideGoal) null else goalValue,
+            legend = legend.filter { it.seriesId !in hidden },
+        )
+    }
+}

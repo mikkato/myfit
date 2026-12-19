@@ -69,6 +69,12 @@ class MyFitToolRegistry(
     private val trends: TrendRepository,
     private val gateway: SqlGateway,
     private val recipes: (suspend (query: String, kcalRemaining: Int) -> String)? = null,
+    // Правка владельца 19.12: ассистент читает данные здоровья из БД программы
+    // (включая импорт/облако Huawei Health — те же таблицы). null — не
+    // подключено (инструмент честно вернёт unavailable).
+    private val sleep: ru.myfit.data.SleepRepository? = null,
+    private val weight: ru.myfit.data.WeightRepository? = null,
+    private val vitals: ru.myfit.data.VitalsRepository? = null,
     private val today: () -> String = { DayBoundary.dayKeyString(LocalDateTime.now()) },
 ) : ChatToolSource {
 
@@ -112,6 +118,32 @@ class MyFitToolRegistry(
             ),
             required = listOf("query"),
         ))
+        put(function(TOOL_SLEEP,
+            "Сон за последние дни (sleep_daily, включая Huawei Health): длительность, " +
+                "фазы (глубокий/лёгкий/REM/бодрство), отбой и подъём, источник данных.",
+            props(
+                "days" to numberProp("сколько последних дней, 1..30, по умолчанию 7"),
+            )))
+        put(function(TOOL_WEIGHT,
+            "Вес (weight_log, включая Huawei Health): последний замер, цель по весу, " +
+                "динамика за период, средний темп изменения.",
+            props(
+                "days" to numberProp("сколько последних дней истории, 1..365, по умолчанию 30"),
+            )))
+        put(function(TOOL_VITALS,
+            "Витальные за дни (vitals_daily, включая Huawei Health): пульс покоя, HRV, " +
+                "SpO2, процент жира, VO2max.",
+            props(
+                "days" to numberProp("сколько последних дней, 1..90, по умолчанию 14"),
+            )))
+        put(function(TOOL_DIARY_RANGE,
+            "Дневник питания за период with по to_day: КБЖУ по дням, суммы, сравнение с нормой ккал.",
+            props(
+                "from_day" to stringProp("дата 'YYYY-MM-DD' начала"),
+                "to_day" to stringProp("дата 'YYYY-MM-DD' конца; пусто — сегодня"),
+            ),
+            required = listOf("from_day"),
+        ))
         put(function(TOOL_RECIPE_REMAINING,
             "Подобрать рецепты ВкусВилла под остаток ккал дня (vkusvill_recipes). " +
                 "Если сервис недоступен — вернёт status unavailable.",
@@ -132,6 +164,10 @@ class MyFitToolRegistry(
                 TOOL_NORMS -> norms(args)
                 TOOL_STEPS -> steps(args)
                 TOOL_PRODUCT_SEARCH -> productSearch(args)
+                TOOL_SLEEP -> sleepTool(args)
+                TOOL_WEIGHT -> weightTool(args)
+                TOOL_VITALS -> vitalsTool(args)
+                TOOL_DIARY_RANGE -> diaryRangeTool(args)
                 TOOL_RECIPE_REMAINING -> recipeRemaining(args)
                 else -> errorJson("Инструмент «$name» неизвестен.")
             }
@@ -289,6 +325,145 @@ class MyFitToolRegistry(
         )
     }
 
+    /** Окно «последние N дней» с корректным зажимом. */
+    private fun recentWindow(days: Int, maxDays: Int, defaultDays: Int): Pair<String, String>? {
+        val d = (if (days <= 0) defaultDays else days).coerceIn(1, maxDays)
+        val todayKey = dayOrNull(today()) ?: return null
+        return todayKey.minusDays((d - 1).toLong()).toString() to todayKey.toString()
+    }
+
+    private fun unavailable(what: String): String = jsonOf(
+        "status" to JsonLite.str("unavailable"),
+        "note" to JsonLite.str("Данные $what не подключены — импортируйте архив " +
+            "Huawei Health или включите синхронизацию здоровья."),
+    )
+
+    private fun sleepTool(args: Map<String, Any?>): String {
+        val repo = sleep ?: return unavailable("сна")
+        val (fromKey, toKey) = recentWindow(
+            (args["days"] as? Number)?.toInt() ?: -1, MAX_HEALTH_DAYS, DEFAULT_HEALTH_DAYS,
+        ) ?: return errorJson(BAD_DAY)
+        val rows = repo.range(fromKey, toKey)
+        val avg = if (rows.isEmpty()) 0 else rows.sumOf { it.durationMin } / rows.size
+        return jsonOf(
+            "from" to JsonLite.str(fromKey),
+            "to" to JsonLite.str(toKey),
+            "average_duration_min" to avg,
+            "note" to JsonLite.str(
+                if (rows.isEmpty()) "Данных о сне за период нет."
+                else "Средняя длительность ${avg / 60} ч ${avg % 60} мин (${rows.size} дн. с данными).",
+            ),
+            "days" to JsonLite.arr(rows.takeLast(MAX_ENTRIES_IN_ANSWER).map { row ->
+                jsonOf(
+                    "day" to JsonLite.str(row.day),
+                    "duration_min" to row.durationMin,
+                    "deep_min" to (row.deepMin?.let { "$it" } ?: "null"),
+                    "light_min" to (row.lightMin?.let { "$it" } ?: "null"),
+                    "rem_min" to (row.remMin?.let { "$it" } ?: "null"),
+                    "awake_min" to (row.awakeMin?.let { "$it" } ?: "null"),
+                    "bed_time" to (row.bedTime?.let { JsonLite.str(it) } ?: "null"),
+                    "wake_time" to (row.wakeTime?.let { JsonLite.str(it) } ?: "null"),
+                    "source" to JsonLite.str(row.source),
+                )
+            }),
+        )
+    }
+
+    private fun weightTool(args: Map<String, Any?>): String {
+        val repo = weight ?: return unavailable("веса")
+        val days = ((args["days"] as? Number)?.toInt() ?: DEFAULT_WEIGHT_DAYS).coerceIn(1, MAX_WEIGHT_DAYS)
+        val todayKey = dayOrNull(today()) ?: return errorJson(BAD_DAY)
+        val fromKey = todayKey.minusDays((days - 1).toLong()).toString()
+        val rows = repo.all().filter { it.day >= fromKey && it.day <= todayKey.toString() }
+        val latest = repo.latest()
+        val goal = repo.goalWeightKg()
+        val delta = if (rows.size >= 2) rows.last().weightKg - rows.first().weightKg else null
+        return jsonOf(
+            "latest_kg" to (latest?.let { num(it.weightKg) } ?: "null"),
+            "latest_day" to (latest?.let { JsonLite.str(it.day) } ?: "null"),
+            "goal_kg" to (goal?.let { num(it) } ?: "null"),
+            "period_delta_kg" to (delta?.let { num(it) } ?: "null"),
+            "note" to JsonLite.str(
+                if (latest == null) "Записей о весе нет."
+                else "Последний замер ${num(latest.weightKg)} кг (${latest.day})" +
+                    (goal?.let { ", цель ${num(it)} кг" } ?: "") +
+                    (delta?.let { ", за период ${if (it > 0) "+" else ""}${num(it)} кг" } ?: "") +
+                    ".",
+            ),
+            "days" to JsonLite.arr(rows.takeLast(MAX_ENTRIES_IN_ANSWER).map { row ->
+                jsonOf(
+                    "day" to JsonLite.str(row.day),
+                    "weight_kg" to num(row.weightKg),
+                    "source" to JsonLite.str(row.source),
+                )
+            }),
+        )
+    }
+
+    private fun vitalsTool(args: Map<String, Any?>): String {
+        val repo = vitals ?: return unavailable("витальных метрик")
+        val (fromKey, toKey) = recentWindow(
+            (args["days"] as? Number)?.toInt() ?: -1, MAX_HEALTH_DAYS, DEFAULT_VITALS_DAYS,
+        ) ?: return errorJson(BAD_DAY)
+        val rows = repo.range(fromKey, toKey)
+        return jsonOf(
+            "from" to JsonLite.str(fromKey),
+            "to" to JsonLite.str(toKey),
+            "note" to JsonLite.str(
+                if (rows.isEmpty()) "Витальных метрик за период нет."
+                else "Метрик за период: ${rows.size} дн.",
+            ),
+            "days" to JsonLite.arr(rows.takeLast(MAX_ENTRIES_IN_ANSWER).map { row ->
+                jsonOf(
+                    "day" to JsonLite.str(row.day),
+                    "resting_hr" to (row.restingHr?.let { "$it" } ?: "null"),
+                    "hrv_ms" to (row.hrvMs?.let { num(it) } ?: "null"),
+                    "spo2_avg" to (row.spo2Avg?.let { num(it) } ?: "null"),
+                    "body_fat_pct" to (row.bodyFatPct?.let { num(it) } ?: "null"),
+                    "vo2max" to (row.vo2Max?.let { num(it) } ?: "null"),
+                    "source" to JsonLite.str(row.source),
+                )
+            }),
+        )
+    }
+
+    private fun diaryRangeTool(args: Map<String, Any?>): String {
+        val fromKey = dayOrNull((args["from_day"] as? String).orEmpty())
+            ?: return errorJson("Нужна дата начала from_day 'YYYY-MM-DD'.")
+        val toKey = (args["to_day"] as? String)?.trim().takeUnless { it.isNullOrEmpty() }
+            ?.let { dayOrNull(it) } ?: dayOrNull(today()) ?: return errorJson(BAD_DAY)
+        if (toKey < fromKey) return errorJson("Дата конца раньше даты начала.")
+        val rows = trends.nutritionRange(fromKey.toString(), toKey.toString())
+        val norms = trends.normTargetsRange(fromKey.toString(), toKey.toString())
+        val totalKcal = rows.sumOf { it.kcal }
+        val overDays = rows.count { row ->
+            val norm = norms[row.day]
+            norm != null && row.kcal > norm
+        }
+        return jsonOf(
+            "from" to JsonLite.str(fromKey.toString()),
+            "to" to JsonLite.str(toKey.toString()),
+            "total_kcal" to num(totalKcal),
+            "days_with_entries" to rows.size,
+            "days_over_norm" to overDays,
+            "note" to JsonLite.str(
+                if (rows.isEmpty()) "Записей дневника за период нет."
+                else "Всего ${num(totalKcal)} ккал за ${rows.size} дн. с записями; " +
+                    "норма превышена в ${overDays} дн.",
+            ),
+            "days" to JsonLite.arr(rows.takeLast(MAX_ENTRIES_IN_ANSWER).map { row ->
+                jsonOf(
+                    "day" to JsonLite.str(row.day),
+                    "kcal" to num(row.kcal),
+                    "protein_g" to num(row.proteinG),
+                    "fat_g" to num(row.fatG),
+                    "carb_g" to num(row.carbG),
+                    "norm_kcal" to (norms[row.day]?.let { num(it) } ?: "null"),
+                )
+            }),
+        )
+    }
+
     private fun productSearch(args: Map<String, Any?>): String {
         val query = (args["query"] as? String)?.trim().orEmpty()
         if (query.isEmpty()) return errorJson("Нужен текст поиска.")
@@ -435,11 +610,17 @@ class MyFitToolRegistry(
         const val TOOL_STEPS = "mf_steps"
         const val TOOL_PRODUCT_SEARCH = "mf_product_search"
         const val TOOL_RECIPE_REMAINING = "mf_recipe_calories_remaining"
+        // Правка владельца 19.12: чтение данных здоровья (Huawei в тех же таблицах).
+        const val TOOL_SLEEP = "mf_sleep"
+        const val TOOL_WEIGHT = "mf_weight"
+        const val TOOL_VITALS = "mf_vitals"
+        const val TOOL_DIARY_RANGE = "mf_diary_range"
 
         /** Все имена реестра (проверка «известен ли инструмент»). */
         val TOOL_NAMES = setOf(
             TOOL_DIARY_DAY, TOOL_DIARY_ADD, TOOL_NORMS, TOOL_STEPS,
             TOOL_PRODUCT_SEARCH, TOOL_RECIPE_REMAINING,
+            TOOL_SLEEP, TOOL_WEIGHT, TOOL_VITALS, TOOL_DIARY_RANGE,
         )
 
         private val MEAL_KEYS = MealType.entries.map { it.dbKey }
@@ -447,6 +628,12 @@ class MyFitToolRegistry(
         private const val MAX_GRAMS = 5_000.0
         private const val DEFAULT_STEP_DAYS = 7
         private const val MAX_STEP_DAYS = 30
+        // Правка 19.12: окна read-инструментов здоровья (сон/витальные/вес).
+        private const val DEFAULT_HEALTH_DAYS = 7
+        private const val DEFAULT_VITALS_DAYS = 14
+        private const val MAX_HEALTH_DAYS = 30
+        private const val DEFAULT_WEIGHT_DAYS = 30
+        private const val MAX_WEIGHT_DAYS = 365
         private const val DEFAULT_SEARCH_LIMIT = 10
         private const val VARIANTS_SLACK = 3
         private const val BAD_DAY = "Нужна дата в формате 'YYYY-MM-DD'."

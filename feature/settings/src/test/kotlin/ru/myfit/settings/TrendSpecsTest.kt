@@ -70,25 +70,44 @@ class TrendSpecsTest {
     // ── Шаги ──────────────────────────────────────────────────────────────────
 
     @Test
-    fun `steps spec splits goal hit and miss into two series with holes preserved`() {
+    fun `steps spec is one bar series with goal line and legend ids`() {
+        // Правка владельца 19.12 («график шагов — треш»): ОДНА бар-серия
+        // факта (раскраску «в цели/недобор» делает ChartLayout.barArgb),
+        // горизонталь цели, MA7 акцентом; легенда привязана к сериям id.
         val spec = TrendSpecs.stepsSpec(
             "2026-12-01", "2026-12-03",
             listOf(steps("2026-12-01", 9_000), steps("2026-12-03", 5_000)),
         )
         assertEquals(ChartKind.BAR, spec.kind)
         assertEquals(8_000.0, spec.goalValue!!, 1e-9)
-        val inGoal = spec.series.first { it.id == "steps_in_goal" }.points
-        val under = spec.series.first { it.id == "steps_under" }.points
-        // Плотный ряд binByDay: 3 дня; 2026-12-02 — дыра в обеих сериях.
-        assertEquals(3, inGoal.size)
-        assertEquals(9_000.0, inGoal[0].value!!, 1e-9)
-        assertNull(inGoal[1].value)
-        assertNull(inGoal[2].value)
-        assertEquals(5_000.0, under[2].value!!, 1e-9)
-        assertNull(under[0].value)
-        assertTrue(spec.series.any { it.id == "steps_ma7" })
+        val bars = spec.series.first { it.id == "steps" }
+        assertTrue(bars.bar)
+        // Плотный ряд binByDay: 3 дня; 2026-12-02 — дыра (null ≠ 0, C-4).
+        assertEquals(3, bars.points.size)
+        assertEquals(9_000.0, bars.points[0].value!!, 1e-9)
+        assertNull(bars.points[1].value)
+        assertEquals(5_000.0, bars.points[2].value!!, 1e-9)
+        assertTrue(spec.series.any { it.id == "steps_ma7" && !it.bar })
+        assertEquals(
+            setOf("steps", "goal", "steps_ma7"),
+            spec.legend.map { it.seriesId }.toSet(),
+        )
         assertEquals("График шагов", spec.semanticsLabel)
         assertTrue(spec.emptyText.isNotBlank())
+    }
+
+    @Test
+    fun `withoutHidden hides series and goal for legend toggles`() {
+        val spec = TrendSpecs.stepsSpec(
+            "2026-12-01", "2026-12-03",
+            listOf(steps("2026-12-01", 9_000)),
+        )
+        val hidden = spec.withoutHidden(setOf("steps_ma7", "goal"))
+        assertEquals(listOf("steps"), hidden.series.map { it.id })
+        assertNull(hidden.goalValue)
+        assertEquals(listOf("steps"), hidden.legend.map { it.seriesId })
+        // Пустой набор — тот же объект (remember-стабильность).
+        assertEquals(spec, spec.withoutHidden(emptySet()))
     }
 
     @Test

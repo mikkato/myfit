@@ -409,4 +409,105 @@ class MyFitToolRegistryTest {
         assertNull(parsed["z"])
         assertFalse(text.contains("\n"))
     }
+
+    // ── Правка владельца 19.12: read-инструменты данных здоровья ────────────
+
+    /** Реестр со всеми репозиториями здоровья на одном фейк-гейте. */
+    private inner class HealthFixture(today: String = day) {
+        val gateway = FakeGateway(
+            listOf(
+                Triple("FROM sleep_daily", listOf(
+                    listOf("2026-12-12", 420L, 90L, 250L, 80L, 15L, "23:30", "07:00", "zip"),
+                    listOf("2026-12-13", 380L, 70L, 220L, 70L, 20L, "00:10", "07:00", "hc"),
+                ), {}),
+                Triple("FROM weight_log ORDER BY created_at ASC", listOf(
+                    listOf(1L, "2026-12-01", 82.4, "zip", 1_000L),
+                    listOf(2L, "2026-12-13", 81.8, "manual", 2_000L),
+                ), {}),
+                Triple("FROM weight_log ORDER BY day DESC", listOf(
+                    listOf(2L, "2026-12-13", 81.8, "manual", 2_000L),
+                ), {}),
+                Triple("SELECT goal_weight_kg", listOf(listOf(78.0)), {}),
+                Triple("FROM vitals_daily", listOf(
+                    listOf("2026-12-13", 58, 62.0, 97.0, 21.5, 44.0, 178.0, "zip"),
+                ), {}),
+                Triple("FROM food_entries", listOf(
+                    listOf("2026-12-12", 2450.0, 130.0, 90.0, 260.0),
+                    listOf("2026-12-13", 1980.0, 110.0, 60.0, 220.0),
+                ), {}),
+                Triple("FROM norms_daily", listOf(
+                    listOf("2026-12-12", 2200.0),
+                    listOf("2026-12-13", 2200.0),
+                ), {}),
+            ),
+        )
+        val registry = MyFitToolRegistry(
+            diary = DiaryRepository(gateway),
+            profiles = ProfileRepository(gateway.asDataGateway),
+            trends = TrendRepository(gateway.asDataGateway),
+            gateway = gateway,
+            today = { today },
+            sleep = ru.myfit.data.SleepRepository(gateway.asDataGateway),
+            weight = ru.myfit.data.WeightRepository(gateway.asDataGateway),
+            vitals = ru.myfit.data.VitalsRepository(gateway.asDataGateway),
+        )
+    }
+
+    @Test
+    fun `mf_sleep отдаёт фазы и среднее`() = runBlocking {
+        val f = HealthFixture()
+        val out = json(f.registry.execute("mf_sleep", """{"days": 7}"""))
+        assertEquals(400L, (out["average_duration_min"] as Number).toLong())
+        @Suppress("UNCHECKED_CAST")
+        val days = out["days"] as List<*>
+        assertEquals(2, days.size)
+    }
+
+    @Test
+    fun `mf_weight отдаёт последний замер, цель и дельту`() = runBlocking {
+        val f = HealthFixture()
+        val out = json(f.registry.execute("mf_weight", "{}"))
+        assertEquals(81.8, (out["latest_kg"] as Number).toDouble(), 0.001)
+        assertEquals(78.0, (out["goal_kg"] as Number).toDouble(), 0.001)
+        assertEquals(-0.6, (out["period_delta_kg"] as Number).toDouble(), 0.001)
+    }
+
+    @Test
+    fun `mf_vitals отдаёт метрики дня`() = runBlocking {
+        val f = HealthFixture()
+        val out = json(f.registry.execute("mf_vitals", """{"days": 14}"""))
+        @Suppress("UNCHECKED_CAST")
+        val days = out["days"] as List<*>
+        assertEquals(1, days.size)
+    }
+
+    @Test
+    fun `mf_diary_range считает суммы и превышения нормы`() = runBlocking {
+        val f = HealthFixture()
+        val out = json(f.registry.execute(
+            "mf_diary_range", """{"from_day": "2026-12-12", "to_day": "2026-12-13"}""",
+        ))
+        assertEquals(4430.0, (out["total_kcal"] as Number).toDouble(), 0.001)
+        assertEquals(1, (out["days_over_norm"] as Number).toInt())
+        assertEquals(2, (out["days_with_entries"] as Number).toInt())
+    }
+
+    @Test
+    fun `mf_diary_range отклоняет битую дату и переворот окна`() = runBlocking {
+        val f = HealthFixture()
+        assertTrue(f.registry.execute("mf_diary_range", """{"from_day": "12.12.2026"}""")
+            .contains("YYYY-MM-DD"))
+        assertTrue(f.registry.execute(
+            "mf_diary_range", """{"from_day": "2026-12-13", "to_day": "2026-12-01"}""",
+        ).contains("раньше"))
+    }
+
+    @Test
+    fun `инструменты здоровья graceful без репозиториев`() = runBlocking {
+        val plain = Fixture().registry
+        for (tool in listOf("mf_sleep", "mf_weight", "mf_vitals")) {
+            val out = json(plain.execute(tool, "{}"))
+            assertEquals("unavailable", out["status"].toString())
+        }
+    }
 }

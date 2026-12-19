@@ -191,15 +191,22 @@ fun TrendsScreen(
                 verticalArrangement = Arrangement.spacedBy(MfSpace.s2),
             ) {
                 if (TrendSpecs.hasEnoughData(heroSpec)) {
+                    val heroState = rememberMfChartState()
                     MfChart(
                         spec = heroSpec,
                         modifier = Modifier.fillMaxWidth(),
-                        state = rememberMfChartState(),
+                        state = heroState,
                         onDayTap = onDayTap,
                         height = MfSize.ringD,
                     )
-                    // Легенда — таблица с пиктограммами (правка 13.12, §8.7).
-                    MfLegendTable(heroSpec.legend)
+                    // Легенда — таблица с пиктограммами (правка 13.12, §8.7) и
+                    // тумблерами серий (правка владельца 19.12: «привязывай к
+                    // легенде, сделай опцию выключения элементов легенды»).
+                    MfLegendTable(
+                        entries = heroSpec.legend,
+                        hiddenIds = heroState.hiddenIds,
+                        onToggle = heroState::toggle,
+                    )
                     // Итог окна («в среднем 7 940 · цель достигнута 4 из 7») —
                     // итоговая плашка под таблицей легенды (правка 13.12: текст
                     // под графиком аккуратный, не висячая строка).

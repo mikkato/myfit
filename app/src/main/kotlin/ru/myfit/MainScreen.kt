@@ -679,6 +679,11 @@ fun MainScreen(
             profiles = container.profileRepository,
             trends = container.trendRepository,
             gateway = container.nutritionSqlGateway(),
+            // Правка владельца 19.12: ассистент читает сон/вес/витальные
+            // (таблицы общие с импортом и облаком Huawei Health).
+            sleep = container.sleepRepository,
+            weight = container.weightRepository,
+            vitals = container.vitalsRepository,
         )
     }
 
@@ -911,6 +916,104 @@ fun MainScreen(
         }
         if (ok.isFailure) trendsError = "Не удалось загрузить данные графиков."
         trendsLoading = false
+    }
+
+    // ── «Данные» (правка владельца 19.12): все загруженные данные здоровья ──
+    var huaweiDataSteps by remember { mutableStateOf<List<ru.myfit.data.TrendRepository.StepsDay>>(emptyList()) }
+    var huaweiDataSleep by remember { mutableStateOf<List<ru.myfit.data.SleepDay>>(emptyList()) }
+    var huaweiDataWeight by remember { mutableStateOf<List<ru.myfit.data.WeightEntry>>(emptyList()) }
+    var huaweiDataVitals by remember { mutableStateOf<List<ru.myfit.data.VitalsDay>>(emptyList()) }
+    var huaweiDataLoading by remember { mutableStateOf(false) }
+    var huaweiDataError by remember { mutableStateOf<String?>(null) }
+    var huaweiDataAiAnswer by remember { mutableStateOf<String?>(null) }
+    var huaweiDataAiRunning by remember { mutableStateOf(false) }
+    var huaweiDataAiError by remember { mutableStateOf<String?>(null) }
+    val huaweiDataHasRows =
+        huaweiDataSteps.isNotEmpty() || huaweiDataSleep.isNotEmpty() ||
+            huaweiDataWeight.isNotEmpty() || huaweiDataVitals.isNotEmpty()
+    LaunchedEffect(overlays.huaweiDataOpen) {
+        if (!overlays.huaweiDataOpen) return@LaunchedEffect
+        huaweiDataLoading = true
+        huaweiDataError = null
+        val toDay = realToday
+        val fromDay = java.time.LocalDate.parse(realToday).minusDays(364).toString()
+        val ok = withContext(Dispatchers.IO) {
+            runCatching {
+                huaweiDataSteps = container.trendRepository.stepsRange(fromDay, toDay)
+                huaweiDataSleep = container.sleepRepository.range(fromDay, toDay)
+                huaweiDataWeight = container.weightRepository.all()
+                huaweiDataVitals = container.vitalsRepository.range(fromDay, toDay)
+            }
+        }
+        if (ok.isFailure) huaweiDataError = "Не удалось загрузить данные."
+        huaweiDataLoading = false
+    }
+
+    /** Анализ ИИ страницы «Данные» — движок/поток как runRationAnalysis. */
+    fun runHuaweiDataAnalysis() {
+        if (huaweiDataAiRunning) return
+        huaweiDataAiRunning = true
+        huaweiDataAiError = null
+        val steps = huaweiDataSteps
+        val sleep = huaweiDataSleep
+        val weight = huaweiDataWeight
+        val vitals = huaweiDataVitals
+        scope.launch {
+            val outcome = withContext(Dispatchers.IO) {
+                runCatching {
+                    val engine = container.reportsEngine()
+                        ?: error("ИИ недоступен — настройте LLM-эндпоинт в Настройках")
+                    val userPrompt = buildString {
+                        appendLine("Данные здоровья пользователя за последний год " +
+                            "(из приложения MyFit, источник — Huawei Health / телефон / вручную).")
+                        appendLine("Шаги (день, шагов):")
+                        steps.takeLast(60).forEach { appendLine("- ${it.day}: ${it.steps}") }
+                        appendLine("Сон (день, длительность мин, глубокий/REM мин):")
+                        sleep.takeLast(60).forEach {
+                            appendLine("- ${it.day}: ${it.durationMin}" +
+                                (it.deepMin?.let { d -> ", глуб $d" } ?: "") +
+                                (it.remMin?.let { r -> ", REM $r" } ?: ""))
+                        }
+                        appendLine("Вес (день, кг):")
+                        weight.takeLast(60).forEach { appendLine("- ${it.day}: ${it.weightKg}") }
+                        appendLine("Витальные (день, пульс покоя, HRV мс, SpO2 %, жир %):")
+                        vitals.takeLast(60).forEach {
+                            appendLine("- ${it.day}: ${it.restingHr ?: "-"}, ${it.hrvMs ?: "-"}, " +
+                                "${it.spo2Avg ?: "-"}, ${it.bodyFatPct ?: "-"}")
+                        }
+                    }
+                    val request = ru.myfit.inference.ChatRequest(
+                        systemPrompt = "Ты — внимательный спортивный аналитик. Дай структурированный " +
+                            "разбор данных здоровья по-русски: ОБЩАЯ КАРТИНА, ШАГИ/АКТИВНОСТЬ, СОН, " +
+                            "ВЕС, ВОССТАНОВЛЕНИЕ (пульс/HRV), ВЫВОДЫ, РЕКОМЕНДАЦИИ (маркированные " +
+                            "списки -). Не выдумывай числа, которых нет в данных.",
+                        messages = listOf(
+                            ru.myfit.inference.ChatMessage(
+                                role = ru.myfit.inference.Role.USER,
+                                content = userPrompt,
+                            ),
+                        ),
+                        maxTokens = 1000,
+                    )
+                    val sb = StringBuilder()
+                    engine.stream(request).collect { ev ->
+                        if (ev is ru.myfit.inference.EngineEvent.Token) {
+                            sb.append(ev.text)
+                            val snapshot = sb.toString()
+                            scope.launch(Dispatchers.Main) { huaweiDataAiAnswer = snapshot }
+                        }
+                    }
+                    sb.toString().trim()
+                }
+            }
+            huaweiDataAiRunning = false
+            outcome.fold(
+                onSuccess = { answer -> huaweiDataAiAnswer = answer },
+                onFailure = { err ->
+                    huaweiDataAiError = err.message ?: "Анализ не получился. Попробуйте ещё раз."
+                },
+            )
+        }
     }
 
     // ── Генеративные отчёты (REPORTS-DESIGN §5.4): оверлей «Отчёты»,
@@ -2893,12 +2996,48 @@ fun MainScreen(
                         huaweiCloudStatus = null
                         huaweiCloudError = null
                     },
+                    onOpenData = { overlays.huaweiDataOpen = true },
                 )
             }
         }
 
         // ── M4-A «Импорт из Huawei Health» (Настройки → Данные, ТЗ §6.2):
         // SAF-ZIP читается на IO, HuaweiHealthZipImporter пишет шаги/вес. ─────
+        // «Данные» (правка владельца 19.12): все загруженные данные + анализ ИИ.
+        if (overlays.huaweiDataOpen) {
+            MfOverlayScreen(onClose = { overlays.huaweiDataOpen = false }, title = "Данные") {
+                ru.myfit.settings.HuaweiDataScreen(
+                    modifier = Modifier.weight(1f),
+                    stepsRows = huaweiDataSteps,
+                    sleepRows = huaweiDataSleep,
+                    weightRows = huaweiDataWeight,
+                    vitalsRows = huaweiDataVitals,
+                    loading = huaweiDataLoading,
+                    errorMessage = huaweiDataError,
+                    selectedTab = overlays.huaweiDataTab,
+                    onSelectTab = { overlays.huaweiDataTab = it },
+                    aiState = ru.myfit.settings.HuaweiDataAiState(
+                        running = huaweiDataAiRunning,
+                        // aiUnavailable ловим ошибкой запуска (reportsEngine —
+                        // suspend, в композабеле не зовём): «ИИ недоступен…».
+                        error = huaweiDataAiError,
+                        hasData = huaweiDataHasRows,
+                    ),
+                    onRunAi = { runHuaweiDataAnalysis() },
+                    answerSlot = {
+                        val text = huaweiDataAiAnswer ?: if (huaweiDataAiRunning) "…" else null
+                        if (text != null) {
+                            Text(
+                                ru.myfit.aichat.ChatMarkdownLite.render(text),
+                                style = MfText.bodyMedium,
+                                color = Color(LocalMfPalette.current.onSurface),
+                            )
+                        }
+                    },
+                )
+            }
+        }
+
         if (overlays.huaweiImportOpen) {
             MfOverlayScreen(onClose = { overlays.huaweiImportOpen = false }, title = "Импорт из Huawei Health") {
                 HuaweiImportScreen(

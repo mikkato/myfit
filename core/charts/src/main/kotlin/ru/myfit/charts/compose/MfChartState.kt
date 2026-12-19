@@ -20,13 +20,30 @@ class MfChartState internal constructor() {
     /** День, выбранный тапом (подсветка + подпись значения). null — нет выбора. */
     var selectedDay: String? by mutableStateOf(null)
 
+    /**
+     * Выключенные тумблерами легенды серии (правка владельца 19.12): id серий
+     * и специальное "goal" — скрытые элементы не участвуют в плане графика.
+     */
+    var hiddenIds: Set<String> by mutableStateOf(emptySet())
+
+    /** Переключить элемент легенды (серия или "goal"). */
+    fun toggle(id: String) {
+        hiddenIds = if (id in hiddenIds) hiddenIds - id else hiddenIds + id
+    }
+
     internal var pressedFraction: Float? by mutableStateOf(null)
 
     companion object {
-        /** selectedDay через Saver (listSaver — один необязательный строковый слот). */
+        /** selectedDay + hiddenIds через Saver (listSaver: слот 0 — день,
+         *  слот 1..N — скрытые id). */
         val Saver: Saver<MfChartState, Any> = listSaver(
-            save = { listOf(it.selectedDay ?: "") },
-            restore = { list -> MfChartState().apply { selectedDay = list[0].ifEmpty { null } } },
+            save = { listOf(it.selectedDay ?: "") + it.hiddenIds.sorted() },
+            restore = { list ->
+                MfChartState().apply {
+                    selectedDay = list[0].ifEmpty { null }
+                    hiddenIds = list.drop(1).toSet()
+                }
+            },
         )
     }
 }

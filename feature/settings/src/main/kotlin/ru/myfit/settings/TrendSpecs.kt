@@ -44,6 +44,10 @@ object TrendSpecs {
     /** Неразделительный пробел-разделитель разрядов ('7 940'). */
     private const val NBSP = "\u00A0"
 
+    /** CHARTS-DESIGN C-6: длинные окна (>120 слотов) — недельная агрегация. */
+    fun denseOrWeekly(points: List<ChartPoint>): List<ChartPoint> =
+        if (points.size > 120) TrendMath.weeklyAggregate(points) else points
+
     /** '7 940' — целое с неразделительными пробелами в разрядах тысяч. */
     fun fmtInt(v: Double): String {
         val neg = v < 0
@@ -109,33 +113,30 @@ object TrendSpecs {
      * MA7 — линия PRIMARY.
      */
     fun stepsSpec(fromDay: String, toDay: String, rows: List<TrendRepository.StepsDay>): ChartSpec {
-        val dense = TrendMath.binByDay(
+        val dense = denseOrWeekly(TrendMath.binByDay(
             fromDay, toDay,
             rows.associate { it.day to it.steps.toDouble() },
-        )
-        val inGoal = dense.map { p ->
-            val v = p.value
-            p.copy(value = if (v != null && v >= ChartGoals.STEP_GOAL) v else null)
-        }
-        val under = dense.map { p ->
-            val v = p.value
-            p.copy(value = if (v != null && v < ChartGoals.STEP_GOAL) v else null)
-        }
+        ))
+        // Правка владельца 19.12 («график — треш»): ОДНА бар-серия факта —
+        // раскраска «в цели PRIMARY / недобор DIM» делает ChartLayout.barArgb
+        // (§5.2). Прежний разрез на in_goal/under серии ломал конвенцию
+        // «бар = первая серия»: недоборные дни (у большинства — почти все)
+        // рисовались DIM-линией и «рисками дыр», а тап молчал.
         return ChartSpec(
             kind = ChartKind.BAR,
             series = listOf(
-                ChartSeries("steps_in_goal", "в цели", inGoal, SeriesStyle.PRIMARY),
-                ChartSeries("steps_under", "недобор", under, SeriesStyle.DIM),
-                ChartSeries("steps_ma7", "MA7", TrendMath.ma7(dense), SeriesStyle.PRIMARY),
+                ChartSeries("steps", "шаги", dense, SeriesStyle.PRIMARY, bar = true),
+                ChartSeries("steps_ma7", "MA7", TrendMath.ma7(dense), SeriesStyle.STEPS_ACCENT),
             ),
             fromDay = fromDay,
             toDay = toDay,
             goalValue = ChartGoals.STEP_GOAL.toDouble(),
             goalLabel = "цель ${fmtInt(ChartGoals.STEP_GOAL.toDouble())}",
             legend = listOf(
-                LegendEntry("в цели", SeriesStyle.PRIMARY, dashed = false),
-                LegendEntry("недобор", SeriesStyle.DIM, dashed = false),
-                LegendEntry("MA7", SeriesStyle.PRIMARY, dashed = false),
+                LegendEntry("шаги", SeriesStyle.PRIMARY, dashed = false, seriesId = "steps"),
+                LegendEntry("цель ${fmtInt(ChartGoals.STEP_GOAL.toDouble())}",
+                    SeriesStyle.OUTLINE, dashed = false, seriesId = "goal"),
+                LegendEntry("MA7", SeriesStyle.STEPS_ACCENT, dashed = false, seriesId = "steps_ma7"),
             ),
             emptyText = "Шагов за период нет",
             semanticsLabel = "График шагов",
@@ -164,15 +165,15 @@ object TrendSpecs {
         rows: List<TrendRepository.NutritionDay>,
         normTargets: Map<String, Double>,
     ): ChartSpec {
-        val dense = TrendMath.binByDay(
+        val dense = denseOrWeekly(TrendMath.binByDay(
             fromDay, toDay,
             rows.associate { it.day to it.kcal },
-        )
+        ))
         val normPoints = normTargets.entries.sortedBy { it.key }.map { (day, kcal) -> ChartPoint(day, kcal) }
         return ChartSpec(
             kind = ChartKind.BAR,
             series = listOf(
-                ChartSeries("kcal", "ккал", dense, SeriesStyle.PRIMARY),
+                ChartSeries("kcal", "ккал", dense, SeriesStyle.PRIMARY, bar = true),
                 ChartSeries("kcal_norm", "норма", normPoints, SeriesStyle.OUTLINE),
                 ChartSeries("kcal_ma7", "MA7", TrendMath.ma7(dense), SeriesStyle.PRIMARY),
             ),
@@ -180,9 +181,9 @@ object TrendSpecs {
             toDay = toDay,
             stepLine = true,
             legend = listOf(
-                LegendEntry("ккал", SeriesStyle.PRIMARY, dashed = false),
-                LegendEntry("норма", SeriesStyle.OUTLINE, dashed = false),
-                LegendEntry("MA7", SeriesStyle.PRIMARY, dashed = false),
+                LegendEntry("ккал", SeriesStyle.PRIMARY, dashed = false, seriesId = "kcal"),
+                LegendEntry("норма", SeriesStyle.OUTLINE, dashed = false, seriesId = "kcal_norm"),
+                LegendEntry("MA7", SeriesStyle.STEPS_ACCENT, dashed = false, seriesId = "kcal_ma7"),
             ),
             emptyText = "Дневника за период нет",
             semanticsLabel = "График калорий",
@@ -219,9 +220,9 @@ object TrendSpecs {
             fromDay = fromDay,
             toDay = toDay,
             legend = listOf(
-                LegendEntry("белки", SeriesStyle.PROTEIN, dashed = false),
-                LegendEntry("жиры", SeriesStyle.FAT, dashed = false),
-                LegendEntry("углеводы", SeriesStyle.CARBS, dashed = false),
+                LegendEntry("белки", SeriesStyle.PROTEIN, dashed = false, seriesId = "macro_protein"),
+                LegendEntry("жиры", SeriesStyle.FAT, dashed = false, seriesId = "macro_fat"),
+                LegendEntry("углеводы", SeriesStyle.CARBS, dashed = false, seriesId = "macro_carb"),
             ),
             emptyText = "Дневника за период нет",
             semanticsLabel = "График БЖУ",
@@ -240,14 +241,14 @@ object TrendSpecs {
         fun stage(id: String, label: String, style: SeriesStyle, sel: (SleepDay) -> Long?) =
             ChartSeries(
                 id = id, label = label, style = style, stackGroup = "sleep_stages",
-                points = TrendMath.binByDay(fromDay, toDay, rows.mapNotNull { d ->
+                points = denseOrWeekly(TrendMath.binByDay(fromDay, toDay, rows.mapNotNull { d ->
                     sel(d)?.let { d.day to it.toDouble() }
-                }.toMap()),
+                }.toMap())),
             )
         val duration = ChartSeries(
             id = "sleep_duration", label = "длительность",
             style = SeriesStyle.STEPS_ACCENT,
-            points = TrendMath.binByDay(fromDay, toDay, rows.associate { it.day to it.durationMin.toDouble() }),
+            points = denseOrWeekly(TrendMath.binByDay(fromDay, toDay, rows.associate { it.day to it.durationMin.toDouble() })),
         )
         return ChartSpec(
             kind = ChartKind.STACKED_BAR,
@@ -261,11 +262,11 @@ object TrendSpecs {
             fromDay = fromDay,
             toDay = toDay,
             legend = listOf(
-                LegendEntry("глубокий", SeriesStyle.PRIMARY, dashed = false),
-                LegendEntry("лёгкий", SeriesStyle.STEPS_ACCENT, dashed = false),
-                LegendEntry("REM", SeriesStyle.OUTLINE, dashed = false),
-                LegendEntry("бодрство", SeriesStyle.DIM, dashed = false),
-                LegendEntry("длительность", SeriesStyle.STEPS_ACCENT, dashed = false),
+                LegendEntry("глубокий", SeriesStyle.PRIMARY, dashed = false, seriesId = "sleep_deep"),
+                LegendEntry("лёгкий", SeriesStyle.STEPS_ACCENT, dashed = false, seriesId = "sleep_light"),
+                LegendEntry("REM", SeriesStyle.OUTLINE, dashed = false, seriesId = "sleep_rem"),
+                LegendEntry("бодрство", SeriesStyle.DIM, dashed = false, seriesId = "sleep_awake"),
+                LegendEntry("длительность", SeriesStyle.STEPS_ACCENT, dashed = false, seriesId = "sleep_duration"),
             ),
             emptyText = "Данных о сне за период нет",
             semanticsLabel = "График сна",
@@ -340,8 +341,8 @@ object TrendSpecs {
             toDay = toDay,
             markers = markers,
             legend = listOf(
-                LegendEntry("пульс покоя", SeriesStyle.PRIMARY, dashed = false),
-                LegendEntry("HRV", SeriesStyle.STEPS_ACCENT, dashed = false),
+                LegendEntry("пульс покоя", SeriesStyle.PRIMARY, dashed = false, seriesId = "rhr"),
+                LegendEntry("HRV", SeriesStyle.STEPS_ACCENT, dashed = false, seriesId = "hrv"),
             ),
             emptyText = "Данных о пульсе за период нет",
             semanticsLabel = "График пульса покоя и HRV",

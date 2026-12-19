@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.contentDescription
@@ -51,7 +52,17 @@ fun MfChart(
 ) {
     val mfPalette = LocalMfPalette.current
     val palette = ChartPalette.remember()
-    val plan = remember(spec) { ChartLayout.of(spec) }
+    // Правка 19.12: план строится из спецификации без выключенных тумблерами
+    // легенды серий; inset — чтобы крайние бары не обрезались кромками (D4).
+    val visibleSpec = remember(spec, state.hiddenIds) { spec.withoutHidden(state.hiddenIds) }
+    val plan = remember(visibleSpec) { ChartLayout.of(visibleSpec) }
+    // Ширина бара по «черновой» геометрии без inset, inset — половина бара + 2dp.
+    val pxPerDp = with(LocalDensity.current) { 1.dp.toPx() }
+    fun insetFor(widthPx: Float, heightPx: Float): Float {
+        if (!plan.barMode || plan.days.size < 2) return 0f
+        val provisional = ChartGeometry(plan.days.size, widthPx, heightPx)
+        return provisional.barWidthPx(plan.barSeries.size.coerceAtLeast(1)) / 2f + 2f * pxPerDp
+    }
     val dayIndex = remember(plan) { plan.days.withIndex().associate { (i, d) -> d to i } }
     val highlight = state.selectedDay?.let { dayIndex[it] } ?: -1
 
@@ -60,7 +71,10 @@ fun MfChart(
     // fraction — снизу вверх (§2), отступ сверху = height * (1 - frac).
     val goalFrac: Float? = plan.goalValue?.takeIf { !plan.isEmpty }
         ?.let { 1f - plan.scale.fraction(it) }
-    val refPoints = spec.series.firstOrNull()?.points ?: emptyList()
+    // Значение подсвеченного дня берём из фактической серии: бар-серии BAR
+    // (правка 19.12 — тап по «недоборному» дню больше не молчит), иначе первая.
+    val refPoints = (plan.barSeries.firstOrNull() ?: visibleSpec.series.firstOrNull())?.points
+        ?: emptyList()
     val selectedValue: Double? = state.selectedDay?.let { d ->
         refPoints.firstOrNull { it.day == d }?.value
     }
@@ -77,9 +91,12 @@ fun MfChart(
                     .fillMaxHeight()
                     .then(
                         if (onDayTap != null && plan.days.isNotEmpty()) {
-                            Modifier.pointerInput(plan, spec) {
+                            Modifier.pointerInput(plan, spec, state.hiddenIds) {
                                 detectTapGestures { offset ->
-                                    val geom = ChartGeometry(plan.days.size, size.width.toFloat(), size.height.toFloat())
+                                    val geom = ChartGeometry(
+                                        plan.days.size, size.width.toFloat(), size.height.toFloat(),
+                                        insetFor(size.width.toFloat(), size.height.toFloat()),
+                                    )
                                     val i = geom.hitIndex(offset.x)
                                     if (i in plan.days.indices) {
                                         val day = plan.days[i]
@@ -97,7 +114,10 @@ fun MfChart(
                     ),
             ) {
                 if (plan.isEmpty) return@Canvas
-                val geom = ChartGeometry(plan.days.size, size.width, size.height)
+                val geom = ChartGeometry(
+                    plan.days.size, size.width, size.height,
+                    insetFor(size.width, size.height),
+                )
                 ChartLayout.draw(
                     canvas = DrawScopePainter(this),
                     plan = plan,
@@ -170,15 +190,9 @@ fun MfChart(
             }
         }
 
-        // Дыры > 20 % окна: «N дней без данных» под осью (§3.4).
-        if (refPoints.isNotEmpty() && ChartWarn.gapWarrantsCaption(refPoints)) {
-            Text(
-                ChartWarn.gapCaption(refPoints),
-                style = MfText.labelInline,
-                color = Color(mfPalette.onSurfaceVariant),
-                modifier = Modifier.padding(top = 2.dp),
-            )
-        }
+        // Подпись дыр > 20 % окна рисует экран-хозяин по сырым строкам:
+        // правка 19.12 (D3) — своя подпись от «разрезанной» серии врала
+        // («дыра» = каждый недоборный день) и противоречила корректной.
     }
 }
 

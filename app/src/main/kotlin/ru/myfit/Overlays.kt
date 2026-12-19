@@ -40,6 +40,10 @@ class Overlays {
     var huaweiImportOpen by mutableStateOf(false)
     /** Оверлей «Huawei Health» (кнопка тулбора левее «Настроек»): облако аккаунта. */
     var huaweiCloudOpen by mutableStateOf(false)
+    /** Оверлей «Данные» (правка владельца 19.12): все данные + анализ ИИ. */
+    var huaweiDataOpen by mutableStateOf(false)
+    /** Вкладка оверлея «Данные» (0 шаги, 1 сон, 2 вес, 3 витальные). */
+    var huaweiDataTab by mutableStateOf(0)
     // Графики динамики (CHARTS-DESIGN §5): оверлей «Динамика» из Настроек.
     var trendsOpen by mutableStateOf(false)
     /** Оверлей «Отчёты» (REPORTS-DESIGN §5.4; генеративные отчёты, волна 2). */
@@ -73,7 +77,8 @@ class Overlays {
     fun anyScreenOpen(): Boolean =
         profileOpen || missQueueOpen || scannerOpen || lookupOpen || manualOpen ||
             myProductsOpen || myProductsFormOpen || backupOpen || weightOpen ||
-            huaweiImportOpen || huaweiCloudOpen || trendsOpen || reportsOpen || syncOpen ||
+            huaweiImportOpen || huaweiCloudOpen || huaweiDataOpen ||
+            trendsOpen || reportsOpen || syncOpen ||
             aiBudgetOpen || llmEndpointsOpen || logsOpen || aboutOpen ||
             labelCameraOpen || labelDraft != null || compositionOpen ||
             rationOpen || aiAnalysisOpen
@@ -101,6 +106,7 @@ class Overlays {
         if (lookupOpen) { lookupOpen = false; return true }
         if (missQueueOpen) { missQueueOpen = false; return true }
         if (profileOpen) { profileOpen = false; return true }
+        if (huaweiDataOpen) { huaweiDataOpen = false; return true }
         if (huaweiImportOpen) { huaweiImportOpen = false; return true }
         if (huaweiCloudOpen) { huaweiCloudOpen = false; return true }
         if (trendsOpen) { trendsOpen = false; return true }
@@ -133,6 +139,8 @@ class Overlays {
                     "weighInOpen" to it.weighInOpen,
                     "huaweiImportOpen" to it.huaweiImportOpen,
                     "huaweiCloudOpen" to it.huaweiCloudOpen,
+                    "huaweiDataOpen" to it.huaweiDataOpen,
+                    "huaweiDataTab" to it.huaweiDataTab,
                     "trendsOpen" to it.trendsOpen,
                     "reportsOpen" to it.reportsOpen,
                     "syncOpen" to it.syncOpen,
@@ -166,6 +174,8 @@ class Overlays {
                     weighInOpen = it["weighInOpen"] as? Boolean ?: false
                     huaweiImportOpen = it["huaweiImportOpen"] as? Boolean ?: false
                     huaweiCloudOpen = it["huaweiCloudOpen"] as? Boolean ?: false
+                    huaweiDataOpen = it["huaweiDataOpen"] as? Boolean ?: false
+                    huaweiDataTab = (it["huaweiDataTab"] as? Number)?.toInt() ?: 0
                     trendsOpen = it["trendsOpen"] as? Boolean ?: false
                     reportsOpen = it["reportsOpen"] as? Boolean ?: false
                     syncOpen = it["syncOpen"] as? Boolean ?: false

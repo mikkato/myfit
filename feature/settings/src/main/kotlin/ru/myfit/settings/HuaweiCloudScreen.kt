@@ -69,6 +69,8 @@ fun HuaweiCloudScreen(
     onSync: (Int) -> Unit,
     /** Локальный выход (токены забываются, дневник не трогается). */
     onLogout: () -> Unit,
+    /** Правка владельца 19.12: страница «Данные» — все загруженные данные + ИИ-анализ. */
+    onOpenData: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val palette = LocalMfPalette.current
@@ -226,6 +228,15 @@ fun HuaweiCloudScreen(
                 }
             }
         }
+
+        // Правка владельца 19.12: «Данные» — все загруженные данные программы
+        // (шаги/сон/вес/витальные, включая Huawei) + анализ через ИИ.
+        Button(
+            onClick = onOpenData,
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = MfSize.btnLargeHit),
+        ) { Text("Данные") }
         Spacer(Modifier.height(MfSpace.s6))
     }
 }
