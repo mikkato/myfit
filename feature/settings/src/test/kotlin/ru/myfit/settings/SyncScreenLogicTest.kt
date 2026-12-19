@@ -33,9 +33,10 @@ class SyncScreenLogicTest {
     }
 
     @Test
-    fun `not logged in shows only login button`() {
+    fun `not logged in shows token paste and login button`() {
+        // Правка 19.12: вставка готового токена — главный путь, виден сразу.
         val s = syncVisibleSections(SyncAuthState.NotLoggedIn)
-        assertEquals(listOf(SyncSection.LOGIN_BUTTON), s)
+        assertEquals(listOf(SyncSection.TOKEN_PASTE, SyncSection.LOGIN_BUTTON), s)
     }
 
     @Test
@@ -59,6 +60,8 @@ class SyncScreenLogicTest {
                 SyncSection.STATUS_LINE,
                 SyncSection.PUSH_BUTTON,
                 SyncSection.PULL_BUTTON,
+                // Правка 19.12: поле токена остаётся — им меняют протухший токен.
+                SyncSection.TOKEN_PASTE,
                 SyncSection.RELOGIN_BUTTON,
                 SyncSection.LOGOUT_BUTTON,
             ),
@@ -77,6 +80,7 @@ class SyncScreenLogicTest {
                 SyncSection.CANCEL_BUTTON,
                 SyncSection.PUSH_BUTTON,
                 SyncSection.PULL_BUTTON,
+                SyncSection.TOKEN_PASTE,
                 SyncSection.RELOGIN_BUTTON,
                 SyncSection.LOGOUT_BUTTON,
             ),

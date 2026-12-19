@@ -134,6 +134,8 @@ enum class SyncSection {
     WAITING_PLATE,
     CANCEL_BUTTON,
     MANUAL_CODE,
+    // Правка 19.12: главный путь — вставка готового токена (инструкция на экране).
+    TOKEN_PASTE,
     STATUS_LINE,
     RELOGIN_BUTTON,
     PUSH_BUTTON,
@@ -141,6 +143,27 @@ enum class SyncSection {
     LOGOUT_BUTTON,
     PULL_DIALOG,
 }
+
+// ── Тексты токена (правка владельца 19.12; заморожены, как прочие кнопки) ────
+const val SYNC_TOKEN_FIELD_LABEL = "Токен Яндекс.Диска (access_token)"
+const val SYNC_APPLY_TOKEN_BUTTON = "Проверить и подключить"
+const val SYNC_TOKEN_HOWTO_TITLE = "Как получить токен (2 минуты, один раз)"
+val SYNC_TOKEN_HOWTO_STEPS = listOf(
+    "1. Откройте oauth.yandex.ru/client/new и войдите в свой Яндекс.",
+    "2. Название — любое (например «MyFit»). В поле «Допустимые redirect URI» " +
+        "вставьте ровно: myfit://oauth",
+    "3. Права: включите ВСЕ доступы Яндекс.Диска (чтение, запись, папка " +
+        "приложения, сведения о Диске).",
+    "4. Нажмите «Создать приложение» — скопируйте «Идентификатор приложения " +
+        "(ClientID)» в поле ClientID в шаге 3 выше и сохраните.",
+    "5. Откройте в браузере адрес: " +
+        "oauth.yandex.ru/authorize?response_type=token&client_id=ВАШ_CLIENTID " +
+        "— нажмите «Разрешить».",
+    "6. В адресной строке появится строка вида …#access_token=XXXX&expires_in=… " +
+        "— скопируйте всё, что идёт СРАЗУ ПОСЛЕ access_token= и ДО первого &. " +
+        "Это ваш токен.",
+    "7. Вставьте токен в поле ниже и нажмите «Проверить и подключить».",
+)
 
 /** Какие секции показывает панель в данном состоянии (§5.3/§5.4/§5.5). */
 fun syncVisibleSections(
@@ -150,8 +173,13 @@ fun syncVisibleSections(
 ): List<SyncSection> {
     val base = when (authState) {
         SyncAuthState.NotConfigured ->
-            listOf(SyncSection.WARN_NOT_CONFIGURED, SyncSection.LOGIN_BUTTON)
-        SyncAuthState.NotLoggedIn -> listOf(SyncSection.LOGIN_BUTTON)
+            listOf(
+                SyncSection.WARN_NOT_CONFIGURED,
+                SyncSection.TOKEN_PASTE,
+                SyncSection.LOGIN_BUTTON,
+            )
+        SyncAuthState.NotLoggedIn ->
+            listOf(SyncSection.TOKEN_PASTE, SyncSection.LOGIN_BUTTON)
         SyncAuthState.WaitingCode -> listOf(
             SyncSection.WAITING_PLATE,
             SyncSection.MANUAL_CODE,
@@ -160,6 +188,7 @@ fun syncVisibleSections(
         // LoggedIn: постоянная кнопка перевхода (правка 13.12). Пока висит
         // незавершённый PKCE перевхода — показываем плашку ожидания и «Отменить»;
         // push/pull остаются доступны на старых токенах до обмена.
+        // Правка 19.12: поле токена остаётся видимым — им меняют протухший токен.
         is SyncAuthState.LoggedIn -> buildList {
             add(SyncSection.STATUS_LINE)
             if (reloginPending) {
@@ -169,6 +198,7 @@ fun syncVisibleSections(
             }
             add(SyncSection.PUSH_BUTTON)
             add(SyncSection.PULL_BUTTON)
+            add(SyncSection.TOKEN_PASTE)
             add(SyncSection.RELOGIN_BUTTON)
             add(SyncSection.LOGOUT_BUTTON)
         }
@@ -308,6 +338,9 @@ fun SyncScreen(
 // null — клиент не настроен (мастер показывает пошаговую инструкцию).
     clientIdMasked: String? = null,
     onSaveClient: ((String) -> Unit)? = null,
+    // Правка 19.12: главный путь подключения — вставка готового токена.
+    // null — хост не подключил (тесты/хосты без проверки).
+    onApplyToken: ((String) -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val palette = LocalMfPalette.current
@@ -637,6 +670,42 @@ fun SyncScreen(
                         )
                     }
                 }
+            }
+        }
+
+        // ── Зона «Готовый токен» (правка владельца 19.12 — главный путь) ────
+        // Инструкция на экране; поле + «Проверить и подключить» (боевая
+        // проверка GET папки приложения — verify_token Яндекса мёртв).
+        if (SyncSection.TOKEN_PASTE in sections && onApplyToken != null) {
+            FormSection(title = SYNC_TOKEN_HOWTO_TITLE) {
+                SYNC_TOKEN_HOWTO_STEPS.forEach { step ->
+                    Text(
+                        step,
+                        style = MfText.bodySmall,
+                        color = Color(palette.onSurfaceVariant),
+                    )
+                }
+                var tokenInput by rememberSaveable { mutableStateOf("") }
+                OutlinedTextField(
+                    value = tokenInput,
+                    onValueChange = { tokenInput = it.filter { c -> !c.isWhitespace() } },
+                    label = { Text(SYNC_TOKEN_FIELD_LABEL) },
+                    singleLine = true,
+                    enabled = !busy,
+                    placeholder = { Text("30-40 символов после access_token=") },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = MfSize.inputHit),
+                )
+                Button(
+                    onClick = { onApplyToken(tokenInput.trim()) },
+                    // Реальный access_token Яндекса — 30+ символов; короче —
+                    // точно неполный ввод.
+                    enabled = !busy && tokenInput.trim().length >= 20,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = MfSize.btnLargeHit),
+                ) { Text(SYNC_APPLY_TOKEN_BUTTON) }
             }
         }
 

@@ -1041,6 +1041,35 @@ fun MainScreen(
         }
     }
 
+    /**
+     * Правка владельца 19.12 — главный путь: вставленный готовый токен.
+     * Проверка «боевым» GET папки приложения (verify_token Яндекса мёртв):
+     * принят → сохраняем как external-токен и чистим незавершённый PKCE;
+     * отказ → русская ошибка, старое состояние не трогаем.
+     */
+    fun syncApplyToken(token: String) {
+        if (token.isBlank()) return
+        syncBusy = true
+        syncError = null
+        scope.launch {
+            val outcome = withContext(Dispatchers.IO) {
+                runCatching {
+                    ru.myfit.sync.DiskApi.probeToken(container.syncTransport, token)
+                        ?.let { error(it) } // русская строка → SyncDiskException
+                    container.syncTokens.saveExternalToken(token)
+                    // OAuth-граф с другим токеном больше не нужен.
+                    container.syncTokens.clearPkcePending()
+                }
+            }
+            syncBusy = false
+            if (outcome.isFailure) {
+                syncError = outcome.exceptionOrNull()?.message
+                    ?: "Токен не подошёл. Проверьте и повторите."
+            }
+            syncRefreshState()
+        }
+    }
+
     fun syncPush() {
         syncBusy = true
         syncError = null
@@ -2156,6 +2185,7 @@ fun MainScreen(
                         }
                         syncRefreshState()
                     },
+                    onApplyToken = { token -> syncApplyToken(token) },
                     // LoggedIn + висящий PKCE = незавершённый перевход («смена Диска»).
                     reloginPending = syncAuthorized && syncWaiting,
                     busy = syncBusy,

@@ -34,8 +34,8 @@ android {
         applicationId = "ru.myfit"
         minSdk = 31
         targetSdk = 36
-        versionCode = 11
-        versionName = "0.2.9"
+        versionCode = 12
+        versionName = "0.2.10"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk { abiFilters += requestedAbis ?: listOf("arm64-v8a") }
         // OAuth-клиент Yandex.Disk (SYNC-DESIGN S-4/S-14): id из local.properties,

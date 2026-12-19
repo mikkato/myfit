@@ -35,15 +35,42 @@ class TokenRepository(
 
     fun setDeviceName(name: String) = kv.putString(KEY_DEVICE_NAME, name)
 
-    /** Есть живой refresh-токен → панель показывает состояние «авторизован». */
-    fun isAuthorized(): Boolean = !decrypt(KEY_REFRESH_CIPHER).isNullOrBlank()
+    /**
+     * Есть живой refresh-токен ИЛИ вставленный пользователем access-токен
+     * (правка 19.12: «подключаюсь по сохранённому токену») → «авторизован».
+     */
+    fun isAuthorized(): Boolean =
+        !decrypt(KEY_REFRESH_CIPHER).isNullOrBlank() || isExternalToken()
 
-    /** Полный пакет токенов в хранилище (после exchangeCode). */
+    /** Полная пара токенов в хранилище (после exchangeCode) — OAuth-режим. */
     fun saveTokens(bundle: TokenBundle) {
         storeToken(KEY_ACCESS_CIPHER, bundle.accessToken)
         storeToken(KEY_REFRESH_CIPHER, bundle.refreshToken)
         kv.putLong(KEY_EXPIRES_AT, bundle.expiresAtMs)
+        kv.remove(KEY_TOKEN_SOURCE)
     }
+
+    /**
+     * Вставленный пользователем access-токен (implicit-флоу: скопировал
+     * `access_token` из адресной строки). Refresh нет и не будет —
+     * `ensureFreshToken` отдаёт его как есть, пока пользователь не введёт
+     * другой способ входа. Хранится тем же шифром Keystore, что и OAuth-токены.
+     */
+    fun saveExternalToken(accessToken: String) {
+        require(accessToken.isNotBlank()) { "Пустой токен" }
+        storeToken(KEY_ACCESS_CIPHER, accessToken.trim())
+        kv.remove(KEY_REFRESH_CIPHER)
+        // «Вечный» маркер: у implicit-токена expires_in зависит от настроек
+        // приложения Яндекса, точного срока мы не знаем — протухание ловим
+        // боевым 401/403 от Диска.
+        kv.putLong(KEY_EXPIRES_AT, Long.MAX_VALUE)
+        kv.putString(KEY_TOKEN_SOURCE, SOURCE_EXTERNAL)
+    }
+
+    /** Токен вставлен вручную (не OAuth-граф)? */
+    fun isExternalToken(): Boolean =
+        kv.getString(KEY_TOKEN_SOURCE) == SOURCE_EXTERNAL &&
+            !decrypt(KEY_ACCESS_CIPHER).isNullOrBlank()
 
     /**
      * Access-токен для DiskApi перед КАЖДЫМ вызовом: если `yd_expires_at - now
@@ -65,6 +92,12 @@ class TokenRepository(
     ): String {
         val access = decrypt(KEY_ACCESS_CIPHER)
         val refresh = decrypt(KEY_REFRESH_CIPHER)
+        // Вставленный вручную токен (19.12): refresh-графа нет — отдаём как есть;
+        // протухание/неподходящий scope ловит DiskApi по 401/403.
+        if (refresh.isNullOrBlank() && kv.getString(KEY_TOKEN_SOURCE) == SOURCE_EXTERNAL) {
+            if (!access.isNullOrBlank()) return access
+            throw SyncAuthException("Нужен повторный вход в Yandex.Disk")
+        }
         if (refresh.isNullOrBlank()) {
             throw SyncAuthException("Нужен повторный вход в Yandex.Disk")
         }
@@ -116,7 +149,7 @@ class TokenRepository(
      */
     fun logout() {
         listOf(
-            KEY_ACCESS_CIPHER, KEY_REFRESH_CIPHER, KEY_EXPIRES_AT,
+            KEY_ACCESS_CIPHER, KEY_REFRESH_CIPHER, KEY_EXPIRES_AT, KEY_TOKEN_SOURCE,
             KEY_PKCE_VERIFIER, KEY_PKCE_STATE, KEY_PKCE_STARTED_AT,
             KEY_LAST_PUSH_MD5, KEY_LAST_PUSH_EXPORTED_AT,
             KEY_LAST_SYNC_AT, KEY_LAST_DIRECTION,
@@ -162,5 +195,8 @@ class TokenRepository(
         const val KEY_LAST_PUSH_EXPORTED_AT = "yd_last_push_exported_at"
         const val KEY_LAST_SYNC_AT = "yd_last_sync_at"
         const val KEY_LAST_DIRECTION = "yd_last_direction"
+        // Правка 19.12: источник токена (вставленный вручную vs OAuth-граф).
+        const val KEY_TOKEN_SOURCE = "yd_token_source"
+        const val SOURCE_EXTERNAL = "external"
     }
 }

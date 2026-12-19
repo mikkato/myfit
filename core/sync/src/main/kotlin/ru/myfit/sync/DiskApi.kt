@@ -258,5 +258,29 @@ class DiskApi(
         const val APP_ROOT = "app:/"
         private const val RESOURCES = "https://cloud-api.yandex.net/v1/disk/resources"
         private const val MAX_RETRIES = 3
+
+        /**
+         * Проверка «боевым» вызовом (правка 19.12): яндовский verify_token в
+         * 2026 мёртв (404, проверено живьём), поэтому вставленный токен
+         * валидируется реальным GET папки приложения. Возвращает null, если
+         * токен принят (404 = папки ещё нет — токен всё равно живой), иначе
+         * русскую ошибку. Backoff/рефреш не участвуют — это разовая проверка.
+         */
+        suspend fun probeToken(transport: DiskTransport, token: String): String? {
+            val response = transport.request(
+                "GET",
+                "$RESOURCES?path=${URLEncoder.encode(APP_ROOT, "UTF-8")}",
+                mapOf("Authorization" to "OAuth ${token.trim()}"),
+                null,
+            )
+            return when {
+                response.isSuccess || response.status == 404 -> null
+                response.status == 401 -> "Яндекс не принял токен — скопируйте " +
+                    "access_token целиком из адресной строки (или токен протух)"
+                response.status == 403 -> "Токен не подходит для Яндекс Диска — " +
+                    "выдайте приложению права на Диск и получите токен заново"
+                else -> "Яндекс ответил ошибкой ${response.status} — попробуйте позже"
+            }
+        }
     }
 }
