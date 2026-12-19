@@ -870,6 +870,11 @@ fun MainScreen(
     var huaweiBusy by remember { mutableStateOf(false) }
     var huaweiStatus by remember { mutableStateOf<String?>(null) }
     var huaweiReport by remember { mutableStateOf<HuaweiImportSummary?>(null) }
+    // «Huawei Health» (облако аккаунта, 19.12): состояние оверлея — над when(tab),
+    // переживает смену таба и поворот (паттерн holder).
+    var huaweiCloudBusy by remember { mutableStateOf(false) }
+    var huaweiCloudError by remember { mutableStateOf<String?>(null) }
+    var huaweiCloudStatus by remember { mutableStateOf<String?>(null) }
 
     // ── Графики динамики (CHARTS-DESIGN §5): оверлей «Динамика», читатель
     // грузится по открытию/смене вкладки/диапазона; диапазон — SettingsKv. ────
@@ -1268,6 +1273,13 @@ fun MainScreen(
                     overlays.lookupOpen = false
                     overlays.scannerOpen = MyFitFlags.SCANNER_ENABLED
                 },
+                onOpenHuawei = {
+                    // Тот же безусловный переход, что у табов: открытый оверлей
+                    // закрываем цепочкой, свой — оставляем (переоткрывается).
+                    while (overlays.closeTopmostScreen()) { }
+                    overlays.huaweiCloudOpen = true
+                },
+                huaweiActive = overlays.huaweiCloudOpen,
             )
         },
     ) { padding ->
@@ -2785,6 +2797,63 @@ fun MainScreen(
             )
         }
 
+        // ── «Huawei Health» (кнопка тулбара левее «Настроек», 19.12): облако ──
+        if (overlays.huaweiCloudOpen) {
+            MfOverlayScreen(onClose = { overlays.huaweiCloudOpen = false }, title = "Huawei Health") {
+                ru.myfit.settings.HuaweiCloudScreen(
+                    // Скролл внутри экрана (HuaweiImportScreen-паттерн) — здесь только weight.
+                    modifier = Modifier.weight(1f),
+                    authorized = container.huaweiTokens.isAuthorized(),
+                    busy = huaweiCloudBusy,
+                    errorLine = huaweiCloudError,
+                    statusLine = huaweiCloudStatus,
+                    requestLoginUrl = { container.huaweiLoginUrl() },
+                    onRedirect = { url ->
+                        // WebView-поток: код валиден → обмен на IO, экран сам
+                        // переключится на секцию синхронизации (authorized=true).
+                        val accepts = container.huaweiAcceptsRedirect(url)
+                        if (accepts) {
+                            huaweiCloudBusy = true
+                            huaweiCloudError = null
+                            scope.launch {
+                                val result = withContext(Dispatchers.IO) {
+                                    runCatching { container.huaweiExchangeRedirect(url) }
+                                }
+                                huaweiCloudBusy = false
+                                result.onFailure {
+                                    huaweiCloudError = it.message
+                                        ?: "Не удалось завершить вход в Huawei."
+                                }
+                            }
+                        }
+                        accepts
+                    },
+                    onSync = { days ->
+                        huaweiCloudBusy = true
+                        huaweiCloudError = null
+                        scope.launch {
+                            val result = withContext(Dispatchers.IO) {
+                                runCatching { container.syncHuaweiCloud(days) }
+                            }
+                            huaweiCloudBusy = false
+                            result.fold(
+                                onSuccess = { huaweiCloudStatus = it; weightRev++ },
+                                onFailure = {
+                                    huaweiCloudError = it.message
+                                        ?: "Не удалось получить данные из облака Huawei."
+                                },
+                            )
+                        }
+                    },
+                    onLogout = {
+                        container.huaweiTokens.logout()
+                        huaweiCloudStatus = null
+                        huaweiCloudError = null
+                    },
+                )
+            }
+        }
+
         // ── M4-A «Импорт из Huawei Health» (Настройки → Данные, ТЗ §6.2):
         // SAF-ZIP читается на IO, HuaweiHealthZipImporter пишет шаги/вес. ─────
         if (overlays.huaweiImportOpen) {
@@ -2968,6 +3037,9 @@ private fun ScanFabNavigationBar(
     tab: Int,
     onSelect: (Int) -> Unit,
     onScan: () -> Unit,
+    /** Кнопка «Huawei Health» (правка владельца 19.12): строго левее «Настроек». */
+    onOpenHuawei: () -> Unit,
+    huaweiActive: Boolean,
 ) {
     val palette = LocalMfPalette.current
     Box(modifier = Modifier.fillMaxWidth()) {
@@ -2982,6 +3054,33 @@ private fun ScanFabNavigationBar(
                 .padding(top = MfSize.fabSize / 2),
         ) {
             Tab.entries.forEachIndexed { index, item ->
+                // Правка владельца 19.12: кнопка «Huawei Health» — строго левее
+                // «Настроек» (табы §3.0 FROZEN не трогаем: это кнопка-оверлей,
+                // не четвёртый таб). Хит 48, глиф 27 на стеклянной плашке,
+                // тот же визуал, что у соседних табов.
+                if (index == Tab.SETTINGS.ordinal) {
+                    IconButton(
+                        onClick = onOpenHuawei,
+                        modifier = Modifier.size(MfSize.hitMin),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .glassIconPlaque(plaque = 40.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            MfGlyph(
+                                glyph = MfGlyph.watch,
+                                desc = "Huawei Health",
+                                size = MfSize.tabIcon,
+                                tint = Color(
+                                    if (huaweiActive) palette.onSecondaryContainer
+                                    else palette.onSurfaceVariant,
+                                ),
+                            )
+                        }
+                    }
+                }
                 NavigationBarItem(
                     selected = tab == index,
                     onClick = { onSelect(index) },

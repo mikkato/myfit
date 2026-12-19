@@ -285,6 +285,147 @@ class AppContainer(private val app: Application) {
         ru.myfit.sync.SyncEngine(syncDisk, syncTokens, syncKv)
     }
 
+    // ── Huawei Health: личное облако (реверс-протокол, декабрь 2026) ────────
+    val huaweiTransport: ru.myfit.health.huawei.HuaweiTransport by lazy {
+        ru.myfit.health.huawei.HttpsHuaweiTransport()
+    }
+
+    /** KV модуля Huawei (hw_* ключи) — тот же SettingsKv, что у синхронизации. */
+    private val huaweiKv: ru.myfit.health.huawei.HuaweiKv by lazy {
+        object : ru.myfit.health.huawei.HuaweiKv {
+            override fun getString(key: String, default: String?): String? =
+                settings.getString(key, default)
+
+            override fun putString(key: String, value: String?) = settings.putString(key, value)
+            override fun getLong(key: String, default: Long): Long = settings.getLong(key, default)
+            override fun putLong(key: String, value: Long) = settings.putLong(key, value)
+            override fun remove(key: String) = settings.remove(key)
+        }
+    }
+
+    /** Те же SecretCipher/Keystore, что токены Яндекса и LLM-ключи (урок P1-2). */
+    private val huaweiSecrets: ru.myfit.health.huawei.HuaweiSecretStore by lazy {
+        object : ru.myfit.health.huawei.HuaweiSecretStore {
+            override fun encode(plaintext: String): String? = ru.myfit.data.SecretCipher.encode(plaintext)
+            override fun decode(stored: String): String? = ru.myfit.data.SecretCipher.decode(stored)
+        }
+    }
+
+    val huaweiAuth: ru.myfit.health.huawei.HuaweiAuthClient by lazy {
+        ru.myfit.health.huawei.HuaweiAuthClient(huaweiTransport)
+    }
+
+    val huaweiTokens: ru.myfit.health.huawei.HuaweiTokenRepository by lazy {
+        ru.myfit.health.huawei.HuaweiTokenRepository(huaweiKv, huaweiSecrets)
+    }
+
+    val huaweiCloud: ru.myfit.health.huawei.HuaweiCloudClient by lazy {
+        ru.myfit.health.huawei.HuaweiCloudClient(huaweiTransport, huaweiAuth, huaweiTokens)
+    }
+
+    /** Страница входа для WebView: PKCE-pending страхуется в KV на случай смерти процесса. */
+    fun huaweiLoginUrl(): String? {
+        val pending = ru.myfit.health.huawei.HuaweiPending(
+            ru.myfit.health.huawei.HuaweiPkce.newCodeVerifier(),
+            ru.myfit.health.huawei.HuaweiPkce.newState(),
+            System.currentTimeMillis(),
+        )
+        huaweiTokens.savePending(pending)
+        return runCatching { huaweiAuth.buildAuthUrl(pending) }.getOrNull()
+    }
+
+    /** Это редирект возврата Huawei с валидным state? (синхронный ответ WebView). */
+    fun huaweiAcceptsRedirect(url: String): Boolean {
+        val pending = huaweiTokens.pending() ?: return false
+        return huaweiAuth.codeFromRedirect(url, pending.state) != null
+    }
+
+    /** Обмен перехваченного code на пару токенов (suspend — вызывать на IO). */
+    suspend fun huaweiExchangeRedirect(url: String) {
+        val pending = huaweiTokens.pending() ?: error("Сессия входа не найдена — начните заново")
+        val code = huaweiAuth.codeFromRedirect(url, pending.state)
+            ?: error("Код авторизации не найден — начните вход заново")
+        val tokens = huaweiAuth.exchangeCode(code, ru.myfit.health.huawei.HuaweiConst.SESSION_HOSTS[0])
+        huaweiTokens.save(tokens)
+        huaweiTokens.clearPending()
+    }
+
+    /**
+     * Выгрузка за [days] суток и запись в дневник provenance 'zip' (CHECK-схемы
+     * не расширяем; HC-'hc' и ручные строки не перетираем — те же policies,
+     * что у importHuaweiZip). Русская строка итога; ошибки — наружу.
+     */
+    suspend fun syncHuaweiCloud(days: Int): String {
+        val pull = huaweiCloud.fetchDays(days)
+        val now = System.currentTimeMillis()
+        val stepStore = ru.myfit.health.StepStateStore(healthGateway)
+        var stepDays = 0
+        for ((day, a) in pull.activity) {
+            val steps = a.steps ?: continue
+            if (stepStore.upsertDaily(day, "zip", steps, a.distanceM, a.kcal, now)) stepDays++
+        }
+        var weightDays = 0
+        for (w in pull.weighIns.groupBy { it.day }.values.mapNotNull { it.maxByOrNull { x -> x.timeMs } }) {
+            if (w.weightKg !in 20.0..400.0) continue // CHECK(weight_log.weight_kg)
+            dataGateway.exec(
+                """
+                INSERT INTO weight_log (day, weight_kg, source, created_at)
+                VALUES (?, ?, 'zip', ?)
+                ON CONFLICT(day, source) DO UPDATE SET weight_kg = excluded.weight_kg,
+                                                       created_at = excluded.created_at
+                """.trimIndent(),
+                listOf(w.day, w.weightKg, now),
+            )
+            weightDays++
+        }
+        var sleepDays = 0
+        var vitalDays = 0
+        for ((day, h) in pull.health) {
+            val duration = h.sleepDurationMin
+            if (duration != null && duration > 0 || h.sleepAwakeMin != null) {
+                if (sleepRepository.forDay(day) == null) {
+                    sleepRepository.upsert(
+                        ru.myfit.data.SleepDay(
+                            day,
+                            duration ?: 0L,
+                            h.sleepDeepMin, h.sleepLightMin, h.sleepRemMin, h.sleepAwakeMin,
+                            null, null, "zip",
+                        ),
+                    )
+                    sleepDays++
+                }
+            }
+            val rhr = h.restingHr ?: continue
+            val old = vitalsRepository.forDay(day)
+            if (old != null && old.source == "hc" && old.restingHr != null) continue
+            vitalsRepository.upsert(
+                ru.myfit.data.VitalsDay(
+                    day,
+                    restingHr = old?.restingHr ?: rhr,
+                    hrvMs = old?.hrvMs,
+                    spo2Avg = old?.spo2Avg,
+                    bodyFatPct = old?.bodyFatPct ?: pull.weighIns
+                        .lastOrNull { it.day == day }?.bodyFatPct,
+                    vo2Max = old?.vo2Max,
+                    heightCm = old?.heightCm,
+                    source = if (old?.source == "hc") "hc" else "zip",
+                ),
+            )
+            vitalDays++
+        }
+        val parts = buildList {
+            if (stepDays > 0) add("шаги: $stepDays дн.")
+            if (weightDays > 0) add("вес: $weightDays дн.")
+            if (sleepDays > 0) add("сон: $sleepDays дн.")
+            if (vitalDays > 0) add("пульс: $vitalDays дн.")
+        }
+        return if (parts.isEmpty()) {
+            "В облаке за этот период данных нет."
+        } else {
+            "Загружено — ${parts.joinToString(", ")}."
+        }
+    }
+
     /** Публичный чекер обновлений M5 (:core:update; транспорт — реальный HTTP). */
     val updateChecker: ru.myfit.update.UpdateChecker by lazy {
         ru.myfit.update.UpdateChecker(ru.myfit.update.realHttpGetTransport())

@@ -38,6 +38,8 @@ class Overlays {
     var weightOpen by mutableStateOf(false)
     var weighInOpen by mutableStateOf(false)
     var huaweiImportOpen by mutableStateOf(false)
+    /** Оверлей «Huawei Health» (кнопка тулбора левее «Настроек»): облако аккаунта. */
+    var huaweiCloudOpen by mutableStateOf(false)
     // Графики динамики (CHARTS-DESIGN §5): оверлей «Динамика» из Настроек.
     var trendsOpen by mutableStateOf(false)
     /** Оверлей «Отчёты» (REPORTS-DESIGN §5.4; генеративные отчёты, волна 2). */
@@ -71,7 +73,7 @@ class Overlays {
     fun anyScreenOpen(): Boolean =
         profileOpen || missQueueOpen || scannerOpen || lookupOpen || manualOpen ||
             myProductsOpen || myProductsFormOpen || backupOpen || weightOpen ||
-            huaweiImportOpen || trendsOpen || reportsOpen || syncOpen ||
+            huaweiImportOpen || huaweiCloudOpen || trendsOpen || reportsOpen || syncOpen ||
             aiBudgetOpen || llmEndpointsOpen || logsOpen || aboutOpen ||
             labelCameraOpen || labelDraft != null || compositionOpen ||
             rationOpen || aiAnalysisOpen
@@ -100,6 +102,7 @@ class Overlays {
         if (missQueueOpen) { missQueueOpen = false; return true }
         if (profileOpen) { profileOpen = false; return true }
         if (huaweiImportOpen) { huaweiImportOpen = false; return true }
+        if (huaweiCloudOpen) { huaweiCloudOpen = false; return true }
         if (trendsOpen) { trendsOpen = false; return true }
         if (reportsOpen) { reportsOpen = false; return true }
         if (syncOpen) { syncOpen = false; return true }
@@ -129,6 +132,7 @@ class Overlays {
                     "weightOpen" to it.weightOpen,
                     "weighInOpen" to it.weighInOpen,
                     "huaweiImportOpen" to it.huaweiImportOpen,
+                    "huaweiCloudOpen" to it.huaweiCloudOpen,
                     "trendsOpen" to it.trendsOpen,
                     "reportsOpen" to it.reportsOpen,
                     "syncOpen" to it.syncOpen,
@@ -161,6 +165,7 @@ class Overlays {
                     weightOpen = it["weightOpen"] as? Boolean ?: false
                     weighInOpen = it["weighInOpen"] as? Boolean ?: false
                     huaweiImportOpen = it["huaweiImportOpen"] as? Boolean ?: false
+                    huaweiCloudOpen = it["huaweiCloudOpen"] as? Boolean ?: false
                     trendsOpen = it["trendsOpen"] as? Boolean ?: false
                     reportsOpen = it["reportsOpen"] as? Boolean ?: false
                     syncOpen = it["syncOpen"] as? Boolean ?: false
