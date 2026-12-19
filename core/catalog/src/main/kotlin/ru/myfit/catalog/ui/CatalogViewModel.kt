@@ -51,6 +51,14 @@ class CatalogViewModel(
     /** Товар, открытый в карточке граммовки (null — карточка закрыта). */
     var cardProduct by mutableStateOf<Product?>(null)
         private set
+    /**
+     * Название по коду из name-only справочника (barcode-list.ru) — третья
+     * ступень каскада 19.12. Заполняется только когда КБЖУ-источники код не
+     * знают и сеть жива; подставляется в ручную форму (КБЖУ пользователь
+     * дописывает сам — выдуманное БЖУ не записываем).
+     */
+    var missNameHint by mutableStateOf<String?>(null)
+        private set
 
     /** Последний код, по которому уже ходили в каскад (защита от повторного
      *  сетевого MISS, когда debounce-поиск догоняет ручной/скан-поиск). */
@@ -62,6 +70,7 @@ class CatalogViewModel(
         // Ввод кода сбрасывает прежнюю MISS-плашку, выдача пересобирается на Искать.
         missCode = null
         rateLimited = false
+        missNameHint = null
         lastCodeLookup = null
     }
 
@@ -101,6 +110,7 @@ class CatalogViewModel(
                     if (found == null) {
                         missCode = norm.code
                         consecutiveMisses++
+                        fillNameHint(norm.code)
                     } else consecutiveMisses = 0
                 }
             } else {
@@ -141,9 +151,11 @@ class CatalogViewModel(
             return if (found == null) {
                 missCode = norm.code
                 consecutiveMisses++
+                fillNameHint(norm.code)
                 DecodedOutcome.Miss(norm.code, norm.checksumOk)
             } else {
                 consecutiveMisses = 0
+                missNameHint = null
                 cardProduct = found
                 DecodedOutcome.Found(found)
             }
@@ -227,6 +239,16 @@ class CatalogViewModel(
             offline = true
             null
         }
+
+    /**
+     * Ступень 3 (правка 19.12): после MISS в КБЖУ-источниках при живой сети
+     * ищем название в barcode-list.ru. Только подсказка в ручную форму —
+     * товар без калорийности не создаём.
+     */
+    private fun fillNameHint(code: String) {
+        missNameHint = if (offline || rateLimited) null
+        else runCatching { catalog.nameOnlyByCode(code) }.getOrNull()
+    }
 
     sealed interface DecodedOutcome {
         data class Found(val product: Product) : DecodedOutcome

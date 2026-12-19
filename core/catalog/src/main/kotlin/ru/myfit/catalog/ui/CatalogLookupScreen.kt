@@ -53,6 +53,10 @@ fun CatalogLookupScreen(
     isOffline: Boolean,
     consecutiveMisses: Int,
     sessionAdded: Int,
+    // Правка 19.12: название из name-only справочника по MISS-коду (плашка +
+    // предзаполнение ручной формы). null — не найдено.
+    nameHint: String? = null,
+    nameHintSource: String? = null,
     onScanMore: () -> Unit,
     onSearch: () -> Unit,
     onPick: (Product) -> Unit,
@@ -133,6 +137,8 @@ fun CatalogLookupScreen(
                 code = missCode,
                 consecutiveMisses = consecutiveMisses,
                 isOffline = isOffline,
+                nameHint = nameHint,
+                nameHintSource = nameHintSource,
                 onManual = onManualCreate,
                 onFillLater = if (consecutiveMisses >= 3) onFillLater else null,
             )

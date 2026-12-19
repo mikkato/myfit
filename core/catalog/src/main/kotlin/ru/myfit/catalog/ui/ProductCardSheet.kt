@@ -244,6 +244,10 @@ fun MissScreen(
     isOffline: Boolean,
     onManual: () -> Unit,
     onFillLater: (() -> Unit)?,
+    // Правка 19.12: название по коду из внешнего справочника (barcode-list.ru),
+    // когда базы КБЖУ код не знают. null — не найдено/офлайн.
+    nameHint: String? = null,
+    nameHintSource: String? = null,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -268,6 +272,14 @@ fun MissScreen(
                 "В офлайн-срезе не найдено — включите сеть",
                 style = MfText.bodyMedium,
                 color = MaterialTheme.colorScheme.error,
+            )
+        }
+        // Правка 19.12: базы КБЖУ код не знают, но внешний справочник назвал
+        // товар — показываем название и ведём в ручную форму с КБЖУ.
+        if (nameHint != null) {
+            ru.myfit.ui.MfWarnPlate(
+                "Нашли название в ${nameHintSource ?: "справочнике"}: «$nameHint». " +
+                    "Калорийность и БЖУ укажите с упаковки.",
             )
         }
         // Фото этикетки — M5 (гейт LLM-vision ещё нет): disabled с подписью.

@@ -31,9 +31,13 @@ import ru.myfit.ui.MfText
 @Composable
 fun ManualProductForm(
     onSave: (name: String, kcal: Double, protein: Double, fat: Double, carb: Double) -> Boolean,
+    // Правка 19.12: название из name-only справочника (barcode-list.ru) —
+    // поле предзаполнено, пользователю остаётся указать калорийность.
+    initialName: String = "",
+    initialNameSource: String? = null,
     modifier: Modifier = Modifier,
 ) {
-    var name by remember { mutableStateOf("") }
+    var name by remember { mutableStateOf(initialName) }
     var kcal by remember { mutableStateOf("") }
     var protein by remember { mutableStateOf("") }
     var fat by remember { mutableStateOf("") }
@@ -48,6 +52,14 @@ fun ManualProductForm(
         verticalArrangement = Arrangement.spacedBy(MfSpace.s2),
     ) {
         Text("Новый товар вручную", style = MfText.titleLarge)
+        if (initialName.isNotBlank() && initialNameSource != null) {
+            // Честная плашка: название найдено в справочнике, КБЖУ там нет —
+            // их пользователь указывает по этикетке.
+            ru.myfit.ui.MfWarnPlate(
+                "Название найдено в $initialNameSource — добавьте калорийность " +
+                    "и БЖУ с упаковки.",
+            )
+        }
         OutlinedTextField(
             value = name, onValueChange = { name = it }, label = { Text("Название") },
             singleLine = true, modifier = Modifier.fillMaxWidth().heightIn(min = MfSize.inputHit),

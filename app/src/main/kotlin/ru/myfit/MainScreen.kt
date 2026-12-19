@@ -1594,6 +1594,8 @@ fun MainScreen(
                     missCode = catalogVm.missCode,
                     isOffline = catalogVm.offline,
                     consecutiveMisses = catalogVm.consecutiveMisses,
+                    nameHint = catalogVm.missNameHint,
+                    nameHintSource = ru.myfit.catalog.BarcodeListRu.titleRu,
                     sessionAdded = catalogVm.sessionAdded,
                     onScanMore = {
                         overlays.lookupOpen = false
@@ -1746,7 +1748,12 @@ fun MainScreen(
                 overlays.manualOpen = false
                 overlays.missFillCode = null
             }, title = "Вручную") {
-                ManualProductForm(onSave = { name, kcal, p, f, u ->
+                ManualProductForm(
+                    initialName = catalogVm.missNameHint.orEmpty(),
+                    initialNameSource =
+                        if (catalogVm.missNameHint != null)
+                            ru.myfit.catalog.BarcodeListRu.titleRu else null,
+                    onSave = { name, kcal, p, f, u ->
                     val ok = catalogVm.createManual(name, kcal, p, f, u)
                     if (ok) {
                         // Заполнение из MISS-очереди: снимаем код (ТЗ §4.14).
